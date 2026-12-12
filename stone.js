@@ -167,7 +167,7 @@ export function rings(i,segment){
           const A=[a*v,b],B=[c*v,d]
           segment(v>0?A:B,v>0?B:A)
         }
-        if(j===5){run(x,z,x,34.5);run(X,26.5,X,Z)}
+        if(j===5){run(x,z,x,29.18);run(X,21.18,X,Z)}
         else if(j===3){run(x,z,x,114.1);run(X,106.9,X,Z)}
         else run(x,z,X,Z)
       }
@@ -194,7 +194,7 @@ export function platforms(g){
       {rails:true,center:w,rot:Math.PI,lanes:[-7,7],reliefs:panels,owner:5})
   }
   for(let side of sides){
-    stair(g,22.2*side,8.13,30.5,8,8.065,29,{rot:-side*Math.PI/2,rails:true})
+    stair(g,22.2*side,8.13,25.18,8,8.065,29,{rot:-side*Math.PI/2,rails:true})
     stair(g,53.8*side,8.13,110.5,7.2,8.065,22.3,{rot:-side*Math.PI/2,rails:true})
   }
 }

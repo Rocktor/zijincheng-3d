@@ -1,6 +1,8 @@
 import {M,C,TAU,sides,norm,add,mul,mix,rng} from './geometry.js'
+import {plaque} from './tablet.js'
 import {royalSeat,crownScroll} from './fret.js'
 import {engraving} from './relief.js'
+import {taiheAxes} from './halls.js'
 import {sculpt} from './ceramic.js'
 // Taihe Dian, in the frame of the existing hall. The finished floor is the
 // origin. The six one-metre columns follow the central bay. Spacing, relief,
@@ -8,7 +10,7 @@ import {sculpt} from './ceramic.js'
 const gold=0xf4b34e,light=0xffdc85,leaf=0xffc85a,old=0xb56b26,wood=0x712119,
   rose=0x943318,soot=0x351d18,dark=0x4e1a15,jade=0x23534d,green=0x167064,blue=0x102e42
 const G=M.gold,F=M.gilt,full=[0,0,1,1]
-const floorZ=-3.94,aisle=4.216
+const floorZ=-3.94,aisle=taiheAxes.x[6]
 export const motto=['建極綏猷','天心佑夫一德永言保之遹求厥寧','帝命式于九圍茲惟艱哉奈何弗敬']
 function face(g,x,y,z,w,h,mat=F,color=C.white,uv=full,ao=1){
   const a=x-w/2,b=x+w/2
@@ -23,7 +25,7 @@ function surround(g,x,y,z,w,h,b=.036,col=gold,mat=G){
 function dragonColumn(g,l,phase){
   const {sample}=engraving(2)
   const count=[14,24,44,89][l],rows=[6,13,37,91][l]
-  const y0=.318,yTop=7.516
+  const y0=.318,yTop=10.763
   // Radial displacement on three continuous sections, with a very shallow
   // gesso profile. The vertical seam runs behind the shaft.
   for(let k=0;k<3;k++){
@@ -53,9 +55,9 @@ function dragonColumn(g,l,phase){
     const Y=y0+(yTop-y0)*j/3
     g.lathe(0,Y-.0118,0,[[0,.505],[.009,.51],[.018,.50],[.024,.493]],0xe09e42,G,n)
   }
-  g.lathe(0,7.109,0,[[0,.489],[.04,.54],[.114,.55],[.146,.524],[.287,.545],[.343,.627],[.4,.65],[.453,.631]],gold,G,n)
+  g.lathe(0,10.356,0,[[0,.489],[.04,.54],[.114,.55],[.146,.524],[.287,.545],[.343,.627],[.4,.65],[.453,.631]],gold,G,n)
   if(l<1)return
-  for(const y of [.213,7.315]){
+  for(const y of [.213,10.562]){
     for(let j=0;j<24;j++){
       const a=TAU*j/24
       g.at(0,y,0,a,()=>{
@@ -65,37 +67,31 @@ function dragonColumn(g,l,phase){
     }
   }
 }
-// The vertical tablets are on the pair behind the throne. The four central
-// characters read from right to left, in a locally bundled traditional font.
+// The vertical couplings hang behind the main board.
+// The 2002 reinstallation has a 6.8 by 2.8 metre board and two
+// 7.5 by 1 metre couplets. All three are independent of the throne.
 function inscriptions(g,l){
-  const y=5.026,z=-1.53,w=4.57,h=1.716
-  g.box(0,y-.154,z-.157,w+.317,h+.283,.264,dark,M.wood)
-  surround(g,0,y-.112,z-.034,w+.221,h+.224,.101,rose,M.wood)
-  surround(g,0,y-.043,z+.019,w+.086,h+.086,.045,light)
-  face(g,0,y,z+.052,w,h,M.gold,0xffbe41)
-  for(let j=0;j<4;j++)face(g,(1.5-j)*1.116,y+.246,z+.057,1.116,1.252,M.legend+j)
+  const z=-1.189
   for(const v of sides){
-    g.rod([v*1.476,y+h,z-.087],[v*1.476,7.81,z-.087],.027,old,G)
-    g.oval(v*1.603,y-.158,z,.104,.114,.094,light,G,10)
-    const X=v*aisle,Y=1.651,Z=-5.018,H=4.875,W=.779
+    const X=v*aisle,Y=1.079,Z=-5.008,H=7.5,W=1
+    g.rod([v*2.19,10.466,z-.047],[v*2.19,11.178,z-.047],.029,old,G)
     g.box(X,Y,Z-.103,W,H,.13,rose,M.wood)
-    surround(g,X,Y,Z-.014,W,H,.051,old)
-    const d=.321
+    surround(g,X,Y,Z-.014,W,H,.053,old)
+    const d=.502
     face(g,X,Y+.053,Z+.012,W-.099,H-.103,G,leaf)
     for(let j=0;j<14;j++){
       const U=(j%4)*.25,V=Math.floor(j*.25)*.25
-      face(g,X,Y+H-.19-(j+1)*d,Z+.017,.492,d,M.legend+(v>0?5:4),C.white,[U,V,U+.25,V+.25])
+      face(g,X,Y+H-.214-(j+1)*d,Z+.017,.61,d,M.legend+(v>0?5:4),C.white,[U,V,U+.25,V+.25])
     }
-  }
-  if(l>1){
-    const {thread}=sculpt(g,1,l,G)
-    for(let v of sides)for(let j=0;j<3;j++){
-      const k=j*.033
-      thread([[v*1.941,6.89,z+.05],[v*(2.079+k),7.116,z+.077],[v*(1.893+k),7.227,z+.097],[v*1.737,7.143,z+.064]],.034,leaf,.28,7)
-    }
-    for(let d of sides)for(let i=0;i<33;i++){
-      const x=(i-16)*.146
-      g.oval(x,y+h*.5+d*(h*.5+.057),z+.012,.047,.052,.036,i%3===0?light:gold,G,5)
+    if(l>1){
+      const {thread}=sculpt(g,1,l,G)
+      for(let j=0;j<3;j++){
+        const k=j*.039
+        thread([[v*2.166,10.412,z+.05],[v*(2.395+k),10.65,z+.077],[v*(2.211+k),10.743,z+.097],[v*2.104,10.586,z+.064]],.034,leaf,.28,7)
+      }
+      const s=2.13*v
+      for(let j=0;j<8;j++)g.oval(s+.071*Math.sin(j*TAU/8),7.63+.071*Math.cos(j*TAU/8),z+.099,.044,.047,.033,0xf3ce7c,G,8)
+      g.oval(s,7.63,z+.108,.052,.052,.041,0xffda8c,G,8)
     }
   }
 }
@@ -421,23 +417,40 @@ export function court(g){
   if(!l)return
   // Polished black paving and an open central bay. Outer posts and
   // ceiling datum remain those of the principal hall, not a separate room.
-  g.box(0,-.01,0,52.014,.03,25.829,0x524d47,M.floor,.69)
-  for(let side of sides){
-    for(let z of [-8.375,-2.74,2.76,8.38]){
-      g.box(25.711*side,.043,z,.079,5.47,5.461,0x823119,M.wood)
-      g.box(25.623*side,1.19,z,.047,3.74,4.921,C.white,M.lattice)
+  // The gilt posts follow the central span. Ordinary timber posts are
+  // laid out on consecutive axes, rather than on a separate equal grid.
+  const xs=taiheAxes.x.slice(7,10)
+  const rz=taiheAxes.z.slice(2,4)
+  const zz=taiheAxes.z[4]
+  const width=taiheAxes.x[10]
+  g.box(0,-.01,0,width*2-.216,.03,zz*2-.213,0x524d47,M.floor,.69)
+  for(let v of sides){
+    for(let k=1;k<=3;k++){
+      const z=(taiheAxes.z[k]+taiheAxes.z[k+1])/2,span=taiheAxes.z[k+1]-taiheAxes.z[k]
+      g.box((width-.152)*v,.043,z,.089,5.47,span,0x823119,M.wood)
     }
-    for(let x of [4.216,9.75,15.286,20.822])for(let z of [-13,13]){
-      g.box(side*x,.032,z-.257,.568,5.56,.476,0x80231b,M.wood)
+    // The end screens behind the rear doors and the perimeter of the
+    // raised coffered ceiling share the same daylight opening.
+    for(const x of [aisle,...xs])for(const z of [-zz,zz])
+      g.box(v*x,.032,z-.172,.587,5.56,.423,0x80231b,M.wood)
+    g.box(v*(width-.121),5.443,0,.271,6.051,zz*2-.14,0x8b3521,M.wood)
+    g.box(0,5.553,v*(zz-.154),width*2-.249,5.941,.203,0x745546,M.brocade,2.17)
+    for(const x of xs)for(const z of rz){
+      g.post(x*v,0,z,.461,10.496,0x8d251c,M.wood,14)
+      g.lathe(x*v,0,z,[[0,.624],[.167,.619],[.236,.545],[.271,.467]],0xb4a9a3,M.marble,12)
+      g.box(x*v,9.898,z,1.017,.558,1.032,0xc7ab8d,M.hexiPost)
     }
   }
-  g.piece('明间天花',0,7.453,0,25.1,0,(m,d)=>m.at(0,-7.453,0,0,()=>ceiling(m,d)),1.3,9)
-  for(let v of sides)for(const [i,z] of [5.576,-5.576,-10.68].entries()){
-    g.piece('沥粉贴金云龙柱',v*aisle,3.756,z,3.861,0,(m,d)=>m.at(0,-3.756,0,0,()=>dragonColumn(m,d,-v*(.622+i*.123))),1.079,6.6)
+  // Continuation of the woven approach below the seven-step riser.
+  const gx=.951
+  g.quad([-gx,.033,.976],[gx,.033,.976],[gx,.033,zz-.316],[-gx,.033,zz-.316],C.white,M.carpet,[0,0,1,4],.953,[0,1,0])
+  g.piece('明间天花',0,10.7,0,25.1,0,(m,d)=>m.at(0,-7.453,0,0,()=>ceiling(m,d)),1.3,9)
+  for(let v of sides)for(const [i,z] of [rz[1],rz[0],-10.68].entries()){
+    g.piece('沥粉贴金云龙柱',v*aisle,5.35,z,5.56,0,(m,d)=>m.at(0,-5.35,0,0,()=>dragonColumn(m,d,-v*(.622+i*.123))),1.079,6.6)
   }
-  g.piece('蟠龙藻井',0,7.063,floorZ,4.266,0,(m,d)=>m.at(0,.98,0,0,()=>canopy(m,d)),1.22,7.7)
+  g.piece('蟠龙藻井',0,10.31,floorZ,4.266,0,(m,d)=>m.at(0,.98,0,0,()=>canopy(m,d)),1.22,7.7)
+  plaque(g,36,0,9.042,-1.134,6.102,2.104,.027)
   g.piece('建极绥猷',0,4.658,-3.11,6.555,0,(m,d)=>m.at(0,-4.658,3.11,0,()=>inscriptions(m,d)),1.4,7)
   g.piece('金漆宝座',0,3.016,floorZ,3.966,0,(m,d)=>m.at(0,-1.536,0,0,()=>throne(m,d)),1.38,6)
   g.piece('宝座前陈设',0,1.818,-2.98,6.38,0,(m,d)=>m.at(0,-1.818,2.98,0,()=>approach(m,d)),1.41,6)
 }
-

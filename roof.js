@@ -16,6 +16,7 @@ export function finial(g,y,s=1){
 // poke through the upper roof. Hip, gable, pyramidal and flat crowns share the same loft.
 export function roof(g,{w,d,y,h,kind='hip',topW,topD=0,beasts=0,ornament=0,scale=1,colour=C.tile,lift,flourish=1,small=false}){
   const lod=g.level, detail=small?0:lod
+  const trim=colour===0x418d66
   const lower=kind==='apron',point=kind==='point',gable=kind==='gable',straight=kind==='straight',flat=kind==='flat'
   const s=scale, halves=[w*.5,d*.5]
   const corn=lift??Math.min(1.2*s,h*.44)
@@ -55,7 +56,7 @@ export function roof(g,{w,d,y,h,kind='hip',topW,topD=0,beasts=0,ornament=0,scale
       const a=pointAt(face,0,u),b=pointAt(face,0,v),out=[[0,0,1],[1,0,0],[0,0,-1],[-1,0,0]][face]
       if(!small){
         const c=add(b,[0,-.25*s,0]),e=add(a,[0,-.25*s,0])
-        g.quad(a,b,c,e,colour,M.ridge,[u*half,0,v*half,1],.93,out)
+        g.quad(a,b,c,e,trim?C.tile:colour,M.ridge,[u*half,0,v*half,1],.93,out)
         const A=add(e,[0,-.24*s,0]),B=add(c,[0,-.24*s,0])
         g.quad(e,c,B,A,detail===2?0xa13a26:C.white,detail===2?M.wood:M.rim,[u*half/2,0,v*half/2,1],.91,out)
         const m=pointAt(face,lower?.68:.27,u),n=pointAt(face,lower?.68:.27,v)
@@ -81,7 +82,7 @@ export function roof(g,{w,d,y,h,kind='hip',topW,topD=0,beasts=0,ornament=0,scale
           }
         }else{
           const tex=[...uv(T,u),...uv(T,v),...uv(t,v),...uv(t,u)]
-          g.quad(A,B,E,D,colour,M.tiles,tex,[.93,.93,1,1],N)
+          g.quad(A,B,E,D,trim&&(t<.1||Math.abs((u+v)*.5)>.864)?C.tile:colour,M.tiles,tex,[.93,.93,1,1],N)
         }
       }
     }
@@ -119,8 +120,9 @@ export function roof(g,{w,d,y,h,kind='hip',topW,topD=0,beasts=0,ornament=0,scale
             const Nt=norm(top),No=norm(outside)
             // Two bevels round off each half of the cylinder.
             const k=add(lerp(U,l,.655),[0,.03*s,0]),q=add(lerp(V,m,.655),[0,.03*s,0]),Nc=norm(add(Nt,No))
-            g.quad(U,k,q,V,colour,M.roll,[0,T*len/4.62,.55,t*len/4.62],1,[Nt,Nc,Nc,Nt])
-            g.quad(k,l,m,q,colour,M.roll,[.55,T*len/4.62,1,t*len/4.62],.94,[Nc,No,No,Nc])
+            const edgeTile=trim&&(t<.1||Math.abs(f)/Math.max(.0001,widths(t)[side])>.864)?C.tile:colour
+            g.quad(U,k,q,V,edgeTile,M.roll,[0,T*len/4.62,.55,t*len/4.62],1,[Nt,Nc,Nc,Nt])
+            g.quad(k,l,m,q,edgeTile,M.roll,[.55,T*len/4.62,1,t*len/4.62],.94,[Nc,No,No,Nc])
           }
         }
         if(Math.abs(f+gap*.47)<half-.03*s)tips.push(a)
@@ -181,4 +183,3 @@ export function roof(g,{w,d,y,h,kind='hip',topW,topD=0,beasts=0,ornament=0,scale
     if(ornament)for(let sign of sides)chiwen(g,r*sign,h2,ornament,sign)
   }
 }
-

@@ -1,6 +1,8 @@
+import {signs} from './tablet.js'
+import {letters} from './tablet.js'
 import {resource} from './resource.js'
 import {rainView,rainStopIndex,crest,roofIndex,ridgeView} from './shots.js'
-import {dragonView} from './screen.js'
+import {ceramicRelief,dragonView} from './screen.js'
 import {streams} from './rain.js'
 import {camera,raycast} from './scene.js'
 import {clamp,TAU} from './geometry.js'
@@ -9,7 +11,7 @@ import {textures} from './materials.js'
 import {GPU,surfaces} from './webgl.js'
 import {build} from './model.js'
 import {entry,places} from './atlas.js'
-import {aim,views,stabilize} from './shots.js'
+import {aim,views,stabilize,subject,jumpTo,detailIndex,boards} from './shots.js'
 import {Interface,$,notice} from './interface.js'
 import {installControls,installWalking} from './controls.js'
 import {Pedestrian} from './walk.js'
@@ -76,11 +78,12 @@ const ready=()=>!!state&&!offline
 function reference(){
   const [slug,num]=location.hash.slice(1).split('/')
   const id=slug==='city'?-1:places.find(p=>p.slug===slug)?.id??3
-  return [id,num==='walk'&&id>=0&&id<12?'walk':views(id)[Number(num)]?Number(num):0]
+  return [id,num==='walk'&&id>=0&&id<12?'walk':jumpTo(id,num)]
 }
 function updateURL(id,j){
   const url=new URL(location.href)
-  url.hash=entry(id).slug+(j?'/'+j:'')
+  const mark=subject(id,j)?.slug||j
+  url.hash=entry(id).slug+(mark?'/'+mark:'')
   const keep=rainView({place:id,framing:j})||id===6&&j===4
   if(weather==='day'&&!keep)url.searchParams.delete('weather')
   else url.searchParams.set('weather',strong||!storm()?weather:weather==='snow'?'flurry':'drizzle')
@@ -104,6 +107,7 @@ function frame(){
   cam=camera(state,...size())
   cam.snow=gpu.snow&&gpu.strong
   visible=world.visible(cam,false,!!gpu.software)
+  gpu.trackScreen?.(cam,visible,queue)
   if(gpu.software&&gpu.wet){
     const m=streams(cam,visible,strong)
     gpu.render(world,cam,[...visible,m])
@@ -183,7 +187,7 @@ function zoom(f,x,y,reuse=false){
   if(walker.active){walker.zoom(f);return walkingFrame()}
   let current=camera(state,...size())
   x??=current.cx;y??=current.cy
-  const step=clamp(state.span*f,state.place===3&&(state.framing===3||state.framing>=11)?.324:1.76,Math.min(5350,27900/state.lens))/state.span
+  const step=clamp(state.span*f,subject(state.place,state.framing)||state.place===3&&(state.framing===3||state.framing>=11)?.324:1.76,Math.min(5350,27900/state.lens))/state.span
   if(!reuse||!zoomAnchor){
     const p=visible?raycast(current,visible,x,y):null
     const valid=p&&p.distance<current.dist*1.65&&p.distance>current.dist*.22
@@ -223,6 +227,15 @@ function pick(x,y,detail){
   if(detail){
     if(walker.active){zoom(walker.scale>1.35?walker.scale:.55);return}
     focus(hit.point);return
+  }
+  if(!walker.active&&hit.id>=0){
+    const title=hit.part
+    const slug=title.startsWith('匾额 · ')?(boards.find(a=>a.id===hit.id&&a.inside&&title.endsWith(signs[a.i]))?'motto':'plaque'):
+      title.endsWith('雌狮')?'lion':title.endsWith('雄狮')?'male':/麒麟|獬豸/.test(title)?'bronze':null
+    if(slug&&!['lion','plaque'].includes(subject(ui.id,ui.idx)?.kind)||slug&&ui.id!==hit.id){
+      const i=detailIndex(hit.id,slug)
+      if(i>=0)return go(hit.id,i)
+    }
   }
   if(hit.id===35&&!walker.active){
     const idx=dragonView(hit.point)
@@ -274,6 +287,11 @@ function capture(){
   ctx.font=f+'px sans-serif';ctx.fillStyle='rgba(255,253,240,.96)'
   ctx.textAlign='right';ctx.shadowColor='#000';ctx.shadowBlur=4
   ctx.fillText('紫禁城 · 示意沙盘    © OpenStreetMap contributors',c.width-f,c.height-f,c.width-2*f)
+  const hasWall=visible?.some(m=>m.geo.name==='琉璃蟠龙'),hasLetters=visible?.some(m=>m.geo.name.startsWith('匾额'))
+  if(hasWall||hasLetters){
+    const label=(hasWall?'九龙壁 · Francesco Bini  ':'')+(hasLetters?'匾额改绘  ':'')+'CC BY-SA 4.0 · rocktor.github.io/zijincheng-3d/CREDITS.html'
+    ctx.fillText(label,c.width-f,c.height-f*2.42,c.width-2*f)
+  }
   c.toBlob(blob=>{
     if(!blob){notice('暂时无法保存画面');return}
     const a=document.createElement('a')
@@ -298,14 +316,15 @@ function failure(e){
   $('retry').hidden=false;$('retry').onclick=()=>location.reload()
 }
 async function start(){
-  const plaqueReq=inscription()
+  const wallReq=ceramicRelief().catch(()=>null)
+  const plaqueReq=inscription(),letterReq=letters()
   const planReq=resource('./plan.json',r=>r.json())
   const gl=location.search.includes('compat=1')?null:canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:true,powerPreference:'high-performance'})
   const mapReq=gl?surfaces().catch(()=>null):null
   const fonts=Promise.allSettled([document.fonts.load('48px Brush','太和殿'),document.fonts.load('48px Kai','紫禁城宮門')])
-  const [plaque,footprints]=await Promise.all([plaqueReq,planReq,fonts])
+  const [plaque,footprints,tiles]=await Promise.all([plaqueReq,planReq,wallReq,fonts,letterReq])
   $('progress').textContent='正在绘制建筑纹样'
-  const assets=textures(plaque)
+  const assets=textures(plaque,tiles)
   plan=footprints
   world=build(plan)
   const imgs=await mapReq
@@ -324,6 +343,7 @@ async function start(){
     backend:()=>gpu.backend,overlay:()=>ui?.frame(cam)}
   ui=api.ui=new Interface(api)
   const [id,idx]=reference()
+  if(id===35&&gpu.screenTexture)await gpu.screenTexture()
   initialWeather(id,idx)
   if(idx==='walk')enterWalk(id,true)
   else{ui.label(id,idx);state=aim(id,idx,...size(),world)}

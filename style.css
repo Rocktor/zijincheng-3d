@@ -388,3 +388,8 @@ dialog :focus-visible{outline-color:#98492c}
 #panelBody .tourMenu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0}
 #panelBody .tourMenu button{white-space:nowrap;padding:5px 9px}
 @media(max-width:375px){#views button{font-size:13px;letter-spacing:0}#panelBody .sides button{font-size:12px;padding-inline:0}}
+
+#panelBody .smallList{grid-template-columns:repeat(2,minmax(0,1fr))}
+#panelBody .smallList button{font-size:14px;letter-spacing:.035em;white-space:normal;min-height:44px;line-height:1.6;padding:5px 3px}
+
+.kicker>span{white-space:nowrap} @media(max-width:460px){.kicker{gap:5px;letter-spacing:.05em}.kicker i{width:12px}#counter{font-size:11px;letter-spacing:.06em}}

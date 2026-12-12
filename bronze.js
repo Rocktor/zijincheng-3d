@@ -128,7 +128,7 @@ export function ding(g,x,y,z,s=1){
     }
   })
 }
-function crane(g,x,y,z,v){
+export function crane(g,x,y,z,v){
   base(g,x,y,z,1.63,.99)
   g.at(x,y+.99,z,-v*.87,()=>{
     const fine=g.macro
@@ -256,7 +256,7 @@ function carapace(g,fine){
   }
 }
 
-function turtle(g,x,y,z,v){
+export function turtle(g,x,y,z,v){
   base(g,x,y,z,1.9,1.06,2.05)
   g.at(x,y+1.06,z,-v*.76,()=>{
     const fine=g.macro&&v<0,b=0x49554c,shade=0x35423f,green=0x768073
@@ -390,67 +390,9 @@ export function paraphernalia(g){
       turtle(g,14.74*v,8.13,113.14,v)
       vat(g,30.9*v,8.13,110.51,true)
       vat(g,33.2*v,8.13,79.82,true)
-      vat(g,13.4*v,8.13,29.61,true)
-      vat(g,25.7*v,8.13,-12.47,true)
+      for(let d of [31.94,41.49])vat(g,d*v,8.13,-23.94,false,1.05)
     }
   }
   sunClock(g,29.04,8.13,116.14)
   measure(g,-29.04,8.13,116.14)
 }
-
-// Bronze guardians. Front right paw on an embroidered ball on the east, cub to the west.
-export function lion(g,x,y,z,v=1,s=1,gilded=false){
-  const c=gilded?0xeab54c:0x50644f,a=gilded?0xfec95f:0x74856a,b=gilded?0x91642b:0x374939
-  base(g,x,y,z,2.38*s,1.48*s,3.05*s)
-  g.at(x,y+1.48*s,z,-v*.088,()=>{
-    const p=(x,y,z)=>[s*x,s*y,s*z]
-    const ell=(x,y,z,w,h,d,C,n=11)=>g.oval(x*s,y*s,z*s,w*s,h*s,d*s,C,M.bronze,g.level===2?n:6)
-    const rod=(P,Q,u,t=u,C=c)=>g.rod(p(...P),p(...Q),u*s,C,M.bronze,g.level===2?9:5,t*s)
-    g.box(0,0,0,1.99*s,.17*s,2.6*s,b,M.bronze)
-    ell(0,.86,-.25,.754,.7,.94,c)
-    ell(0,1.34,.24,.671,.83,.64,c)
-    for(const u of sides){
-      ell(.558*u,.751,-.45,.384,.55,.517,c)
-      ell(.571*u,.338,-.077,.305,.211,.45,b)
-      rod([.423*u,1.41,.45],[.509*u,.385,.822],.241,.165)
-      ell(.513*u,u===-v?.722:.311,.926,.237,.163,.362,a)
-    }
-    ell(0,1.984,.399,.87,.801,.72,b)
-    ell(0,1.994,.861,.699,.602,.493,c)
-    ell(0,1.816,1.317,.421,.173,.12,black)
-    ell(0,1.717,1.235,.423,.14,.225,a)
-    ell(0,2.076,1.298,.33,.159,.18,b)
-    if(v===1)ell(-.572,.467,.905,.369,.36,.385,c)
-    else {ell(.513,.346,.95,.346,.199,.296,c);ell(.587,.496,1.11,.217,.189,.174,a)}
-    if(!g.level)return
-    for(const u of sides){
-      ell(.49*u,2.42,.48,.264,.345,.206,c)
-      ell(.336*u,2.15,1.197,.185,.153,.159,a)
-      ell(.335*u,2.139,1.328,.067,.061,.044,b)
-      ell(.213*u,1.972,1.276,.236,.115,.138,a)
-      rod([u*.216,1.945,1.391],[u*.225,1.794,1.396],.045,.013,a)
-      rod([u*.146,2.252,1.391],[u*.591,2.35,1.06],.049,.086,a)
-      for(let j=0;j<3;j++)ell(.51*u+(j-1)*.125,u===-v?.706:.304,1.183,.087,.092,.114,c,7)
-    }
-    for(let j=0;j<(g.level===2?4:2);j++){
-      const rad=.71-.115*j
-      for(let i=0;i<13;i++){
-        const th=i*TAU/13+.18*j
-        const X=rad*Math.cos(th),Y=1.99+rad*Math.sin(th),Z=.69-j*.3
-        ell(X,Y,Z,.145,.159,.148,c,7)
-        if(g.level===2&&j===0)ell(X+.024,Y+.015,Z+.125,.073,.085,.042,a,6)
-      }
-    }
-    for(let j=0;j<13;j++){
-      const th=(j/12-.5)*2.825
-      ell(.73*Math.sin(th),1.335+.269*(1-Math.cos(th)),.265+.71*Math.cos(th),.087,.103,.086,a,6)
-    }
-    ell(0,1.17,1.022,.134,.157,.089,a)
-    g.line([p(.15,.71,-.96),p(.393,1.22,-1.011),p(.052,1.307,-1.153),p(-.5,1.58,-.927)],.094*s,a,M.bronze,7)
-    if(v===1&&g.level===2)for(let i=0;i<9;i++){
-      const a=i*TAU/9
-      ell(-.57+.274*Math.cos(a),.467+.264*Math.sin(a),1.161,.065,.065,.029,edge,5)
-    }
-  })
-}
-

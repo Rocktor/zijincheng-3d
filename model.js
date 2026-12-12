@@ -1,3 +1,4 @@
+import {annexes} from './annexes.js'
 import {screen} from './screen.js'
 import {eastGate} from './east.js'
 import {addSpouts} from './dragon.js'
@@ -14,6 +15,7 @@ export function build(data){
  axis(world)
  addSpouts(world)
  morePalaces(world)
+ annexes(world)
  screen(world)
  eastGate(world)
  garden(world)

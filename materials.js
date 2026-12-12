@@ -1,11 +1,11 @@
+import {couplets,encomium} from './words.js'
 import {motto} from './court.js'
 import {M,TAU,rng} from './geometry.js'
 // Painted patterns are generated here. The north inscription is sampled separately.
-export const signs=['午門','金水橋','太和門','太和殿','中和殿','保和殿','乾清門','乾清宮','交泰殿','坤寧宮','欽安殿','神武門',
-'東華門','西華門','體仁閣','弘義閣','武英殿','文華殿','文淵閣','養心殿','慈寧宮','皇極殿','寧壽宮','奉先殿',
-'昭德門','貞度門','景運門','隆宗門','協和門','熙和門','坤寧門','順貞門','故宮博物院']
+import {paintBoard,layer,signs} from './tablet.js'
+export {signs}
 export const SZ=256
-export function textures(inscription){
+export function textures(inscription,tiles){
   const c=document.createElement('canvas');c.width=c.height=SZ
   const ctx=c.getContext('2d',{willReadFrequently:true})
   const random=rng(7723),out=[]
@@ -221,22 +221,8 @@ export function textures(inscription){
   dragon(128,128,113,'#ffeaab','#91552d');glaze(M.tileFace,12,12)
   fill('#aa9580');for(let i=0;i<8;i++)for(let j=0;j<8;j++)flowers(i*32+16,j*32+16,16,6,'#e0d7c6','#665951')
   glaze(M.pebble,18)
-  for(const [i,word] of signs.entries()){
-    fill('#172d73');fade(['#0c2160','#2846a0','#203989','#112d6e'],0,0,256,256,true)
-    frame('#f1c463',6,4,3,248,250);frame('#ffeb9e',1,10,7,236,242)
-    if(i===32){fill('#e6d5bb');glaze(M.sign+i);continue}
-    const wide=false
-    if(wide){fill('#f2dfbb');frame('#b7905f',6,4,9,248,238)}
-    ctx.save();ctx.textAlign='center';ctx.textBaseline='middle'
-    ctx.font='normal '+(wide?44:65)+'px Kai,Brush,"Noto Serif CJK SC",serif'
-    for(let j=0;j<word.length;j++){
-      const x=wide?24+52*j:128,y=wide?128:128+216*((j+.5)/word.length-.5)
-      ctx.save();ctx.translate(x,y);ctx.scale(wide?1:2.22,wide?3.7:1)
-      ctx.fillStyle='#64381d';ctx.fillText(word[j],1,2)
-      ctx.fillStyle=wide?'#332418':shine;ctx.fillText(word[j],0,0);ctx.restore()
-    }
-    ctx.restore();glaze(M.sign+i,5,3)
-  }
+  for(const i of signs.keys()){paintBoard(ctx,i);glaze(layer(i),4,3)}
+  for(const a of [M.board,M.foil,M.ink,M.vermilion]){fill('#fffefa');glaze(a,4,2)}
   // Opaque, alpha-tested leaf sprays. Long-range foliage uses the same silhouettes.
   for(const broad of [false,true]){
     ctx.clearRect(0,0,256,256)
@@ -483,10 +469,199 @@ export function textures(inscription){
     ctx.fillText(c,x,y+size*.047)
     ctx.restore()
   }
-  for(let i=0;i<4;i++){
-    fill('#ffbe41');letter(motto[0][i],128,124,219)
-    glaze(M.legend+i,9,5)
+  // Paired hanging scrolls share 4x4 grids. Keep a separate character
+  // per cell so the eye can read each column under perspective.
+  for(let [n,lanes] of couplets.entries())for(const [side,words] of lanes.entries()){
+    const b=n===0?'#fbc251':n===1?'#ffbe3e':n===2?'#edbd6a':n===5?'#d2b171':'#dca96a'
+    fill(b)
+    for(const [j,c] of [...words].entries())letter(c,32+(j%4)*64,32+Math.floor(j/4)*64,n===1?59:57)
+    glaze(n<2?M.legend+n*2+side:M.scrolls+(n-2)*2+side,5,4)
   }
+  // Woven wave bands and a blue fret surround a cloud medallion carpet.
+  for(let i=0;i<2;i++){
+    fill(i?'#a77438':'#be945f')
+    for(let j=-1;j<13;j++)for(let k=-1;k<15;k++){
+      const x=k*23+(j%2)*11.5,y=j*24
+      const b=random()>.5
+      ctx.save();ctx.translate(x,y);ctx.rotate(random()*.74-.363)
+      cloud(1,2,.231,b?'#74483c':'#5d4837',6)
+      cloud(0,1,.22,b?'#b26938':'#8b7450',5)
+      ctx.restore()
+    }
+    for(let j=0;j<3;j++){
+      const z=6+j*4
+      frame(j===1?'#a88557':'#412c21',j===1?3:1.5,z,z,256-z*2,256-z*2)
+    }
+    for(let j=0;j<4;j++){
+      ctx.save()
+      ctx.translate(128,128);ctx.rotate(j*TAU/4);ctx.translate(-128,-128)
+      for(let k=0;k<14;k++){
+        const x=16+k*16
+        line('#382927',2,x,18,x+5,18,x+5,25,x+12,25,x+12,21,x+9,21)
+        line('#102f51',1.8,x,26,x+2,26,x+2,29,x+14,29,x+14,18,x+9,18)
+        if(k%3===0)flowers(x+8,35,4,6,'#4e4846','#c1a376')
+      }
+      ctx.restore()
+    }
+    if(i)paintedDragon(128,128,.637,true)
+    else{
+      for(let k=0;k<8;k++){
+        const a=TAU*k/8
+        flowers(128+73*Math.sin(a),128+73*Math.cos(a),10,6,k%2?'#7a4a29':'#645453','#d0af73')
+      }
+      flowers(128,128,27,6,'#b78449','#674633')
+      flowers(128,128,14,6,'#344459','#e8c180')
+    }
+    glaze(i?M.imperialMat:M.hallRug,23,15)
+  }
+  // Brocade and cloisonné are used on the lacquered pedestals as well
+  // as lids and feet. Do not derive them from the masonry materials.
+  for(const mat of [M.silk,M.enamelware,M.lacquerPanel,M.silkGold]){
+    const bronze=mat===M.enamelware,satin=mat===M.silkGold,lack=mat===M.lacquerPanel
+    const back=bronze?'#549da2':lack?'#801917':satin?'#eed15c':'#ddb050'
+    const line1=bronze?'#b6d7c0':lack?'#eeb547':satin?'#ffef99':'#ffe183'
+    const line2=bronze?'#274a63':lack?'#65201a':satin?'#daa54a':'#b27630'
+    fill(back)
+    for(let j=-1;j<6;j++)for(let k=-1;k<6;k++){
+      const x=k*64+(j%2)*32,y=j*64
+      ctx.save();ctx.translate(x,y)
+      ctx.scale((k+j)%2?-1:1,1)
+      traverse([[-12,29],[-35,4,-13,-36,24,-27],[57,-19,27,24,47,34]],line2,4.5)
+      traverse([[-12,29],[-35,4,-13,-36,24,-27],[57,-19,27,24,47,34]],line1,1.65)
+      for(let a=0;a<6;a++){
+        ctx.rotate(TAU/6);ctx.beginPath();ctx.ellipse(0,15,6,13,.54,0,TAU)
+        ctx.fillStyle=line2;ctx.fill();ctx.strokeStyle=line1;ctx.lineWidth=1.5;ctx.stroke()
+      }
+      flowers(0,0,13,8,line1,bronze?'#295d91':line2)
+      disc(0,0,4,bronze?'#ac391e':line1,'#be8332',1)
+      ctx.restore()
+    }
+    if(lack)paintedDragon(125,128,.912,false)
+    glaze(mat,12,7)
+  }
+  fill('#dec7a0')
+  ctx.save()
+  ctx.font='normal 15px Kai,serif';ctx.textBaseline='middle';ctx.textAlign='center'
+  ctx.fillStyle='#312a24';ctx.scale(1,1.44)
+  for(let [i,s] of encomium.entries()){
+    for(const [j,k] of [...s].entries())ctx.fillText(k,247-14.76*i,13+17.1*j+(i===0?8:i<3?0:i>14?11:6))
+  }
+  ctx.restore();frame('#ae844f',3,1,1,254,254)
+  glaze(M.inscribed,5,7)
+  // Gilded repoussé dragon on the lower skirt of a lattice door.
+  fill('#682017')
+  frame('#a96723',8,7,7,242,242);frame('#edc76b',4,8,8,240,240)
+  frame('#ca8930',4,16,16,224,224)
+  for(let k=0;k<4;k++){
+    ctx.save();ctx.translate(128,128);ctx.rotate(k*TAU/4)
+    frame('#deb65c',3,43,43,63,63)
+    cloud(71,83,1.7,'#ecc36c',3.6);flowers(85,85,16,7,'#e7ab56','#8b4522')
+    ctx.restore()
+  }
+  disc(128,128,105,'#8a4b20','#dcaa4f',6)
+  disc(128,128,98,'#935d27','#ffdc78',3.2)
+  for(let j=0;j<30;j++)cloud(128+(random()-.5)*153,128+(random()-.5)*138,.486,'#cb8e3a',3.8)
+  paintedDragon(128,128,.737,true)
+  glaze(M.doorSkirt,11,9)
+  fill('#ecdacc')
+  for(let j=-1;j<10;j++)for(let k=-1;k<10;k++){
+    const x=k*32,y=j*32
+    line('#4c1f17',4,x,y,x+16,y+16,x,y+32,x-16,y+16,x,y)
+    line('#78372b',1.8,x,y,x+16,y+16,x,y+32,x-16,y+16,x,y)
+    disc(x,y,4,'#582318','#a46433',1)
+  }
+  glaze(M.brightLattice,9,6)
+  fill('#674d37')
+  frame('#243c37',18,9,9,238,238);frame('#ceaa6b',3,11,11,234,234)
+  frame('#305248',8,24,24,208,208);frame('#b08d48',3,35,35,186,186)
+  fill('#384335',39,39,178,178)
+  for(let k=0;k<4;k++){
+    ctx.save();ctx.translate(128,128);ctx.rotate(k*TAU/4)
+    flowers(71,71,15,8,'#d29f54','#714625')
+    cloud(40,71,.75,'#c79759',3)
+    ctx.restore()
+  }
+  disc(128,128,78,'#1c3550','#c9a869',4)
+  disc(128,128,72,null,'#b38a49',2)
+  dragon(128,128,63,'#d9ac5b','#82562d')
+  glaze(M.agedCeiling,18,17)
+  // Three crossing muntins, with six-lobed flowers at the intersections.
+  // Cells repeat continuously across a leaf without stretching it vertically.
+  for(const [mat,bg,edge,mid,tip] of [
+    [M.linghua,'#282722','#431c18','#943f2a','#d68441'],
+    [M.linghuaGlass,'#888474','#442424','#873824','#ce915a'],
+    [M.linghuaPaper,'#e3d1ad','#4c281d','#753829','#b06940']]){
+    fade([bg,bg,bg,bg],0,0,256,256,true)
+    const r=32,dy=32
+    for(let j=-2;j<11;j++)for(let i=-2;i<11;i++){
+      const x=r*(i+(j%2)*.5),y=j*dy
+      for(const [dx,d] of [[r,0],[r*.5,dy],[-r*.5,dy]]){
+        line(edge,5.2,x+1,y+1.1,x+dx+1,y+d+1.1)
+        line(mid,3.7,x,y,x+dx,y+d)
+        line('#d981535c',1.17,x-.8,y-.8,x+dx-.8,y+d-.8)
+      }
+    }
+    for(let j=-1;j<=8;j++)for(let i=-1;i<10;i++){
+      const x=(i+(j%2)*.5)*r,y=dy*j
+      disc(x,y,5.3,edge,mid,1)
+      for(let k=0;k<6;k++){
+        const a=k*TAU/6+TAU/12
+        const X=x+5.4*Math.cos(a),Y=y+5.9*Math.sin(a)
+        disc(X,Y,2.22,mid,tip,1.03)
+      }
+      disc(x,y,2.7,mid,tip,.7)
+    }
+    glaze(mat,9,9)
+  }
+  for(const mat of [M.fangyan,M.paperGrid]){
+    fill(mat===M.fangyan?'#312723':'#b9ab92')
+    for(let i=-2;i<10;i++)for(const [col,w,d] of [['#53201a',6,2.29],['#982c21',5,0],['#ba5135',1.07,-1.55]]){
+       const t=i*32+d
+       line(col,w,t,0,t,256);line(col,w,0,t,256,t)
+    }
+    glaze(mat,13,6)
+  }
+  // Unpainted lower brickwork and the narrow lime joints.
+  fill('#75685c')
+  for(let i=0;i<21;i++)for(let j=-1;j<6;j++){
+    const x=51.2*(j+(i%2)*.5),y=i*12.8
+    const t=101+Math.floor(random()*45)
+    fill('rgb('+(t+10)+','+(t+5)+','+(t+2)+')',x+.45,y+.36,50.37,12.18)
+    fill('#cfc4ac57',x+.3,y+.28,50.18,.95)
+    fill('#41302b38',x+.05,y+11.03,50.64,.78)
+  }
+  glaze(M.bond,23,27)
+  fill('#723123')
+  frame('#431e18',11,7,7,242,242)
+  frame('#b14b27',5,13,13,230,230)
+  disc(128,128,93,'#803623','#4f1d17',6)
+  disc(128,128,91,null,'#a35227',3.2)
+  dragon(128,128,84,'#bc6029','#5a2317')
+  for(let j=0;j<4;j++){
+    ctx.save();ctx.translate(128,128);ctx.rotate(j*TAU/4)
+    cloud(71,82,1.2,'#bf653a',3);cloud(76,67,.87,'#bd6933',3)
+    ctx.restore()
+  }
+  glaze(M.redSkirt,12,11)
+  fill('#554d3b')
+  for(let i=0;i<16;i++){
+    const X=i*16
+    fill('#261e19',X+4,0,10,256)
+    fill('#ae5032',X,0,4,256)
+    fill('#722621',X+2,0,4,256)
+  }
+  glaze(M.slats,11,10)
+  fill('#2c604d')
+  for(let i=0;i<16;i++)cloud(random()*216,random()*218,1.66,'#7e9847',3.8)
+  for(let [x,y,r] of [[73,167,53],[118,90,35],[177,44,28],[46,41,33]]){
+    disc(x,y,r+6,'#133d57','#d4aa61',5)
+    disc(x,y,r-2,null,'#e6d79c',2.3)
+    flowers(x,y,r*.91,8,'#c6b279','#855733')
+  }
+  line('#e3b769',4,23,19,225,19);line('#f8dd8b',3,37,227,82,230,111,151,139,147,161,88,205,79,228,35)
+  glaze(M.cornerPaint,24,19)
+
+
   for(let i=1;i<3;i++){
     fill('#ffc85a')
     for(const [j,c] of [...motto[i]].entries())letter(c,32+(j%4)*64,32+Math.floor(j/4)*64,57)
@@ -557,6 +732,50 @@ export function textures(inscription){
   frame('#ffc55c',6,6,6,244,244)
   frame('#7e3e16',4,12,12,232,232)
   glaze(M.lacquer,12,16)
+  for(let i=0;i<9;i++){
+    if(tiles)out[M.screen+i]=tiles[i]
+    else{fill('#53868b');glaze(M.screen+i,15,21)}
+  }
+  // Oxidized bronze, gilding, flower scrolls, hexagonal silk, bell motifs.
+  fill('#f4f5ef');glaze(M.copper,7,7)
+  fill('#ede9db');glaze(M.volute,9,8)
+  fill('#fff9ea');glaze(M.gilded,5,6)
+  for(const a of [M.guardBand,M.guardSilk,M.flowerBall,M.sunflower]){
+    const band=a===M.guardBand,lace=a===M.guardSilk
+    fill(band?'#878277':lace?'#a7a49c':'#9d9b90')
+    if(band){
+      for(let v of [-1,1]){
+        ctx.save()
+        if(v===1){ctx.translate(256,256);ctx.rotate(Math.PI)}
+        for(let j=0;j<4;j++){
+          let x=4+j*62,y=50+j%2*103
+          cloud(x,y,1.24,'#454440',12)
+          cloud(x-2,y-3,1.24,'#ece7d4',7)
+          ctx.beginPath();ctx.moveTo(x-39,y-15);ctx.bezierCurveTo(x-7,y+88,x+51,y+66,x+39,y+1)
+          ctx.lineWidth=7;ctx.strokeStyle='#dbd6cc';ctx.stroke()
+          flowers(x+14,y+31,18,6,'#fcf6ed','#49483b')
+        }
+        ctx.restore()
+      }
+      frame('#443e34',9,2,3,252,250);frame('#d9d3c0',6,4,8,248,241)
+    }else{
+      const step=lace?64:a===M.sunflower?128:85.333
+      for(let row=-1;row<=5;row++)for(let col=-1;col<=5;col++){
+        const X=step*(col+row%2*.5),Y=row*step
+        const hex=(r,c,w)=>{
+          const p=[]
+          for(let i=0;i<7;i++)p.push(X+step*r*Math.sin(TAU*i/6),Y+step*r*1.17*Math.cos(TAU*i/6))
+          line(c,w*step,...p)
+        }
+        hex(.569,'#58574c',.096)
+        hex(.557,'#e1dbc9',.068)
+        hex(.465,'#59584d',.037)
+        hex(.419,'#c6c4b9',.028)
+        flowers(X,Y,.28*step,7,'#eee8d8','#484336')
+        disc(X,Y,step*.1,'#e5ddc6','#524d3f',step*.047)
+      }
+    }
+    glaze(a,17,7)
+  }
   return out
 }
-

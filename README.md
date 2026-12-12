@@ -8,10 +8,13 @@
 
 打开后先到太和殿。左上方的「飞檐细看」从屋脊上方看仙人和十只走兽，点名称放大，左右箭头沿着屋脊移动。底部「石龙」对准殿前御路，继续选「殿内」「金柱」「宝座」「藻井」可看殿内陈设。点左下角标题可读当前构件的介绍。
 
-「导览」共 37 处地点，包含中轴十二站、两翼宫院与城垣等二十五处旁访。可沿以下路线游览。
+「导览」共 51 处地点，包含中轴十二站、两翼宫院与城垣等三十九处旁访。可沿以下路线游览。
 
-- **建筑细看** 按构件分组。「各处飞檐」可在 32 处檐角间切换。太和殿还有垂兽、大吻、勾头滴水、斗栱、套兽和彩椽。选「丹陛」查看铜鹤、铜龟、日晷等六件陈设。去皇极门前的九龙壁可以点击龙身逐条近看。
-- **雨中寻龙** 提供 16 处台基排水观察点。以三大殿台基为主，另可去内廷、御花园与两翼宫院。下雨时在各院之间切换，落水会从当前场景的螭首口中流出。日景下可以观察石刻和出水口。
+- **匾额寻踪** 收录 40 块檐下匾额和 8 块殿内横匾。选择匾名可连续看上一匾、下一匾。详见[各张底图、作者与许可](CREDITS.html)。部分满蒙字形尚待校勘。
+- **殿内陈设** 收有八座宫殿的明间视角。**宫门瑞兽** 可切换六对铜狮及两处角兽。室内家具与动物细部为视觉推定。
+
+- **建筑细看** 按构件分组。「各处飞檐」可在 45 处檐角间切换。太和殿还有垂兽、大吻、勾头滴水、斗栱、套兽和彩椽。选「丹陛」查看铜鹤、铜龟、日晷等六件陈设。去皇极门前的九龙壁可以点击龙身逐条近看。
+- **雨中寻龙** 提供 21 处台基排水观察点。以三大殿台基为主，另可去内廷、御花园与两翼宫院。下雨时在各院之间切换，落水会从当前场景的螭首口中流出。日景下可以观察石刻和出水口。
 - **红墙白雪** 选「下雪」后点左上方同名按钮，抵达乾清门旁。可带着雪景去御花园看连理柏，或到神武门看北面的题字。雨雪都能切换大小、暂停和播放。启用系统的「减少动态」时默认暂停。兼容模式只显示静态效果。
 
 单指或鼠标拖动旋转，双指捏合或滚轮缩放，双指同向拖动或按住右键平移。双击可重设观察中心。点建筑或底部标题查看建筑志。部分地点有「标示高度」选项。右侧圆箭头复位当前镜头，全城按钮或 Home 键回到总览。按 H 隐藏和显示界面。游览说明里可以导出当前画面，图片保留底图数据署名。
@@ -69,7 +72,7 @@
 - 走兽的次序、形象和屋脊构件参考[太和殿殿顶上的大吻及小兽](https://www.dpm.org.cn/building/talk/223489.html)及[太和殿介绍](https://www.dpm.org.cn/show/225724.html)。骑凤仙人单列。十只走兽按龙、凤、狮子、天马、海马、狻猊、押鱼、獬豸、斗牛、行什排列。不同屋顶使用不同的队列长度。没有逐脊逐件测量。
 - 根据[太和殿建筑档案](https://www.dpm.org.cn/explore/building/236465.html)，殿内围绕宝座设六根云龙金柱，上方配置蟠龙藻井。殿前御路和[保和殿后的大石雕](https://young.dpm.org.cn/node/170)分别建模。龙身曲线、鳞纹、云海与边饰由程序绘制，近景按高度生成浮雕网格。
 - [御园赏幽](https://www.dpm.org.cn/classify_detail/253198.html)记录天一门内的连理柏。园中另有[万春亭和千秋亭](https://www.dpm.org.cn/explore/building/236521.html)。一般树木以地图点位或场景布置为基础，枝干、冠层、树种与高度均含推定。
-- [皇极门](https://www.dpm.org.cn/explore/building/236451.html)和门前的[九龙壁](https://www.dpm.org.cn/explore/building/236477.html)按相对方位布置。壁上九条龙各有独立的躯干、四肢与朝向，琉璃块缝、悬崖、云水等按比例近似。可在两处观察点间直接切换。
+- [皇极门](https://www.dpm.org.cn/explore/building/236451.html)和门前的[九龙壁](https://www.dpm.org.cn/explore/building/236477.html)按相对方位布置。壁上九条龙的表面来自 Francesco Bini 的九张开放许可原照，按照片分段配准，估算浮雕深度并作网格细分。原片与相应改编遵循 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)，详见[署名与逐图链接](CREDITS.html#dragons)。可在两处观察点间直接切换。
 
 螭首位置与望柱共用台基分段。造型参考[博物院藏图](https://img.dpm.org.cn/Uploads/Picture/2020/03/04/s5e5f0a83254d3.jpg)及[雨中螭首](https://p0.itc.cn/images01/20220607/73eb6710df184d368f2da43142ed4de8.jpeg)，均未分发照片。三大殿共享三层台基。其他宫院的排水口依据台基、栏杆与台阶的位置配置。数量与轮廓为示意。落水根据出口初速度及重力估算，未模拟实际降水量或全城水力系统。
 
@@ -78,7 +81,7 @@
 - [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) 提供建筑、庭院、水系、道路等开放地图要素。提取范围为东经 116.3852° 到 116.3967°、北纬 39.9115° 到 39.9221°。原始来源为 [OSM API](https://api.openstreetmap.org/api/0.6/map?bbox=116.3852,39.9115,116.3967,39.9221)。衍生数据库 [plan.json](plan.json) 以 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供。游览说明可下载这份数据。不要从界面或导出图片删除署名。
 - 地面、墙面和天空素材取自 Poly Haven 的 [CC0 库](https://polyhaven.com/license)。使用 [Pavement 01](https://polyhaven.com/a/pavement_01)、[Seaworn Stone Tiles](https://polyhaven.com/a/seaworn_stone_tiles)、[Red Plaster Weathered](https://polyhaven.com/a/red_plaster_weathered)、[Stone Floor](https://polyhaven.com/a/stone_floor)、[Kloofendal 48d Partly Cloudy Puresky](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) 和 [Belfast Sunset Puresky](https://polyhaven.com/a/belfast_sunset_puresky)。已将纹理打包为本地 WebP。天空素材用于环境照明，不能据此判断当地天气或日期。
 - 神武门北侧五块石匾采用[郭沫若题字](https://www.dpm.org.cn/classify_detail/157426.html)的实景笔迹。图源为 Nikolaj Potanin（2012）的 [Exit from the Forbidden City](https://commons.wikimedia.org/wiki/File:Exit_from_the_Forbidden_City_%288094079975%29.jpg)，[本地副本](assets/shenwumen.jpg)保留 Wikimedia 提供的 1920 像素版本。inscription.js 在浏览器中逐块校正透视、提取墨迹并更换底色。原照及这些衍生字面纹理均以 [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) 提供。单独使用或改编该部分时请保留作者、出处、许可和修改说明。
-- 其他匾额与界面题字使用 [Ma Shan Zheng](https://github.com/google/fonts/tree/main/ofl/mashanzheng) 及 [LXGW WenKai TC](https://github.com/google/fonts/tree/main/ofl/lxgwwenkaitc) 子集。两者均按 SIL OFL 1.1 许可分发，见 [OFL.txt](OFL.txt) 与 [OFL-kai.txt](OFL-kai.txt)。本地字体分别存为 brush.ttf 和 kai.ttf。门窗、和玺彩画和瓦当纹样为程序绘制。
+- 部分补绘文字和界面题字使用 [Ma Shan Zheng](https://github.com/google/fonts/tree/main/ofl/mashanzheng) 及 [LXGW WenKai TC](https://github.com/google/fonts/tree/main/ofl/lxgwwenkaitc) 子集。两者均按 SIL OFL 1.1 许可分发，见 [OFL.txt](OFL.txt) 与 [OFL-kai.txt](OFL-kai.txt)。本地字体分别存为 brush.ttf 和 kai.ttf。门窗、和玺彩画和瓦当纹样为程序绘制。
 - 铜龟的外形参考[故宫博物院藏图](https://img.dpm.org.cn/Uploads/Picture/dc/1607%5B1024%5D.jpg)及[实景照片](https://commons.wikimedia.org/wiki/File:Beijing_China_Forbidden-City-03.jpg)。仅用于观察形制，照片未作为模型贴图分发。
 
 
@@ -95,6 +98,8 @@
 | ceramic.js、eaves.js、chiwen.js、joinery.js | 琉璃雕塑、檐角瓦当、正脊大吻、斗栱和椽头 |
 | arbor.js、pavilion.js | 树干、枝叶群、连理柏、万春亭与千秋亭 |
 | relief.js、fret.js、court.js | 御路石雕、木石纹饰、太和殿内金柱、宝座与藻井 |
+| frames.js、rooms.js | 各殿柱列、墙面与室内陈设 |
+| tablet.js、anchors.js、guardians.js | 匾额、视角锚点、铜狮和角兽 |
 | screen.js、east.js、inscription.js | 九龙壁、皇极门与神武门北侧题字 |
 | weather.js | 雨雪粒子、屋檐滴水和积雪效果 |
 | materials.js、webgl.js、raster.js | 生成纹样、实时光照与阴影、水面反射、环境遮蔽、景深、软件后备渲染 |
@@ -105,3 +110,12 @@
 修改模块后，在本项目根目录下运行 `node bundle.mjs` 重新生成 palace.js，再用 `node bundle.mjs --check` 核验来源。首次构建需要从 npm 获取固定版本 esbuild 0.25.12。日常游览无需安装依赖。
 
 修改时请保留 .nojekyll、OFL.txt、OFL-kai.txt、地图署名、题字照片来源与许可。发布目录位于 main 分支根目录。
+
+
+### 建模与图像许可
+
+[匾额、九龙壁原图与作者清单](CREDITS.html)列有原作、许可及改编方式。请一并保留。
+
+可直接打开[御座上方的横匾](https://rocktor.github.io/zijincheng-3d/#taihe/motto)、[中和殿](https://rocktor.github.io/zijincheng-3d/#zhonghe/plaque)、[保和殿内](https://rocktor.github.io/zijincheng-3d/#baohe/inside)、[太和门铜狮](https://rocktor.github.io/zijincheng-3d/#taihemen/lion)。
+
+改动模型后运行 node tools/catalog.mjs 更新视角锚点，再运行 node bundle.mjs。tools/ 下的 facsimile.mjs 和 jiulong.mjs 记录离线字形和壁面重建方法，按文件头说明提供原图和依赖，公开版输出目录使用 ./assets。

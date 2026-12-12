@@ -1,6 +1,8 @@
 import {positions as dragons,WX,WZ,wallAngle} from './screen.js'
 import {outletShot} from './dragon.js'
 import {clamp} from './geometry.js'
+import {anchors} from './anchors.js'
+import {signs} from './tablet.js'
 import {entry} from './atlas.js'
 import {exhibits} from './exhibits.js'
 import {camera} from './scene.js'
@@ -18,7 +20,7 @@ const main=[
  [0,10.32,-219.43,-.196,.156,51.3,1.612,0,63],
  [0,10.47,-263.87,-.683,.462,34.19,1.221,0,38],
  [0,10.14,-294.2,.737,.527,48.23,1.28,0,59],
- [0,4.66,-375.4,.175,.772,114,1.77,0,151],
+ [0,4.66,-382.5,.175,.772,114,1.77,0,151],
  [0,13.46,-468.37,PI+.326,.136,59.77,1.69,0,68]
 ]
 const specials={
@@ -52,16 +54,16 @@ const specials={
     ['彩椽',-11.579,16.641,110.18,-.296,-.631,2.04,2.29,.89,2.01],
     ['御路',0,4.46,163.53,-.129,.552,33.52,1.522,.1,23.77],
     ['石龙',0,1.584,175.02,-.132,1.035,8.65,1.401,.19,5.65],
-    ['殿内',0,12.053,87.921,0,-.188,15.745,.84,.04,12.9],
-    ['金柱',-4.205,12.291,95.096,.856,-.125,3.652,1.312,.52,2.685],
+    ['殿内',0,12.457,87.921,0,-.168,16.927,.766,.04,12.9],
+    ['金柱',-4.225,12.291,95.127,.856,-.125,3.652,1.312,.52,2.685],
     ['宝座',0,11.697,85.262,-.052,.122,5.09,.861,.084,6.453],
-    ['藻井',0,15.54,85.593,.674,-1.129,6.67,.708,.021,6.47]],
+    ['藻井',0,18.787,85.593,.674,-1.129,6.67,.708,.021,6.47]],
   4:[
-    ['殿前',0,16.18,25.18,0,-.161,30.83,1.293,0,37],
+    ['殿前',0,15.572,25.18,0,-.132,32.762,1.351,0,38.73],
     ['宝顶',0,24.34,25.18,-.679,.024,8.48,1.385,2.74,8.2],
     ['三大殿',0,12,36,-.72,.783,180.3,2.11,0,192]],
   5:[
-    ['殿前',0,16.91,-33.18,.106,-.171,47.56,.882,0,54.11],
+    ['殿前',0,17.195,-33.48,0,-.159,62.62,.647,0,92.18],
     ['殿后',0,13.63,-49.23,PI+.344,.168,58,1.69,0,68],
     ['三大殿',0,12,38,2.59,.693,189,2.1,0,196]],
   6:[
@@ -74,8 +76,8 @@ const specials={
     ['甬路',0,6.8,-186.66,-.49,.449,75,1.368,0,86],
     ['后三宫',0,8,-258,-.521,.842,133,1.783,0,136]],
   8:[
-    ['殿前',0,9.93,-264.05,0,-.257,25.44,.814,0,26.57],
-    ['宝顶',0,18.48,-264.06,-1.067,.122,8.33,1.433,2.2,9.47],
+    ['殿前',0,9.651,-264.05,0,-.105,31.14,.753,0,36.784],
+    ['宝顶',0,17.41,-264.06,-1.067,.122,8.33,1.433,2.2,9.47],
     ['后三宫',0,8,-258,-.521,.842,133,1.783,0,136]],
   9:[
     ['东次间',5.85,6.515,-287.96,.106,-.112,10.87,1.06,1.63,13.77],
@@ -91,14 +93,60 @@ const specials={
     ['门额',0,7.953,-481.617,PI+.043,-.106,7.44,2.079,1.25,12.58],
     ['回望',0,6.21,-379.31,PI+.176,.437,119,.878,0,143]]
 }
+// Keep numeric bookmarks valid. A named shot is attached to the modelled
+// object, including its local scale and bearing, not a second scene.
+export const registry=anchors
+export const boards=anchors.filter(a=>a.kind==='tablet')
+export const animals=anchors.filter(a=>a.kind==='guardian'||a.kind==='auspice')
+export const roomsInTour=[3,...anchors.filter(a=>a.kind==='hall').map(a=>a.id)]
+const closeups=new Map()
+function added(id){
+ if(closeups.has(id))return closeups.get(id)
+ const list=[]
+ for(const a of anchors)if(id===a.id){
+   const {x,y,z,w,h,kind,inside,i,s,side}=a
+   if(kind==='tablet'){
+     const span=Math.max((inside?2.62:2.338)*h,w*(inside?1.044:1.581))
+     const lens=inside?Math.min(1.084,4.519/span):1.432
+     const shot=['匾额',x,y,z,a.yaw+.018,-a.angle-.01,span,lens,0,w*(inside?1.39:2.098),
+       {slug:inside?'motto':'plaque',kind:'plaque',a,title:signs[i]}]
+     list.push(shot)
+   }else if(kind==='hall'){
+     list.push(['殿内',x,y+(a.cy-3.793)*a.S,z+a.offset*a.S,0,-.135,a.span*a.S,a.distance/a.span,0,a.minW*a.S,
+       {slug:'inside',kind:'room',a,title:entry(id).name+'内'}])
+   }else if(kind==='guardian'){
+     const foot=y+a.foot,female=side===-1
+     const lion=(title,slug,X,Y,Z,yaw,pitch,size,wide=1.032)=>{
+       list.push([title,x+X*s,foot+Y*s,z+Z*s,yaw,pitch,size*s,2.192,0,size*wide*s,{slug,kind:'lion',a,title}])
+     }
+     lion(female?'雌狮':'雄狮',female?'lion':'male',0,1.033,.221,-side*.559,-.049,3.88,.865)
+     if(female)lion('幼狮','cub',.48,.272,1.02,-.542,.37,1.23)
+     else lion('绣球','ball',-.475,.413,.96,.48,.16,1.28)
+     if(female)lion('狮首','face',.04,1.703,.52,.821,-.105,1.94,1.11)
+   }else if(kind==='auspice'&&side===1){
+     list.push([a.type,x,y+.41*s,z,-.345,.153,3.39*s,2.05,0,3.43*s,{slug:'bronze',kind:'bronze',a,title:a.type}])
+   }
+ }
+ closeups.set(id,list)
+ return list
+}
+export function subject(id,j){return id>=0&&j!==0?views(id)[j]?.[10]:null}
+export function detailIndex(id,slug){
+ if(id===3&&slug==='inside')return 23
+ return views(id).findIndex(v=>v[10]?.slug===slug)
+}
+export function jumpTo(id,n){
+ if(/^\d{1,3}$/.test(n)&&views(id)[+n])return +n
+ return Math.max(0,detailIndex(id,n))
+}
 export function views(id){
   if(id===-1)return [['全城'],['正俯视'],['中轴线']]
   if(id===35){
     const colours=['黄龙','紫龙','白龙','蓝龙','正龙','蓝龙','白龙','紫龙','黄龙']
-    return [['全壁',WX,3.324,WZ-.24,wallAngle,-.088,11.8,1.693,.03,34.37],
-      ['侧看',WX+1.914,3.163,WZ-.251,wallAngle-.982,.089,8.071,2.024,.34,12.7],
-      ...dragons.map((x,i)=>[colours[i],WX+Math.cos(wallAngle)*x,2.784,WZ+Math.sin(wallAngle)*x-.374,
-        wallAngle+(i-4)*.027,.008,4.432,1.528,.223,3.957])]
+    return [['全壁',WX,2.602,WZ-.27,wallAngle,-.071,9.7,1.903,.02,32.46],
+      ['侧看',WX+1.526,2.439,WZ-.251,wallAngle-1.021,.067,5.871,1.616,.21,8.94],
+      ...dragons.map((x,i)=>[colours[i],WX+Math.cos(wallAngle)*x,2.372,WZ+Math.sin(wallAngle)*x-.351,
+        wallAngle+(i-4)*.027,.008,3.424,1.664,.153,3.982])]
   }
   if(id===36)return [['全貌',292.62,5.214,-60.827,.062,.049,18.57,1.16,.1,29.14],
     ['券门',292.62,3.24,-60.691,-.486,-.14,7.68,1.6,.4,9.41],
@@ -117,12 +165,46 @@ export function views(id){
   if(id===22){face[4]=.507;face[6]=.52;face[3]=.577}
   if(id===23){face[4]=.275}
   if(id===28){face[4]=.51;face[3]=.33}
+  if(id===33||id===34)face[1]=7.75
+  if(id>=37){
+    const tight={
+      37:[-.346,.254,28.4,1.428,42.53,.009,28.1,1.198],
+      38:[-.291,.383,26.95,1.217,39.7,-.082,25.63,.803],
+      39:[-.39,.537,33.312,1.396,42,.131,30.82,.81],
+      40:[-.357,.528,24.63,1.493,33,.131,23.77,.635],
+      41:[-.384,.292,28.2,1.428,42.3,.026,27.2,1.226],
+      42:[-.284,.287,28.2,1.428,42.3,.038,27.2,1.226],
+      43:[-.378,.659,20.09,1.268,23.2,.022,16.17,.514],
+      44:[-.206,.154,17.551,1.105,19.02,-.061,14.27,1.042],
+      45:[-.348,.578,21.637,1.022,24.89,-.142,12.71,.679],
+      46:[-.257,.362,21.429,1.28,27.11,-.021,20.37,1.18],
+      47:[-.308,.398,15.294,1.014,20.6,-.091,12.878,.892],
+      48:[-.432,.464,24.292,1.374,28.99,.021,22.11,1.036],
+      49:[-.605,.502,20.68,1.068,24.1,.037,15.98,.987],
+      50:[.613,.504,20.68,1.072,24.1,.037,15.98,.987]
+    }
+    const [az,el,size,focus,width,fp,fs,fl]=tight[id]
+    general.splice(0,9,x,h*.46,z,yaw+az,el,size,focus,0,width)
+    face.splice(0,9,x,h*.473,z,yaw,fp,fs,fl,0,width*.872)
+    if(id===39){face[2]+=7;face[6]=.563}
+    if(id===40){face[2]+=3.133;face[6]=.517}
+    if(id===43){face[2]+=3.178;face[6]=.28;face[5]=11.753;face[8]=12.33}
+    if(id===45){face[1]+=1.03;face[2]+=1.212;face[6]=.576;face[5]=12.381;face[8]=14.29}
+    if(id===44){general[2]+=2.57;general[6]=.855}
+    if(id===47){general[1]+=1.052;face[1]=h*.607;general[2]+=1.22}
+    if(id>=49){face[2]+=4.581;face[6]=.783}
+  }
+
   const choices=[[id===10?'全园':'全貌',...(main[id]||general)],...(specials[id]||[['正面',...face],['鸟瞰',...high]])]
   const outlet=outletShot(id)
   if(outlet)choices.push(outlet)
   if(id===5)choices.push(['九龙',0,1.651,-74.17,PI+.087,.679,18.12,1.47,.126,8.98],
     ['双龙',0,.661,-78.715,PI-.149,1.041,4.952,1.645,.261,4.26])
   if(id!==3&&roofStops.includes(id))choices.push(['檐角'])
+  for(const sh of added(id)){
+    if(id===3&&sh[10].slug==='plaque'||id===2&&sh[10].slug==='lion')choices[2]=sh
+    else choices.push(sh)
+  }
   return choices
 }
 export const rainStopIndex=id=>id===3?11:views(id).findIndex(row=>row[0]==='吐水')
@@ -147,9 +229,9 @@ function overview(idx,w,h){
 // The eave tour follows the first upper corner built by each main hall.
 // No screen coordinates or copied Taihedian positions are involved. Mesh
 // markers already include the building translation, orientation and scale.
-export const roofStops=[0,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,19,20,21,22,23,24,25,26,27,29,30,31,32,33,34]
+export const roofStops=[0,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,19,20,21,22,23,24,25,26,27,29,30,31,32,33,34,37,38,39,40,41,42,44,45,46,47,48,49,50]
 export const roofName=id=>id===0?'午门正楼':id===10?'钦安殿':id>=11&&id<=13?entry(id).name+'城楼':id>=24&&id<=27?'紫禁城角楼':entry(id).name
-export const roofIndex=id=>id===3?14:roofStops.includes(id)?views(id).length-1:-1
+export const roofIndex=id=>id===3?14:roofStops.includes(id)?views(id).findIndex(row=>row[0]==='檐角'):-1
 export const ridgeView=(id,idx)=>id===3?idx===14||idx===3:idx>0&&roofIndex(id)===idx
 const crestCache=new WeakMap()
 export function crest(world,id){
@@ -187,7 +269,7 @@ export function aim(id,idx,w,h,world){
   return result
 }
 export function stabilize(s){
-  s.span=clamp(s.span,s.place===3&&(s.framing===3||s.framing>=11)||ridgeView(s.place,s.framing)||rainView(s)||s.place===5&&s.framing>=5||s.place===35||s.place===36?.32:1.75,5600)
+  s.span=clamp(s.span,subject(s.place,s.framing)||s.place===3&&(s.framing===3||s.framing>=11)||ridgeView(s.place,s.framing)||rainView(s)||s.place===5&&s.framing>=5||s.place===35||s.place===36?.32:1.75,5600)
   s.x=clamp(s.x,-455,455);s.z=clamp(s.z,-562,579)
   s.y=clamp(s.y,.16,57)
   const minimum=Math.asin(clamp((.85-s.y)/(s.lens*s.span),-.897,.991))

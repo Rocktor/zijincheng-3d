@@ -1,14 +1,22 @@
+import {framePlan,elevation,axisData} from './frames.js'
+import {room,rooms} from './rooms.js'
+import {plaque} from './tablet.js'
+export {plaque}
 import {bracketSet} from './joinery.js'
 import {C,M,TAU,sides,clamp,lerp} from './geometry.js'
 import {roof} from './roof.js'
 
-// Clear bay spans in Qing chi, transcribed from the historic framing record.
-// The conversion (0.32 m/chi) is a modelling assumption, separate from the published height.
-export const taiheGrid={
-  x:[11.1,17.3,17.3,17.3,17.3,26.35,17.3,17.3,17.3,17.3,11.1].map(n=>n*.32),
-  z:[11.1,23.27,34.85,23.27,11.1].map(n=>n*.32)
-}
+// Keep the published *present* overall column-to-column dimensions
+// separate from the historical bay ratios. Do not scale the roof or terrace
+// as if they were column centres. See DPM Journal 247037, p. 1.
+export const surveyedTaihe={width:60.11,depth:33.33}
+const fitRecord=(ratio,total)=>ratio.map(v=>v*total/sum(ratio))
 export const sum=xs=>xs.reduce((a,b)=>a+b,0)
+export const taiheGrid={
+ x:fitRecord([11.1,17.3,17.3,17.3,17.3,26.35,17.3,17.3,17.3,17.3,11.1],surveyedTaihe.width),
+ z:fitRecord([11.1,23.27,34.85,23.27,11.1],surveyedTaihe.depth)
+}
+export const taiheAxes=Object.fromEntries(Object.entries(taiheGrid).map(([axis,a])=>[axis,lines(a)]))
 function spans(width,n){
   if(Array.isArray(n))return n
   const a=Array.from({length:n},(_,i)=>n===1?1:i===(n-1)/2?1.3:n>=5&&(i===0||i===n-1)?.82:1)
@@ -20,42 +28,9 @@ function lines(widths){
   for(const w of widths)ret.push(ret.at(-1)+w)
   return ret
 }
-// A tilted inscribed board with an irregular carved scarlet surround.
-export function plaque(g,num,x,y,z,w,h,tilt=.1){
-  const q=(X,Y,d=0)=>[x+X*w,y+Y*h,z+tilt*Y*h+d*w]
-  const a=q(-.5,.5),b=q(.5,.5),c=q(.5,-.5),d=q(-.5,-.5)
-  const N=[0,-tilt,1]
-  g.box(x,y-h*.51,z-h*tilt*.59-w*.13,w*1.03,h*1.02,w*.22,C.deep,M.wood)
-  g.quad(a,b,c,d,C.white,M.sign+num,[0,0,1,1],1.1,N)
-  if(num===32||!g.level)return
-  const radius=w*.009
-  const curve=[[0,.625],[.13,.64],[.23,.61],[.27,.58],[.3,.61],[.34,.59],[.345,.555],[.39,.565],[.42,.63],[.51,.67],[.675,.695],[.78,.68],[.805,.635],[.755,.605],[.54,.583],[.635,.53],[.65,.47],[.635,.42],[.59,.407],[.578,.43],[.62,.45],[.62,.47],[.58,.49],[.558,.445],[.58,.392],[.68,.36],[.72,.29],[.72,.24],[.692,.21],[.74,.185],[.735,.131],[.765,.1],[.772,0]]
-  for(const u of sides)for(const v of sides){
-    const outer=curve.map(([X,Y])=>q(u*X,v*Y,.055))
-    const center=q(.47*u,.47*v,-.09)
-    for(let i=1;i<outer.length;i++){
-      const A=outer[i-1],B=outer[i]
-      g.tri(center,A,B,0xe62915,0,undefined,1.02,N)
-      if(g.level===2){
-        const r=p=>[p[0],p[1],p[2]-.10*w]
-        g.quad(A,B,r(B),r(A),C.red,M.wood)
-      }
-    }
-    // The picture aperture covers the centre fan.
-    g.tri(center,q(0,v*.625,.055),q(0,v*.49,-.08),C.rouge,0,undefined,1,N)
-    g.tri(center,outer.at(-1),q(u*.49,0,-.08),C.rouge,0,undefined,1,N)
-    if(g.level===2)g.line(outer,radius,0xffc55f,0,5)
-  }
-  g.line([a,b,c,d,a].map(p=>[p[0],p[1],p[2]+.025*w]),radius*1.7,C.light,0,6)
-  for(let u of sides)for(let v of sides){
-    const o=q(.5*u,.5*v)
-    g.rod(o,q(.65*u,.64*v,.08),radius*1.4,C.gold,M.wood,6)
-    g.rod(q(.63*u,.39*v,-.02),[x+u*w*.79,y+v*h*.28,z-w*1.5],radius*1.2,C.red,M.wood,5)
-  }
-}
 function post(g,x,z,y,h,r,detail,paint=C.post){
   if(!detail){g.box(x,y,z,r*1.75,h,r*1.75,paint,M.wood);return}
-  const f=r*1.15,n=detail===2?14:8
+  const f=r*1.15,n=detail===2?20:9
   g.lathe(x,y,z,[[.02,1.53],[.21,1.53],[.24,1.43],[.3,1.26],[.48,1.19],[.56,1.4],[.64,1.23],[.65,0]].map(([Y,R])=>[Y*f,R*r]),C.marble,M.marble,n)
   g.lathe(x,y+.56*f,z,[[0,1.01*r],[.2*h,1.024*r],[.65*h,.988*r],[h-.56*f,.925*r]],paint,M.wood,n)
   if(detail===2){
@@ -80,6 +55,26 @@ function hexi(g,x,y,z,W,H,s){
   g.box(x,y-.208*H,z,W,.017*s,.069*s,0xc99857,M.wood,0,true)
   g.box(x,y,z,W,.012*s,.046*s,0xefbd6b,M.wood,0,true)
   g.box(x,y+H*.979,z,W,.029*s,.059*s,0xe8b761,M.wood,0,true)
+}
+function haunch(g,x,y,z,v,s){
+  // Stepped, scrolled que-ti shaped like paired ruyi heads.
+  const line=[[.113,1.025],[.334,1.021],[.386,1.064],[.511,1.051],[.548,.978],
+     [.612,.947],[.722,.966],[.801,.911],[.815,.792],[.777,.693],
+     [.884,.637],[1.009,.673],[1.134,.638],[1.175,.516],[1.162,.397],
+     [1.241,.371],[1.381,.407],[1.469,.353],[1.57,.355],[1.621,.238],[1.83,.183],[1.872,.004]]
+  const depth=.199*s
+  const at=(a,b,d=0)=>[x+v*a*s,y-b*s,z+d]
+  let j=0
+  for(let k of (g.level===2?[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21]:[4,8,11,14,16,19,21])){
+    const [a,b]=line[j],[c,d]=line[k],P=at(a,b),Q=at(c,d)
+    g.quad(at(a,0),at(c,0),Q,P,C.white,M.cornerPaint,[a/1.88,0,c/1.88,0,c/1.88,d/1.07,a/1.88,b/1.07],.972,[0,0,1])
+    if(g.level===2){
+      g.quad(P,Q,at(c,d,-depth),at(a,b,-depth),0x415a4e,M.wood,undefined,.89)
+      const U=at(a,b-.006,.004),V=at(c,d-.006,.004)
+      g.quad(U,V,at(c,d-.027,.004),at(a,b-.027,.004),0xd7aa56,M.bronze,undefined,1,[0,0,1])
+    }
+    j=k
+  }
 }
 function face(g,widths,z,yTop,edge,s,upper,extra=false){
   const grid=lines(widths),w=sum(widths),depth=z+edge,detail=g.level
@@ -120,12 +115,11 @@ function face(g,widths,z,yTop,edge,s,upper,extra=false){
       g.box(seal,headlevel-.153*s,zz,.488*s,.524*s,.277*s,C.white,M.hexiPost,0,true,.97)
       g.box(seal,headlevel-.169*s,zz,.503*s,.027*s,.289*s,0xf6be5e,M.wood,0,true)
     }
-    // Short decorative braces between the column head and the lower beam.
+    // Light behind weathered carved fretwork makes the rounded ends legible.
+    // The supporting block occupies the column axis, not the air in the bay.
     if(!upper)for(let dir of sides){
       const X=grid[i+(dir<0?1:0)]
-      g.tri([X,b0-.86*s,z1],[X+dir*1.45*s,b0-.11*s,z1],[X,b0-.11*s,z1],
-        C.white,M.brocade,[0,1,1,0,0,0],1,[0,0,1])
-      g.rod([X,b0-.92*s,z1],[X+dir*1.49*s,b0-.1*s,z1],.042*s,0xf2b05d,M.wood,5)
+      haunch(g,X,b0-.067*s,z+.334*s,dir,Math.min(s,u/3.87))
     }
     const count=Math.max(1,Math.round(u/((detail===2?1.35:2.1)*s)))
     for(let j=0;j<count;j++){
@@ -141,7 +135,7 @@ function face(g,widths,z,yTop,edge,s,upper,extra=false){
   }
   return b0
 }
-function belt(g,xx,zz,yTop,ew,ed,s,upper=false,ornate=true){
+export function belt(g,xx,zz,yTop,ew,ed,s,upper=false,ornate=true,lightwell=null){
   const w=sum(xx),d=sum(zz),cap=yTop-.73*s
   let b0
   for(let side=0;side<4;side++){
@@ -151,8 +145,16 @@ function belt(g,xx,zz,yTop,ew,ed,s,upper=false,ornate=true){
     })
   }
   const W=w+(ew-w)*.44,D=d+(ed-d)*.44
-  g.quad([-W/2,cap,-D/2],[W/2,cap,-D/2],[W/2,cap,D/2],[-W/2,cap,D/2],C.white,M.caisson,[0,0,W/1.42,D/1.42],.85,[0,-1,0])
-  g.box(0,cap+.025,0,w,.77*s,d,C.green,M.plaster,2)
+  if(lightwell){
+    const [iw,id]=lightwell
+    for(let v of sides){
+      g.box(v*(W+iw)/4,cap,0,(W-iw)*.5,.14*s,D,C.white,M.caisson,1.42,true)
+      g.box(0,cap,v*(D+id)/4,iw,.14*s,(D-id)*.5,C.white,M.caisson,1.42,true)
+    }
+  }else{
+    g.quad([-W/2,cap,-D/2],[W/2,cap,-D/2],[W/2,cap,D/2],[-W/2,cap,D/2],C.white,M.caisson,[0,0,W/1.42,D/1.42],.85,[0,-1,0])
+    g.box(0,cap+.025,0,w,.77*s,d,C.green,M.plaster,2)
+  }
   return b0
 }
 // A separate screen for the two great ceremonial gates. The door leaves
@@ -247,14 +249,14 @@ function doors(g,xx,z,y,h,r,mode,back=false){
       }
       continue
     }
-    const window=kunning?i!==Math.floor(xx.length/2)+1:gap>2.1
+    const window=kunning?i!==Math.floor(xx.length/2)+1:mode==='study'?gap>0:gap>2.1
     const floor=window?h*.235:.12
     if(gate){
       g.box(x,y,z,L,h,.58,C.wall,M.plaster,1.8);continue
     }
     if(window)g.box(x,y,z,L,floor,.52,0xbd4933,M.wall,1.85)
     const base=y+floor
-    g.box(x,base,z-.15,L,h*.83-floor,.34,C.white,kunning?(window?M.window:M.studded):M.door,0,false,1.05)
+    g.box(x,base,z-.15,L,h*.83-floor,.34,C.white,kunning?(window?M.window:M.studded):mode==='study'&&gap?M.window:M.door,0,false,1.05)
     g.box(x,y+h*.83,z-.12,L,h*.17,.3,C.white,M.lattice)
     if(!detail)continue
     
@@ -278,6 +280,7 @@ function doors(g,xx,z,y,h,r,mode,back=false){
 }
 // The body, the roof apron and the crown can be tuned separately for each monument.
 export function hall(g,opt){
+  if(axisData[opt.sign])opt={...opt,...axisData[opt.sign]}
   const {w,d,n=5,m=3,eave=7.2,double=false,kind='hip',sign=-1,scale:s=1,beasts=0,ornament=0,
     edge=2.55*s,dist=2.68*s,rise=2.7*s,mode='',col=C.post,tile=C.tile,front=true,
     ornate=true,plinth=.28,portico=true,upperEdge=edge*.89,roofW=w+edge*2,roofD=d+edge*2,
@@ -286,14 +289,18 @@ export function hall(g,opt){
   const innerX=portico&&xx.length>3&&!opt.fullGates?xx.slice(1,-1):xx.map(t=>t*clamp((W-2*dist)/W,.5,1))
   const innerZ=portico&&zz.length>3?zz.slice(1,-1):zz.map(t=>t*clamp((D-2*dist)/D,.5,1))
   const iw=portico?sum(innerX):W,id=portico?sum(innerZ):D
-  const lod=g.level
-  g.box(0,0,0,W+2.15*s,plinth,D+2.15*s,C.stone,M.marble,2.1)
-  const b0=belt(g,xx,zz,eave,roofW,roofD,s,false,ornate)
+  const plan=framePlan(opt.roomKey??sign,xx,zz),lod=g.level
+  if(!plan)g.box(0,0,0,W+2.15*s,plinth,D+2.15*s,C.stone,M.marble,2.1)
+  const b0=belt(g,xx,zz,eave,roofW,roofD,s,false,ornate,lod&&sign===3?[taiheAxes.x[10]*2-.107,taiheAxes.z[4]*2-.232]:null)
   const h=b0-plinth
-  const ceremonial=mode==='gate'&&(sign===2||sign===6)
+  const ceremonial=mode==='gate'&&(sign===2||sign===6||opt.ceremonial)
   if(ceremonial)threshold(g,xx,D,plinth,h+.14,radius,sign)
-  if(mode!=='open'&&!ceremonial){
-    if(mode!=='gate'&&(sign!==3||!lod))g.box(0,plinth,0,iw-.25,h+.15,id-.59,0x68231e,M.plaster,3)
+  const chamber=opt.roomKey??sign
+  const interior=lod&&rooms[chamber]
+  if(interior)room(g,chamber,plan?Math.min(plan.w,iw||plan.w):iw,plan&&plan.porch==='none'?D:id,eave-.73*s,plinth,plan)
+  if(plan)elevation(g,plan,plinth,h,radius,s,post,col)
+  else if(mode!=='open'&&!ceremonial){
+    if(mode!=='gate'&&!interior&&(sign!==3||!lod))g.box(0,plinth,0,iw-.25,h+.15,id-.59,0x68231e,M.plaster,3)
     for(const side of sides){
       g.at(0,0,0,side===1?0:Math.PI,()=>doors(g,portico?innerX:xx,id*.5,plinth,h+.14,radius,sign===3&&lod?'throne':mode,side<0))
       if(closedSides)g.box(side*(iw*.5-.21),plinth,0,.44,h+.38,id+.35,C.wall,M.plaster,2.7)
@@ -312,17 +319,15 @@ export function hall(g,opt){
       }
     }
   }
-  for(let zi=0;zi<Z.length;zi++)for(let xi=0;xi<X.length;xi++){
+  if(!plan)for(let zi=0;zi<Z.length;zi++)for(let xi=0;xi<X.length;xi++){
     const outer=xi===0||xi===xx.length||zi===0||zi===zz.length
     if(!outer&&!lod)continue
+    if(interior&&Math.abs(X[xi])<iw/2-.214&&Math.abs(Z[zi])<id/2-.17)continue
     if(!outer&&mode==='open'&&xi!==1&&xi!==xx.length-1)continue
     if(!outer&&mode==='gate'&&!ceremonial&&Math.abs(Z[zi])<.55)continue
     const x=X[xi],z=Z[zi]
-    if(sign===3&&!outer){
-      if(Math.abs(x)<4.3&&Math.abs(z)<5.9)continue
-      if(Math.abs(z)<5.9){post(g,x,z,plinth,6.842,.472,1,col);continue}
-    }
-    post(g,x,z,plinth,h+.29,radius,outer?lod:Math.min(lod,1),col)
+    if(opt.square&&outer)g.box(x,plinth,z,radius*1.64,h+.29,radius*1.64,col,M.wood)
+    else post(g,x,z,plinth,h+.29,radius,outer?lod:Math.min(lod,1),col)
   }
   let Y=eave,w2=roofW,d2=roofD
   if(double){
@@ -336,8 +341,10 @@ export function hall(g,opt){
     const ix=innerX.map(t=>t*uw/sum(innerX)),iz=innerZ.map(t=>t*ud/sum(innerZ))
     belt(g,ix,iz,Y,w2,d2,s,true,ornate)
     g.box(0,y-.24*s,0,uw-.2,2.65*s,ud-.2,C.white,M.brocade,1.7)
-    if(sign>=0&&front)plaque(g,sign,0,y+1.37*s,ud/2+(d2-ud)*.38,1.52*s,2.04*s,.23)
-  }else if(sign>=0&&front)plaque(g,sign,0,eave-2.42*s,D/2+edge*.66,1.39*s,2.26*s,.12)
+    if(sign>=0&&front)plaque(g,sign,0,y+1.384*s,ud/2+(d2-ud)*.481,1.52*s,(sign===5?1.719:1.931)*s,.155)
+  }else if(sign>=0&&front){
+    plaque(g,sign,0,eave-(sign===4?2.23:2.334)*s,D/2+edge*(sign===4||sign===8?.592:.918),1.39*s,(sign===30?2.09:sign===4?1.355:sign===8?1.493:2.152)*s,sign===30?.078:.095)
+  }
   const extra=kind==='point'?2.15*s:kind==='flat'?.27:.82*s
   roof(g,{w:w2,d:d2,y:Y,h:Math.max(.75,height-Y-extra),kind,beasts,ornament,scale:s,colour:tile,
     topW:opt.topW,topD:opt.topD,lift:opt.lift})
@@ -347,4 +354,3 @@ export const taihe={
   eave:9.34,double:true,roofW:68.7,roofD:42.05,crownW:62.8,crownD:35.4,rise:2.7,upper:[52.8,26.4],
   scale:1.035,beasts:10,ornament:3.4,radius:.445,height:26.92,plinth:.33,edge:4.4
 }
-

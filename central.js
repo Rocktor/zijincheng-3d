@@ -1,9 +1,11 @@
+import {axisData} from './frames.js'
 import {C,M,TAU,sides,clamp,rng,lerp} from './geometry.js'
 import {court} from './court.js'
 import {roof,finial} from './roof.js'
-import {hall,taihe,plaque} from './halls.js'
+import {hall,taihe,plaque,belt} from './halls.js'
 import {rail,stair,deck,platforms} from './stone.js'
-import {lion,ding,vat,sunClock,paraphernalia} from './bronze.js'
+import {lion} from './guardians.js'
+import {ding,vat,sunClock,paraphernalia} from './bronze.js'
 import {row,walk,partition,tree} from './district.js'
 const PI=Math.PI
 const gateS={w:16.71,d:7.48,scale:.559,dist:1.38,mode:'gate',portico:false,n:5,m:3,
@@ -27,7 +29,7 @@ function taihemen(g){
     deck(g,56.51,30.49,4.26,{stairs:19,rails:true,run:10.76,center:5.95,back:true,s:1.02})
     for(let v of sides){
       rail(g,[v*5.43,4.48,15.25],[v*5.43,.23,26.01],{s:.92})
-      lion(g,v*26.98,.088,21.18,v,1.048)
+      lion(g,v*26.98,.088,21.18,v,1)
       for(const z of [18.7,-18.44])ding(g,v*22.57,.08,z,1.31)
       vat(g,v*25.71,4.26,12.35,true,.88)
     }
@@ -55,8 +57,36 @@ function galleryGroup(world,v){
   const Z=E?199.91:198.5
   world.add(E?'体仁阁':'弘义阁',X,Z,39,id,g=>g.at(X,0,Z,r,()=>{
     deck(g,58.22,23.54,2.45,{rails:true,stairs:13.57,center:3.33,run:5.38})
-    g.at(0,2.45,0,0,()=>hall(g,{w:51.2,d:17.89,n:9,m:3,edge:2.62,eave:15.55,
-      height:22.55,beasts:7,ornament:1.93,kind:'hip',dist:2.68,sign:id,scale:.862}))
+    // Nine bays below, with a central boarded door and upright
+    // mullions. Above the skirt roof is a seven-bay recessed gallery.
+    const lower=[4.04,5.94,5.94,5.94,7.48,5.94,5.94,5.94,4.04],lz=8.945
+    const zs=[5.515,6.86,5.515]
+    belt(g,lower,zs,10.45,57.62,24.28,.793)
+    g.box(0,2.45,0,51.21,5.219,17.62,0x743325,M.plaster,3.56)
+    const b=-25.6
+    let a=b
+    for(const [j,w] of lower.entries()){
+      const x=a+w/2,mat=j===4?M.wood:j&&j<8?M.jadeScreen:M.plaster
+      g.box(x,2.51,lz,w,5.191,.327,j===4?0xb32f1d:mat===M.plaster?C.wall:0x758774,mat)
+      g.box(a,2.45,lz,.391,5.33,.513,C.post,M.wood)
+      if(g.level&&j&&j<8){
+        if(j===4){
+          for(let k=-1.5;k<=2;k++)g.rod([k,7.024,lz],[k,7.024,lz+.331],.126,0xaa3a29,M.wood,6)
+          g.box(0,2.525,lz+.172,.047,4.418,.038,0x7d211c,M.wood)
+          g.box(0,6.802,lz+.19,w,.235,.075,C.red,M.wood)
+        }else{
+          for(let k=1;k<28;k++)g.box(a+w*k/28,3.497,lz+.213,.062,3.789,.082,0xb04c31,M.wood)
+          for(const y of [3.866,6.64,7.073])g.box(x,y,lz+.258,w,.072,.032,C.red,M.wood)
+          g.box(x,2.446,lz+.036,w,1.058,.426,C.wall,M.plaster,2.6)
+          g.box(x,3.49,lz+.084,w,.141,.44,0xbf4824,M.wood)
+        }
+      }
+      a+=w
+    }
+    g.box(a,2.45,lz,.391,5.33,.513,C.post,M.wood)
+    g.at(0,12.368,0,0,()=>hall(g,{w:51.2,d:17.89,n:9,m:3,edge:2.62,eave:5.89,
+      height:12.632,beasts:7,ornament:1.93,kind:'hip',dist:2.68,scale:.743,square:true}))
+    plaque(g,id,0,8.488,10.934,1.28,1.642,.084)
     roof(g,{w:57.62,d:24.28,kind:'apron',topW:50.66,topD:17.32,h:1.86,y:10.45,scale:.876,beasts:5})
     g.box(0,9.31,0,51.83,1.12,18.85,C.white,M.brocade,3.7)
     for(let a of sides){
@@ -98,7 +128,7 @@ function innerGate(g){
       g.box(0,3.22,0,2.14,2.1,1.547,C.white,M.caisson)
       roof(g,{w:10.19,d:2.22,h:.855,y:6.84,scale:.35,lift:.24,small:true})
     })
-    lion(g,v*10.64,.076,-114.14,v,.72,true)
+    lion(g,v*10.64,.076,-114.14,v,.711,true)
     vat(g,v*15.18,1.5,-120.6,true,.79)
     g.at(v*39.9,0,-131.26,0,()=>{
       deck(g,27.11,12.88,1.21,{stairs:5.62})
@@ -160,23 +190,18 @@ export function axis(world){
   world.add('丹陛陈设',0,101,126,3,paraphernalia,{range:.77,y:10})
   attach(world,3,'太和殿',0,89.52,8.13,0,taihe)
   world.add('太和殿内',0,89.52,30.4,3,g=>g.at(0,8.46,89.52,0,()=>court(g)),{y:12.36})
-  attach(world,4,'中和殿',0,25.18,8.13,0,{w:20.57,d:20.57,sign:4,n:3,m:3,eave:7.78,height:18.47,
-    scale:.85,edge:2.52,kind:'point',beasts:7,dist:3.56,closedSides:false})
-  attach(world,5,'保和殿',0,-33.48,8.13,0,{w:43.89,d:19.23,roofW:52.94,roofD:28.42,eave:8.32,sign:5,
-    n:9,m:5,edge:4.44,upper:[36.77,13.05],scale:.83,rise:2.23,kind:'gable',double:true,beasts:9,ornament:2.41,height:21.37,crownW:46.52,crownD:22.51})
+  attach(world,4,'中和殿',0,25.18,8.13,0,{...axisData[4],sign:4,kind:'point',beasts:7})
+  attach(world,5,'保和殿',0,-33.48,8.13,0,{...axisData[5],sign:5,kind:'gable',double:true,beasts:9,ornament:2.41})
   for(const v of sides)galleryGroup(world,v)
   world.add('乾清门影壁',0,-126.8,89,6,innerGate,{range:.75})
   attach(world,6,'乾清门',0,-126.8,1.5,0,{w:28.95,d:14.25,n:5,m:3,eave:7.01,height:14.5,sign:6,
     scale:.74,dist:2.54,kind:'gable',mode:'gate',fullGates:true,edge:3.28,ornament:1.85,beasts:7})
   world.add('内廷连台',0,-228,104,7,innerDais,{range:.66,y:5})
-  attach(world,7,'乾清宫',0,-226.94,2.96,0,{w:47.28,d:25.91,n:9,m:5,eave:7.83,height:21.56,sign:7,edge:2.21,scale:.825,
-    double:true,rise:2.03,crownW:45.24,crownD:23.87,upper:[41.15,19.75],beasts:9,ornament:2.3})
-  attach(world,8,'交泰殿',0,-264.06,2.96,0,{w:16.72,d:16.72,n:3,m:3,eave:7.89,height:17.79,sign:8,edge:2.54,scale:.847,
-    kind:'point',beasts:7,dist:2.49,closedSides:false})
-  attach(world,9,'坤宁宫',0,-296.06,2.96,0,{w:45.08,d:19.44,n:9,m:3,eave:7.53,height:19.14,sign:9,edge:2.56,scale:.798,double:true,
-    upper:[39.97,14.31],crownW:43.75,crownD:18.79,mode:'kunning',rise:2.29,beasts:7,ornament:2.05})
+  attach(world,7,'乾清宫',0,-226.94,2.96,0,{...axisData[7],sign:7,double:true,rise:2.03,beasts:9,ornament:2.3})
+  attach(world,8,'交泰殿',0,-264.06,2.96,0,{...axisData[8],sign:8,kind:'point',beasts:7})
+  attach(world,9,'坤宁宫',0,-296.06,2.96,0,{...axisData[9],height:19.14,sign:9,double:true,mode:'kunning',rise:2.29,beasts:7,ornament:2.05})
   for(const v of sides)sideWalks(world,v)
-  outbuilding(world,9,'坤宁门',0,-332.56,17.32,10.27,0,{...gateS,w:17.32,d:10.27,step:.74,n:3,sign:30})
+
 }
 function wenyuan(world){
   const x=186.54,z=223.82,green=0x315d44,dark=0x394e51
@@ -248,15 +273,6 @@ export function morePalaces(world){
     world.add('穿廊',x,z,16,id,g=>g.at(x,0,z,PI/2,()=>row(g,13.87,8.7,7.21,{open:true})),{detail:1})
   }
   wenyuan(world)
-  outbuilding(world,19,'养心殿',-109.18,-188.57,36,12,0,{n:3,m:3,eave:6.32,height:12.73,step:1.15})
-  world.add('养心殿抱厦',-113.57,-179.22,16,19,g=>g.at(-113.57,1.15,-179.22,0,()=>{
-    row(g,24.03,6.28,6.89,{open:true,bays:6,roofKind:'gable',extended:.23})
-    for(let i=0;i<=6;i++)g.box(i*3.65-10.95,0,1.75,.291,4.2,.291,C.post,M.wood)
-    g.box(0,-1.03,0,24.46,1.05,6.54,C.stone,M.marble,1.55)
-  }))
-  world.add('养心殿方柱',-109.18,-182.56,20,19,g=>{
-    for(let j=-1;j<=1;j++)for(let d of sides)g.box(-109.18+12*j+d*2.03,1.38,-182.56,.395,3.98,.395,C.post,M.wood)
-  })
   for(let [id,name,x,z,w,d] of [[20,'慈宁宫',-223.36,-117.01,37.21,20.13],[21,'皇极殿',292.45,-195,43.88,21.11],
     [22,'宁寿宫',293.77,-226.33,42.17,14.45],[23,'奉先殿',181.96,-161.74,46.41,24.41]]){
     outbuilding(world,id,name,x,z,w,d,0,{n:id===20||id===22?7:9,m:id===22?3:id===23?4:5,double:id!==22,rise:1.87,
@@ -271,4 +287,3 @@ export function morePalaces(world){
   }))
 }
 function deckAt(g,x,z,w,d,h){g.at(x,0,z,0,()=>deck(g,w,d,h))}
-

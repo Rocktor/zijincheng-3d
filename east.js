@@ -15,7 +15,7 @@ function wall(g,left,right){
     g.box(x,y,0,w,h,thickness+e,c,M.marble,1.51)
   }
 }
-function ring(g,l,v){
+export function ring(g,l,v){
   const {bead:B,thread:T,scroll:curl}=sculpt(g,1,l)
   B(0,.037,0,.163,.159,.063,olive,10)
   for(let s of sides){

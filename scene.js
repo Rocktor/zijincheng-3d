@@ -70,6 +70,21 @@ export class World{
       if(cam.span<42&&near<obj.r+10&&pp>10)level=2
       if(cam.span<26&&Math.abs(cam.y-obj.y)>cam.span*1.2&&obj.r>95)level=1
       if(cam.span>530)level=0
+      if(obj.footprints&&level>0){
+        let closest=1e20
+        for(let i=0;i<obj.footprints.length;i++){
+          const q=obj.footprints[i]
+          const x=Math.max(0,Math.abs(X-q[0])-q[2]),z=Math.max(0,Math.abs(Z-q[1])-q[3])
+          closest=Math.min(closest,x*x+z*z)
+        }
+        // Broad city blocks may share a bucket but not the same proximity.
+        // At long range retain the correct silhouette and the beam pattern.
+        const meters=Math.max(0,Y-obj.y*2)
+        const range=Math.sqrt(closest+meters*meters)
+        const metersInView=range/cam.lens
+        if(metersInView>110||range>155)level=0
+        else if(metersInView>28||range>52)level=Math.min(1,level)
+      }
       if(software){
         const roofView=cam.place===3&&obj.id===3&&(cam.framing===3||cam.framing>=14)
         level=roofView&&obj.name==='太和殿'?2:Math.min(level,1)
@@ -83,7 +98,7 @@ export class World{
         const depth=Math.max(.2,Math.hypot(p.x-X,p.y-Y,p.z-Z)-p.r*.42)
         const px=cam.focal*p.scale/depth
         if(px<p.drop)continue
-        const detail=px>201?3:px>64?2:px>22?1:0
+        const detail=p.name==='琉璃蟠龙'?(px>209?3:px>82?2:px>27?1:0):p.guardian?(px>289?3:px>106?2:px>40?1:0):px>201?3:px>64?2:px>22?1:0
         view.push(this.mesh(p,software?Math.min(2,detail):detail))
       }
     }

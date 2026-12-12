@@ -17,7 +17,7 @@ export const rng=initial=>{
 export const M={plain:0,tiles:1,wall:2,stone:3,pave:4,marble:5,wood:6,beam:7,door:8,gate:9,window:10,
   scroll:11,bronze:12,grass:13,water:14,ridge:15,lattice:16,rail:17,cloud:18,carving:19,
   leaf:20,plaster:21,stair:22,brocade:23,caisson:24,dragon:25,plank:26,rim:27,bark:28,studded:29,
-  tileFace:30,pebble:31,sign:32,foliage:65,needles:66,enamel:67,roll:68,jadeScreen:69,scales:70,flyFace:71,roundFace:72,flowerBand:73,hexiPanel:74,hexiFlank:75,hexiPost:76,hexiBand:77,snow:78,letter:79,relief:84,gilt:85,legend:86,gold:92,floor:93,carpet:94,tortoise:95,springName:96,fret:98,lacquer:99}
+  tileFace:30,pebble:31,sign:32,foliage:65,needles:66,enamel:67,roll:68,jadeScreen:69,scales:70,flyFace:71,roundFace:72,flowerBand:73,hexiPanel:74,hexiFlank:75,hexiPost:76,hexiBand:77,snow:78,letter:79,relief:84,gilt:85,legend:86,gold:92,floor:93,carpet:94,tortoise:95,springName:96,fret:98,lacquer:99,screen:100,copper:109,gilded:110,guardBand:111,guardSilk:112,flowerBall:113,sunflower:114,volute:115,extra:116,board:129,foil:130,ink:131,vermilion:132,gardenText:133,scrolls:136,hallRug:146,imperialMat:147,silk:148,enamelware:149,lacquerPanel:150,silkGold:151,inscribed:152,doorSkirt:153,brightLattice:154,agedCeiling:155,linghua:156,linghuaGlass:157,linghuaPaper:158,fangyan:159,paperGrid:160,bond:161,redSkirt:162,slats:163,cornerPaint:164,last:164}
 export const C={wall:0xc84932,red:0xb52e1c,rouge:0xe04b2b,post:0xb52e21,deep:0x7c231a,
   tile:0xffb441,gold:0xffce60,light:0xffdf8b,roof:0xffb135,stone:0xf4eee0,shadow:0xb9afa1,
   marble:0xfff9ea,jade:0x267871,green:0x175754,indigo:0x173458,bronze:0x52796d,white:0xffffff,
@@ -175,3 +175,18 @@ export class Mesh{
   }
 }
 
+// Rotate an already local patch about its own X axis. Both the positions
+// and packed normals have to be rotated before it joins the parent mesh.
+export function tip(g,angle,draw){
+ const [x,y,z,u,v]=g.tr,start=g.n,c=Math.cos(angle),s=Math.sin(angle)
+ draw()
+ const p=g.data,b=g.bytes
+ for(let i=start;i<g.n;i+=7){
+   const X=p[i]-x,Y=p[i+1]-y,Z=p[i+2]-z
+   const along=X*u+Z*v,out=Z*u-X*v,q=out*c-Y*s
+   p[i]=x+u*along-v*q;p[i+1]=y+c*Y+s*out;p[i+2]=z+v*along+u*q
+   const j=4*i+24,A=b[j]-127,B=b[j+1]-127,D=b[j+2]-127
+   const U=A*u+D*v,V=D*u-A*v,W=V*c-B*s
+   b[j]=Math.round(127+u*U-v*W);b[j+1]=Math.round(127+c*B+s*V);b[j+2]=Math.round(127+v*U+u*W)
+ }
+}

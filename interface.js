@@ -1,6 +1,8 @@
 import {entry,places,route,numbers,sourceLink} from './atlas.js'
 import {rainStops} from './dragon.js'
-import {views,rainStopIndex,rainView,roofStops,ridgeView,roofIndex} from './shots.js'
+import {signs} from './tablet.js'
+import {relation} from './viewsources.js'
+import {subject,detailIndex,boards,animals,roomsInTour,views,rainStopIndex,rainView,roofStops,ridgeView,roofIndex} from './shots.js'
 import {procession,notes} from './figures.js'
 import {exhibits,exhibitAt} from './exhibits.js'
 const hallFocus=[
@@ -189,8 +191,8 @@ export class Interface{
     if(exhibit)$('district').textContent='太和殿'
     $('name').classList.toggle('long',p.name.length>4)
     $('details').setAttribute('aria-label','查看'+(rain?'千龙吐水':exhibit?exhibit[0]:p.name)+'介绍')
-    const choices=views(id)
-    $('views').replaceChildren(...choices.slice(0,5).map(([name],i)=>{
+    const choices=views(id),special=subject(id,idx)
+    $('views').replaceChildren(...choices.slice(0,5).filter(q=>!q[10]||q===choices[2]&&(id===2||id===3)).map(([name],i)=>{
       const btn=button(name,()=>this.go(id,i))
       btn.setAttribute('aria-pressed',String(idx===i))
       return btn
@@ -200,7 +202,9 @@ export class Interface{
       $('district').textContent='御花园  ·  天一门内'
       $('details').setAttribute('aria-label','查看连理柏介绍')
     }
-    if(id===35){
+    if(special&&!walk){
+      this.showSubject(id,idx,special)
+    }else if(id===35){
       const spot=idx>=2?idx-2:4,here=idx>=2
       const once=(text,k)=>{
         const e=button(text,()=>this.go(35,k))
@@ -230,7 +234,7 @@ export class Interface{
       $('name').textContent=title
       $('name').classList.toggle('long',true)
       $('details').setAttribute('aria-label','查看'+title+'介绍')
-      $('views').replaceChildren(button('返回',()=>this.go(5)),button('殿后',()=>this.go(5,2)),...choices.slice(5).map(([label],j)=>{
+      $('views').replaceChildren(button('返回',()=>this.go(5)),button('殿后',()=>this.go(5,2)),...choices.slice(5,8).map(([label],j)=>{
         const b=button(label,()=>this.go(5,5+j))
         b.setAttribute('aria-pressed',String(idx===5+j))
         return b
@@ -292,6 +296,24 @@ export class Interface{
       if(id===3)$('views').append(button('石龙',()=>this.go(3,22)),button('殿内',()=>this.go(3,23)))
       if(id===5)$('views').append(button('九龙',()=>this.go(5,5)))
       $('views').append(stroll)
+    }
+    if(!special&&!walk&&!rain&&!roof&&!ridgeView(id,idx)&&id>=0&&idx<5&&id!==35&&id!==36){
+      const r=$('views')
+      const more=(label,k)=>{
+        const index=detailIndex(id,k)
+        if(index<0||r.childElementCount>=7)return
+        const btn=button(label,()=>this.go(id,index))
+        const walk=r.querySelector('.stroll')
+        r.insertBefore(btn,walk)
+      }
+      if(id!==3&&r.childElementCount>=6&&detailIndex(id,'plaque')>0){
+        const extra=[...r.children].find(e=>['三大殿','后三宫','横街','广场','回望','甬路'].includes(e.textContent)&&e.getAttribute('aria-pressed')==='false')
+        extra?.remove()
+      }
+      if(id!==3)more('看匾','plaque')
+      if(id!==2)more('铜狮','lion')
+      more('瑞兽','bronze')
+      if(id!==3)more('殿内','inside')
     }
     $('previous').title='上一站 · '+entry(onRoute?(id+11)%12:11).name
     $('next').title='下一站 · '+entry(onRoute?(id+1)%12:0).name
@@ -475,6 +497,100 @@ export class Interface{
     const row=el('div','row')
     row.append(button('返回中轴导览',()=>this.guide(),'outline'),button('雨中寻龙',()=>this.drainage(),'outline'));b.append(row)
   }
+  album(page='plaque'){
+    const plaques=page==='plaque',inside=page==='room'
+    const b=this.panel(plaques?'匾额寻踪':inside?'殿内陈设':'宫门瑞兽',
+      plaques?boards.length+' 方匾额  ·  由殿外到殿内':inside?'八座宫殿  ·  明间与御座':'从外朝到内廷  ·  铜狮与瑞兽')
+    const r=el('div','row tourMenu')
+    r.append(button('导览',()=>this.guide(),'outline'))
+    for(const [k,t] of [['plaque','看匾额'],['room','进殿'],['lion','看瑞兽']]){
+      r.append(button(t,()=>this.album(k),k===page?'action':'outline'))
+    }
+    b.append(r)
+    const grid=(title,rows)=>{
+      const block=el('div','sides smallList')
+      if(title)b.append(el('h3','',title))
+      for(let [id,slug,label] of rows){
+        const k=detailIndex(id,slug)
+        const node=button(label,()=>this.go(id,k))
+        node.setAttribute('aria-current',String(this.id===id&&k===this.idx))
+        block.append(node)
+      }
+      b.append(block)
+    }
+    if(plaques){
+      const items=rows=>rows.map(t=>[t.id,t.inside?'motto':'plaque',t.inside?entry(t.id).name+' · '+signs[t.i]:t.id===10?'钦安殿':entry(t.id).name])
+      grid('中轴线',items(boards.filter(t=>!t.inside&&t.id<12)))
+      grid('殿内横匾',items(boards.filter(t=>t.inside)))
+      grid('两翼与宫门',items(boards.filter(t=>!t.inside&&t.id>=12)))
+      b.append(el('p','note','字形依据照片描摹或比照补绘。部分满、蒙文只模拟布局，尚待释读校勘。'),link('匾额与九龙壁的图像来源','CREDITS.html','source'))
+    }else if(inside){
+      grid('进入明间',roomsInTour.map(i=>[i,'inside',entry(i).name]))
+      b.append(el('p','note','室内陈设参照公开资料和全景。尺寸、背面及被遮挡的构件仍有推定。'))
+    }else{
+      grid('雌狮抚幼 · 雄狮踏球',animals.filter(a=>a.side===-1&&a.kind==='guardian').map(a=>[a.id,'lion',entry(a.id).name]))
+      grid('角与蹄爪',animals.filter(a=>a.side===1&&a.kind==='auspice').map(a=>[a.id,'bronze',entry(a.id).name+' · '+a.type]))
+    }
+  }
+  showSubject(id,j,q){
+    const {title,slug,kind,a}=q
+    $('counter').textContent=kind==='plaque'?pad(boards.indexOf(a)+1)+' / '+boards.length:kind==='room'?'殿内':a.gilded?'鎏金':'铜兽'
+    $('district').textContent=id===10?'钦安殿':entry(id).name
+    $('name').textContent=title
+    $('name').classList.toggle('long',title.length>=4)
+    $('details').setAttribute('aria-label','查看'+title+'介绍')
+    const row=$('views')
+    row.replaceChildren(button('返回',()=>this.go(id)))
+    const add=(text,k)=>{
+      const i=detailIndex(id,k)
+      if(i<0)return
+      const c=button(text,()=>this.go(id,i))
+      c.setAttribute('aria-pressed',String(j===i));row.append(c)
+    }
+    if(kind==='plaque'){
+      const r=boards.filter(v=>!!v.inside===!!a.inside),n=r.indexOf(a)
+      const step=d=>{
+        const b=r[(n+d+r.length)%r.length]
+        this.go(b.id,detailIndex(b.id,slug))
+      }
+      row.append(button('上一匾',()=>step(-1)),button('匾目',()=>this.album()),button('下一匾',()=>step(1)))
+      if(a.inside)add('进殿','inside')
+      else add('内匾','motto')
+    }else if(kind==='room'){
+      const n=roomsInTour.indexOf(id)
+      const step=d=>{const k=roomsInTour[(n+d+roomsInTour.length)%roomsInTour.length];this.go(k,detailIndex(k,'inside'))}
+      row.append(button('上一殿',()=>step(-1)),button('殿内',()=>this.album('room')),button('下一殿',()=>step(1)))
+      add('看匾','motto')
+    }else if(kind==='lion'){
+      for(const [t,k] of [['雌狮','lion'],['幼狮','cub'],['狮首','face'],['雄狮','male'],['绣球','ball']])add(t,k)
+      row.append(button('各处',()=>this.album('lion')))
+    }else row.append(button('各处瑞兽',()=>this.album('lion')))
+    $('hint').textContent='拖动旋转 · 缩放细看 · 点名称查看介绍'
+  }
+  subjectPanel(id,q){
+    const p=entry(id),{a,kind,slug,title}=q
+    const b=this.panel(title,p.name+' · '+p.zone)
+    if(kind==='plaque'){
+      const status=[20,21,22,23,26,46,47].includes(a.i)?'满、蒙文中的部分笔画按版面推定，暂不能作为文字底本。':
+        [0,2,3,5,6,7,8,10,11,13,18,27,31,33,34,35,36,37,38,39,40,42,43].includes(a.i)?'根据实景照片提取并整理字形轮廓。':'按照片结合书体字形补绘，细笔和边饰仍待校对。'
+      b.append(el('p','',a.inside?'殿内横匾「'+title+'」，从右向左读。':(id===10?'钦安殿':p.name)+'的外檐匾额。转向侧面，可以看到匾框的层次和金字高出匾心的厚度。'),
+        el('p','note',status+' 木框、彩饰和悬挂角度依据照片推定。'),link('底图、作者与改编说明','CREDITS.html#letters','source'))
+    }else if(kind==='room'){
+      b.append(el('p','',p.story),el('p','note','此视角呈现明间。柱距、家具比例与光线参考全景估计，屏后及两侧室内未完整重建。'))
+    }else{
+      b.append(el('p','',kind==='bronze'?a.type==='麒麟'?'慈宁门前的麒麟有一对角，足下有分开的蹄瓣。':'天一门的獬豸头顶独角，足下有爪。':
+        (a.gilded?'近看鎏金下露出铜色的起伏。':'看鬃毛上的螺旋与铸铜表面的斑驳。')+'面向宫门，东侧雄狮足下是绣球，西侧雌狮正抚着仰卧的幼狮。'),el('p','note','据公开资料建模。鬃纹、项饰和背面细节为推定。'))
+    }
+    this.realLink(b,id,kind==='room'||a.inside)
+    b.append(link('故宫博物院 · 建筑资料',sourceLink(p),'source'))
+    const row=el('div','row')
+    row.append(button('回到建筑',()=>this.go(id),'outline'),button('同类导览',()=>this.album(kind),'action'))
+    b.append(row)
+  }
+  realLink(b,id,inside=false){
+    const ref=relation(id,inside)
+    if(ref)b.append(link('全景故宫 · '+ref[0]+' ↗',ref[1],'source'))
+  }
   guide(){
     const b=this.panel('中轴导览','自南向北  ·  十二站')
     const whole=button('全城总览',()=>this.go(-1),'outline')
@@ -482,7 +598,7 @@ export class Interface{
     const r=el('div','row')
     const side=button('两翼与城垣',()=>this.more(),'outline')
     r.classList.add('tourMenu')
-    r.append(whole,side,button('建筑细看',()=>this.craft(),'outline'),button('雨中寻龙',()=>this.drainage(),'outline'));b.append(r)
+    r.append(whole,side,button('匾额寻踪',()=>this.album(),'outline'),button('殿内陈设',()=>this.album('room'),'outline'),button('宫门瑞兽',()=>this.album('lion'),'outline'),button('九龙壁',()=>this.go(35),'outline'),button('建筑细看',()=>this.craft(),'outline'),button('雨中寻龙',()=>this.drainage(),'outline'));b.append(r)
     for(let p of route){
       const c=button('',()=>this.go(p.id),'choice')
       c.setAttribute('aria-current',String(this.id===p.id))
@@ -503,16 +619,20 @@ export class Interface{
     }
     group('外朝东西',[14,15,16,17,18,29,30,33,34])
     group('内廷东西',[19,20,35,36,21,22,23,31,32])
+    group('宫门与别院',[37,38,39,40,41,42,43,47,48])
+    group('御花园内外',[44,45,46,49,50])
     group('四角与城墙',[24,25,26,27,12,13,28])
     const row=el('div','row');row.append(button('返回中轴导览',()=>this.guide(),'outline'));b.append(row)
   }
   details(id=this.id){
-    const p=entry(id)
+    const p=entry(id),focus=this.id===id&&subject(id,this.idx)
+    if(focus)return this.subjectPanel(id,focus)
     if(id===35){
       const b=this.panel('九龙壁','皇极门外  ·  琉璃影壁')
       b.append(el('p','',p.story),el('p','','影壁烧造于乾隆三十七年。壁身长约 29.4 米，九条蟠龙从云水中凸起，最高处离壁面约二十厘米。选择“逐龙”依次看各自的鳞片、爪和火焰宝珠。'),
-        el('p','note','方向与主要形制参考故宫博物院及实景照片。龙纹为程序建模，塑块拼缝、须弥座与屋顶尺度为推定。'),
+        el('p','note','龙纹以实物分段照片为底，按轮廓估算浮雕起伏。局部深度、拼缝、须弥座与屋顶尺度有推定。'),
         link('故宫博物院 · 九龙壁',sourceLink(p),'source'))
+      b.append(link('原图与浮雕改编 · Francesco Bini · CC BY-SA 4.0','CREDITS.html#dragons','source'))
       const row=el('div','row')
       row.append(button('皇极门',()=>this.go(36),'outline'),button('逐龙近看',()=>this.go(35,2),'action'))
       b.append(row);return
@@ -607,6 +727,13 @@ export class Interface{
       body.append(facts)
     }
     body.append(el('p','',p.story))
+    this.realLink(body,id)
+    const close=el('div','row tourMenu')
+    for(const [tag,k] of [['看外匾','plaque'],['看内匾','motto'],['进殿','inside'],['看铜狮','lion'],['看瑞兽','bronze']]){
+      const index=detailIndex(id,k)
+      if(index>=0)close.append(button(tag,()=>this.go(id,index),'outline'))
+    }
+    if(close.childElementCount)body.append(close)
     if(id===11){
       body.append(link('故宫博物院 · 院名匾额改用郭沫若题字','https://www.dpm.org.cn/classify_detail/157426.html','source'),attribution())
     }

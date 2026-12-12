@@ -1,0 +1,545 @@
+// Lettering relief. Offline geometry preparation from freely
+// licensed architectural references, outside the renderer and its bundle.
+//
+// npm install --no-save earcut@3.0.2 sharp@0.34.5 opentype.js@1.3.4
+// WENKAI=./path/LXGWWenKaiTC-Regular.ttf node tools/facsimile.mjs ./reference-folder ./dist/assets
+// For public Pages source, use ./assets in place of ./dist/assets.
+// See CREDITS.html and inscriptions.json for source names, licences and
+// measurement units. The readings below are decorative reconstructions.
+// A column with unclear strokes is marked as a study in the viewer.
+import {readFileSync,writeFileSync,existsSync,mkdirSync} from 'node:fs'
+import {join} from 'node:path'
+import sharp from 'sharp'
+import earcut from 'earcut'
+import opentype from 'opentype.js'
+const input=process.argv[2]||'photos',dest=process.argv[3]||'.'
+const reference=JSON.parse(readFileSync(new URL('./inscriptions.json',import.meta.url),'utf8'))
+const {sin,cos,PI,min,max,abs,round,floor,hypot}=Math
+const clamp=(x,m=0,M=1)=>max(m,min(x,M))
+const rect=(l,t,r,b)=>[l,t,r,t,r,b,l,b]
+// Registration coordinates are in a copy rescaled to the given pixel
+// width. Original uploads and Wikimedia-size thumbnails both work.
+// [index, reference, width, corners TL TR BR BL, channel, isovalue,
+// smoothing in working pixels, margin, minimum connected area].
+
+const panels=[
+ [0,'cat74-15',2272,[1052,435,1254,435,1260,703,1045,703],'light',189,1.51,.025],
+ [2,'cat70-16',1920,rect(949,191,1081,413),'light',143,1.24,.026],
+ [3,'cat70-14',4000,[1485,1126,1964,987,2124,1791,1631,1906],'light',146,1.1,.024],
+ [4,'c4-68',1920,[858,1016,1138,1012,1136,1431,858,1435],'ink',109,2.03,.023,60],
+ [5,'c5-130',4240,[930,1333,1121,1377,1080,1632,875,1587],'light',80,1.01,.044],
+ [6,'cat70-4',1920,[830,514,1145,518,1163,967,788,968],'light',199,1.67,0.008,30],
+ [7,'cat70-6',1920,[666,315,1319,305,1341,1159,682,1173],'light',161,1.81,.024],
+ [8,'cat70-8',1782,[543,340,1177,332,1194,1280,549,1290],'light',162,1.18,.015],
+ [9,'cat70-10',1578,rect(505,215,1173,1201),'inverse',174,2.2,.014],
+ [10,'c31-149',1920,[854,490,927,476,958,583,879,596],'light',175,1.67,0.009,36],
+ [11,'cat74-17',1920,rect(952,265,1007,342),'light',116,2.28,0.022,190],
+ [12,'c12-6',1920,rect(890,323,949,402),'light',108,1.36,0.014,36],
+ [13,'c13-0',7140,rect(3474,1335,3651,1574),'light',148,1.48,.032],
+ [14,'c14-26',3264,rect(1408,1283,1555,1426),'light',106,1.9,.019],
+ [15,'c15-22',2841,rect(1395,865,1448,930),'light',127,2.06,.022,30],
+ [17,'c17-7',1920,[764,471,896,470,898,648,768,648],'ink',207,2.2,0.024,43],
+ [18,'c17-9',1920,[590,760,1295,769,1291,1675,596,1672],'light',97,1.23,.019],
+ [19,'cat70-9',1727,[552,429,1245,423,1248,1554,524,1508],'letter',130,1.67,0.024,48],
+ [34,'cat70-0',1920,[746,342,1170,306,1185,915,729,928],'light',120,1.04,.011],
+ [20,'c20-2',3264,[1280,904,1385,904,1380,1038,1278,1035],'light',78,1.61,0.022,66],
+ [21,'c22-16',1920,rect(958,414,1009,485),'hue',-1,1.34,0.017,55],
+ [27,'c27-0',1920,[633,610,1461,600,1465,1777,622,1788],'light',164,1.3,0.035,55],
+ [31,'c31-152',1920,[970,565,1032,577,1018,685,952,676],'light',180,1.68,0.018,25],
+ [32,'c31-134',1920,[619,878,1057,889,1046,1392,607,1382],'light',89,1.57,0.023,38],
+ [33,'c20-3',1920,[698,590,1275,590,1293,1503,675,1503],'light',181,.94,.008,7],
+ [35,'c31-132',1920,[543,315,1445,308,1470,632,550,643],'light',174,1.21,.016],
+ [36,'c36-12',1920,[280,550,1652,553,1645,991,278,990],'inverse',125,1.12,.031],
+ [37,'c37-32',1920,[790,145,1205,141,1203,225,796,229],'light',101,2,0.029,196],
+ [38,'c38-14',1920,[735,403,1291,400,1293,531,743,533],'inverse',192,1.6,.021],
+ [39,'c39-14',1920,[665,180,1267,159,1263,362,680,375],'inverse',130,1.2,.022],
+ [40,'c40-13',1920,rect(429,449,1480,838),'inverse',142,1.02,.011],
+ [42,'cat74-20',1920,rect(155,152,1742,592),'inverse',166,1.01,.018],
+ [43,'c22-4',1920,[628,752,1272,747,1262,921,644,921],'inverse',181,1.13,.018],
+]
+
+function homography(P,s){
+ const [ax,ay,bx,by,cx,cy,dx,dy]=P
+ const x1=bx-cx,x2=dx-cx,x3=ax-bx+cx-dx,y1=by-cy,y2=dy-cy,y3=ay-by+cy-dy
+ const a=x1*y2-x2*y1,m=(x3*y2-y3*x2)/a,n=(x1*y3-x3*y1)/a
+ const X=bx-ax+m*bx,Y=dx-ax+n*dx,U=by-ay+m*by,V=dy-ay+n*dy
+ return (u,v)=>{
+   const f=s/(m*u+n*v+1)
+   return [(X*u+Y*v+ax)*f,(U*u+V*v+ay)*f]
+ }
+}
+// Gaussian prefilter in the plane of the plaque, not the camera.
+function soften(field,w,h,sigma){
+ if(!sigma)return field
+ const scratch=new Float32Array(w*h),k=Math.ceil(sigma*2.7),weights=[]
+ let total=0
+ for(let i=-k;i<=k;i++)total+=(weights[i+k]=Math.exp(-.5*i*i/sigma**2))
+ const blur=(a,b,W,H)=>{
+   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+     let sum=0
+     for(let t=-k;t<=k;t++)sum+=a[y*W+clamp(x+t,0,W-1)]*weights[k+t]
+     b[x*H+y]=sum/total
+   }
+ }
+ blur(field,scratch,w,h)
+ blur(scratch,field,h,w)
+ return field
+}
+async function extract([num,ref,base,quad,channel,level,sigma,edge=.015]){
+ const file=join(input,ref+'.jpg'),orig=join(input,reference[ref].file)
+ const {data,info}=await sharp(existsSync(file)?file:orig).removeAlpha().toColourspace('srgb').raw().toBuffer({resolveWithObject:true})
+ const w=info.width,h=info.height,toPixel=homography(quad,w/base)
+ const px=(x,y,c)=>data[(x+w*y)*3+c]
+ const sample=(x,y,c)=>{
+   const i=floor(x),j=floor(y),u=x-i,v=y-j
+   return (1-v)*(px(i,j,c)*(1-u)+px(i+1,j,c)*u)+v*(px(i,j+1,c)*(1-u)+px(i+1,j+1,c)*u)
+ }
+ const horizontal=num>=35&&num<=43
+ const W=horizontal?1040:460,H=horizontal?350:625
+ const field=new Float32Array(W*H)
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+   const u=i/(W-1),v=j/(H-1)
+   const [x,y]=toPixel(u,v)
+   const r=sample(x,y,0),g=sample(x,y,1),b=sample(x,y,2)
+   let score=channel==='bronze'?255-(.77*r+.23*b):channel==='letter'?r-.392*b:channel==='hue'?r-b:channel==='light'?r:channel==='ink'?255-b:channel==='inverse'?255-r:channel==='cherry'?r-g:b-r
+   score-=level
+   if(num===36||num===39){
+     if(v<.269&&u>.425&&u<.563)score=-100
+   }
+   if(num===40&&(u<.119||u>.84))score=-100
+   if(num===34){
+     if(v<.153&&u>.396&&u<.596||v>.914||v<.28&&u<.05)score=-100
+     if((v>.264&&v<.4||v>.649&&v<.8)&&(u<.056||u>.939))score=-100
+   }
+   if(num===32&&u>.365&&u<.652&&v<.241)score=-100
+   if(num===12&&u<.217)score=-100
+   if(num===37&&(u<.085||u>.931||v<.078))score=-112
+   if(num===21&&(v<.062||u>.907||u<.526||v>.974))score=-100
+   if(num===34&&u>.916)score=-100
+   if(num===17&&u>.19&&u<.833&&v>.036)score+=8
+   if(num===12&&(u<.209||u>.779))score=-124
+   if(num===37&&u<.633)score+=10
+   if(num===9){
+     if(v>.68&&u<.526)score+=14
+     if(u>.932)score=-112
+   }
+   if(num===32&&u<.385&&v>.64)score+=10
+   if(num===19&&u<.6&&v>.65)score-=2
+   if(num===27&&(u>.905||u<.04))score=-110
+   if(num===19&&u<.531)score+=4
+   if(min(v,1-v,u,1-u)<edge)score=-245
+   field[j*W+i]=score
+ }
+ soften(field,W,H,sigma)
+ if(num<36||num===38){
+   const avg=new Float32Array(W*H)
+   for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+     const k=j*W+i
+     avg[k]=clamp(field[k],-72,72)+(i>0?avg[k-1]:0)+(j>0?avg[k-W]:0)-(i>0&&j>0?avg[k-W-1]:0)
+   }
+   const result=field.slice(),radius=14
+   for(let j=radius;j<H-radius;j++)for(let i=radius;i<W-radius;i++){
+     const k=j*W+i,t=k-radius*W,b=k+radius*W
+     const mean=(avg[b+radius]-avg[b-radius]-avg[t+radius]+avg[t-radius])/(4*radius*radius)
+     if(![17,9,19].includes(num))result[k]+=(.78*field[k]-.689*mean)
+   }
+   return {field:result,W,H}
+ }
+ return {field,W,H}
+}
+// Sub-pixel isocontours. Resolve a marching-square saddle from the centre
+// value and retain each interior counter as a hole in the cap mesh.
+function iso(arr,w,h){
+ const graph=new Map()
+ const edge=(a,b)=>{
+   if(graph.has(a))graph.get(a).push(b)
+   else graph.set(a,[b])
+ }
+ const link=(a,b)=>{edge(a,b);edge(b,a)}
+ for(let y=0;y<h-1;y++)for(let x=0;x<w-1;x++){
+   const j=y*w+x,a=arr[j],b=arr[j+1],c=arr[j+w+1],d=arr[j+w]
+   const p=a>0,q=b>0,r=c>0,s=d>0
+   if(p===q&&q===r&&r===s)continue
+   const links=[]
+   if(p!==q)links.push(j*2)
+   if(q!==r)links.push(j*2+3)
+   if(r!==s)links.push((j+w)*2)
+   if(s!==p)links.push(j*2+1)
+   if(links.length===4){
+     if(p===(a+b+c+d>0))link(links[0],links[1]),link(links[2],links[3])
+     else link(links[0],links[3]),link(links[1],links[2])
+   }else link(links[0],links[1])
+ }
+ function point(k){
+   const o=k>>1,z=k%2,f=arr[o]/(arr[o]-arr[o+(z?w:1)])
+   return [o%w+(z?0:f),floor(o/w)+(z?f:0)]
+ }
+ const loops=[]
+ for(const start of graph.keys()){
+   const track=[]
+   let k=start,last=-1
+   do{
+     if(!graph.has(k))throw Error('Open contour at edge')
+     const [a,b]=graph.get(k)
+     graph.delete(k);track.push(point(k))
+     last===a?(last=k,k=b):(last=k,k=a)
+   }while(k!==start)
+   loops.push(track)
+ }
+ return loops
+}
+
+
+// Work at the outline level. All the letters, including fallbacks, have
+// pierced counters, a cap and a side wall, not just a colour photograph.
+// Only use matched type for readings that are too small to resolve in
+// an open photograph. These are identified in the on-site catalogue.
+const glyphs=new Map()
+const availableFont=process.env.WENKAI||join(input,'LXGWWenKaiTC-Regular.ttf')
+const wen=opentype.loadSync(availableFont)
+function move(paths,l,t,w,h){
+ return paths.map(({count,xy,caps})=>({count,caps,xy:xy.map((v,i)=>round(clamp((i%2?t:l)*65535+v*(i%2?h:w),0,65535)))}))
+}
+function character(key,l,t,w,h){
+ if(!wen.charToGlyphIndex(key))throw Error('Missing '+key)
+ const path=wen.charToGlyph(key).getPath(0,0,1000)
+ const {x1,y1,x2,y2}=path.getBoundingBox(),list=[]
+ let a=[],p=[0,0]
+ for(const c of path.commands){
+   if(c.type==='Z'){if(a.length)list.push(a);a=[];continue}
+   const old=p;p=[c.x,c.y]
+   if(c.type==='Q'||c.type==='C'){
+     let n=clamp(Math.ceil((hypot(c.x1-old[0],c.y1-old[1])+hypot(c.x1-c.x,c.y1-c.y))/19),2,24)
+     for(let i=1;i<n;i++){
+       const u=i/n,v=1-u
+       a.push(p.map((z,j)=>c.type==='Q'?v*v*old[j]+2*u*v*(j?c.y1:c.x1)+z*u*u:
+          v**3*old[j]+3*v*v*u*(j?c.y1:c.x1)+3*v*u*u*(j?c.y2:c.x2)+z*u**3))
+     }
+   }
+   a.push(p)
+ }
+ const normal=list.map(loop=>loop.map(([x,y])=>[(x-x1)*.71,(y-y1)*.71]))
+ // Extend the hairline of a thin font substitute to match the raised
+ // timber lettering. Compute the offset of the union, including holes.
+ const S=370,R=key==='華'||key==='體'||key==='義'||key==='寧'?2.3:4.5
+ const mat=new Float32Array(S*S).fill(-1)
+ const paths=normal.map(loop=>loop.map(([x,y])=>[7+x*(S-14)/(x2-x1)/.71,7+y*(S-14)/(y2-y1)/.71]))
+ for(let j=0;j<S;j++){
+   const edge=[]
+   for(const list of paths)for(let i=0;i<list.length;i++){
+     const [x,y]=list[i],[u,v]=list[(i+1)%list.length]
+     if((y>j)!==(v>j))edge.push([x+(u-x)*(j-y)/(v-y),v>y?1:-1])
+   }
+   edge.sort((a,b)=>a[0]-b[0])
+   let k=0,winding=0
+   for(let i=0;i<S;i++){
+     while(k<edge.length&&edge[k][0]<=i)winding+=edge[k++][1]
+     if(winding)mat[j*S+i]=1
+   }
+ }
+ for(const loop of paths){
+   for(let i=0;i<loop.length;i++){
+     const [x,y]=loop[i],[U,V]=loop[(i+1)%loop.length],A=U-x,B=V-y
+     if(!A&&!B)continue
+     for(let j=floor(min(y,V)-R-1);j<=max(y,V)+R+1;j++)for(let k=floor(min(x,U)-R-1);k<=max(x,U)+R+1;k++){
+       const f=clamp(((k-x)*A+(j-y)*B)/(A*A+B*B))
+       const near=R-hypot(k-x-f*A,j-y-f*B)
+       if(near>mat[j*S+k])mat[j*S+k]=min(near,1)
+     }
+   }
+ }
+ return move(cast(iso(soften(mat,S,S,1.08),S,S),S,S,6),l,t,w,h)
+}
+// Copy one clear instance of a recurring calligraphic form. Frames are
+// still composed separately, including the inscription's actual margins.
+const pick=(paths,x,y,w,h)=>paths.filter(({xy})=>{
+  let u=0,v=0
+  for(let i=0;i<xy.length;i+=2)u+=xy[i],v+=xy[i+1]
+  u/=xy.length*32767.5;v/=xy.length*32767.5
+  return u>=x&&v>=y&&u<x+w&&v<y+h
+})
+function sample(id,x,y,w,h,X,Y,W,H){
+ const parts=pick(glyphs.get(id),x,y,w,h)
+ if(!parts.length)throw Error('Empty selection '+id)
+ let u=65536,v=65536,r=0,d=0
+ for(let {xy} of parts)for(let i=0;i<xy.length;i+=2){
+   u=min(u,xy[i]);v=min(v,xy[i+1]);r=max(r,xy[i]);d=max(d,xy[i+1])
+ }
+ const sx=W*65535/(r-u),sy=H*65535/(d-v)
+ return move(parts,X-u*sx/65535,Y-v*sy/65535,sx,sy)
+}
+function row(word,rows){
+ return Array.from(word).flatMap((a,i)=>character(a,...rows[i]))
+}
+const single=(id,n,l,t,w,h)=>sample(id,0,n/3+.024,.91,.307,l,t,w,h)
+const gate=(l,t,w,h)=>single(13,2,l,t,w,h)
+const palace=(l,t,w,h)=>single(5,2,l,t,w,h)
+const attic=(l,t,w,h)=>single(18,2,l,t,w,h)
+const wideGate=(l,t,w,h)=>single(2,2,l,t,w,h)
+const chinese=(word,rat=.39,left=.064,h=.266)=>row(word,Array.from(word,(_,i)=>[left,.062+i*.317,rat,h]))
+// Manchu columns below are pen studies. Positions are normalised to a
+// 100 x 300 writing box so that the curves can be revised independently.
+// Build outlines of the connected strokes before triangulation.
+function trace(strokes,l,t,w,h){
+ const W=320,H=960
+ const f=new Float32Array(W*H).fill(-1)
+ const stamp=(x,y,r)=>{
+   if(![x,y,r].every(Number.isFinite))throw Error("Invalid pen width")
+   const a=x*(W-1)/100,b=y*(H-1)/300,R=r*3.19
+   for(let j=max(3,floor(b-R-1));j<=min(H-4,b+R+1);j++)for(let i=max(3,floor(a-R-1));i<=min(W-4,a+R+1);i++){
+     f[j*W+i]=max(f[j*W+i],clamp(R-hypot(i-a,j-b),-1,1))
+   }
+ }
+ for(const rows of strokes){
+   const vals=rows.map(([x,y,r=4])=>[x,y,r])
+   stamp(...vals[0])
+   for(let j=0;j<vals.length-1;j++){
+     const A=vals[j-1]||vals[j],B=vals[j],C=vals[j+1],D=vals[j+2]||C
+     const N=1+Math.ceil(hypot(B[0]-C[0],B[1]-C[1])*3.2)
+     for(let k=1;k<=N;k++){
+       const u=k/N
+       stamp(...B.map((b,i)=>b+.5*u*(C[i]-A[i]+u*(2*A[i]-5*b+4*C[i]-D[i]+u*(-A[i]+3*b-3*C[i]+D[i])))))
+     }
+   }
+ }
+ return move(cast(iso(soften(f,W,H,.77),W,H),W,H,12),l,t,w,h)
+}
+const eye=(x,y,r=4)=>[[x-2,y-2,r],[x,y,r*1.21],[x+2,y+2,r*.876]]
+const hallTail=[
+ [[33,210,2],[54,199,5],[58,207,4],[58,263,5],[54,272,5],[89,294,3],[95,291,1]],
+ [[9,239,1],[37,230,5],[54,220,5],[26,229,5],[36,245,6],[55,245,3]],
+ [[14,256,5],[57,235,3]],[[15,271,4],[57,253,4]],eye(73,224,4)
+]
+const fengxian=[
+ [[24,15,3],[41,4,5],[50,8,7],[49,57],[49,74,7],[34,85,5],[12,82,3],[6,73,1]],
+ [[17,26],[31,10],[47,6,5],[49,26],[37,39,6],[22,36],[17,28]],eye(62,35),
+ [[22,51,2],[44,36,6],[52,42],[51,51],[31,58,3]],[[24,70],[50,54,5]],eye(66,54,5),
+ [[24,105,1],[49,114,6],[53,123],[50,154],[51,164,5],[48,174,5],[80,189,6],[94,191,1]],
+ [[17,135,2],[38,126,5],[51,115,6]],[[26,131,3],[44,143,6],[49,146]],
+ [[24,142,4],[45,152,5],[50,161]],[[18,167,6],[45,152,4]],
+ [[18,181,4],[48,170,3]],...hallTail
+]
+const jingyun=[
+ [[21,19,2],[39,3,5],[48,6,5],[47,66,4],[43,85,5],[24,94,6],[4,91,1]],
+ [[13,35,1],[34,26,6],[48,37],[47,45],[27,48,4]],eye(73,19,5),
+ [[37,7],[62,26,6],[76,21,3]],[[25,64,5],[45,54,5]],
+ [[9,124,2],[25,108,5],[45,112,5],[44,163,4],[41,177,7],[82,195,4],[91,198,1]],
+ [[19,141,3],[43,125,6]],[[24,151,4],[42,163,6]],[[17,165,5],[44,151,5]],[[23,183,3],[46,173,4]],
+ [[20,216,3],[40,209,6],[61,220,5],[31,229,6],[34,250,4],[58,262,5],[55,272,4],[88,293,4]],
+ [[18,228,2],[43,233,5],[57,224,4],[55,248,4],[22,241,5]],[[28,260,5],[55,247]],[[28,270,4],[56,259,3]]
+]
+
+// Bridge pavilions. Separate Manchu columns follow the visible shape
+// of each tablet. The terminal group is shared by both inscriptions.
+const pondEnd=[
+ [[89,207,1],[77,198,6],[60,199,6],[57,211,5],[64,218,6],[88,216,5],[89,207,1]],
+ [[57,210,6],[55,232,6],[54,281,6],[48,289,5],[27,295,4],[5,293,3],[4,288,1]],
+ [[39,216,1],[60,211,6],[69,211,4],[51,222,5],[31,232,4],[45,238,2]],
+ [[38,247,2],[59,238,6],[57,249,4],[33,263,5],[44,268,2]]
+]
+const chengrui=[
+ [[60,5,1],[65,9,6],[65,83,6],[61,91,5],[41,96,5],[11,96,3],[9,92,1]],
+ [[42,16,1],[48,19,5],[46,29,5],[62,32,6]],eye(84,31,5),
+ [[40,49,2],[63,39,5],[51,48,6],[67,53,5],[44,56,2],[64,63,6],[40,73,3],[53,74,2]],
+ [[65,109,2],[60,120,6],[44,125,2],[64,119,6],[85,125,5],[94,126,1],[63,130,6],[42,135,1]],
+ [[63,124,5],[63,160,6],[56,147,5],[43,149,5],[40,157,6],[46,164,5],[61,162,6],[47,172,4],[54,171,6],[69,164,4],[80,167,5],[81,176,6],[72,183,5],[57,184,1]],eye(82,146,5),...pondEnd
+]
+const fubi=[
+ [[60,5,2],[63,11,7],[61,64,6],[54,72,5],[35,70,5],[28,60,4],[46,51,6],[60,53,5]],
+ [[21,36,2],[28,23,6],[59,9,6],[50,18,5],[42,38,4],[26,43,5],[22,39,2]],eye(81,38,5),
+ [[48,94,2],[32,102,5],[27,118,5],[38,126,5],[56,122,6],[59,107,5],[45,101,5],[30,105,4]],
+ [[26,134,3],[48,126,6],[57,143,5],[47,159,5],[33,165,3],[26,158,2],[59,145,5],[75,146,4]],eye(75,123,4),...pondEnd.map(line=>line.map(([x,y,r])=>[x,(y-197)*1.32+164,r]))
+]
+
+const ningshou=[
+ [[22,19,2],[45,4,5],[48,12,6],[48,65,4],[53,68,6],[86,80,3],[89,77,1]],
+ [[16,22,3],[40,15,6],[46,22,4],[32,31,4],[29,18,4]],[[18,43,4],[48,29,5]],[[24,55,3],[45,42,5]],[[29,67,5],[48,56]],
+ [[18,94,2],[31,86],[45,83,6],[48,94],[48,195,4],[41,218,4],[86,234,5],[90,231,1]],
+ [[21,104,4],[44,94,5],[38,107],[24,112,3]],[[15,119,6],[47,122,4],[66,128,4]],[[22,144],[45,134]],
+ [[21,161,4],[45,146,5],[39,158,4],[21,169,3]],[[23,182,6],[48,169,3]],[[25,190,2],[44,184,5],[25,205,6],[48,202,4]],
+ [[9,211,1],[26,196,3],[41,207,4],[24,217,5],[46,212]],
+ [[20,254,3],[44,242,5],[48,252],[48,277,5],[36,290,6],[11,293],[2,287,1]],
+ [[21,255,3],[29,259,5],[48,250]],[[20,273,6],[47,262]]
+]
+const palaceEnd=[
+ [[66,212,2],[44,201,5],[34,211,4],[30,224,4],[37,231,5],[49,227],[48,263],[47,282,5],[23,294,5],[4,290,1]],
+ [[53,230,4],[68,215,3],[66,208,5]],eye(73,225,4),
+ [[17,241,3],[37,232,4],[48,249],[27,255,5],[46,262,4]]
+]
+const innerWritten=[
+ [[43,27,2],[56,14,5],[57,83,5],[53,94,3],[84,99,5],[93,101,1]],
+ [[26,19,2],[42,13,3],[37,24],[22,35,4],[38,36],[54,29]],[[32,50,4],[54,40,5]],
+ [[13,69,2],[38,58,5],[55,65],[37,75,6],[55,75,4]],eye(68,16,3),
+ [[51,125,2],[43,118,5],[24,131,5],[27,141],[52,132],[48,140,5],[48,181,6],[14,193,4],[3,189,1]],
+ [[26,157,2],[37,149,6],[48,154,4],[29,165,5],[44,174,3]],...hallTail
+]
+// Seal-script 宫. The two nested rooms are distinct counters.
+const huangji=[
+ [[29,5,1],[52,6,6],[55,20,5],[53,42,4],[56,69,6],[43,90,7],[9,98,5],[3,95,1]],
+ [[43,12],[33,22,5],[39,29,4],[56,16]],[[20,30,4],[35,33,5],[37,47],[25,54,5],[17,39,4],[20,30]],
+ [[39,51,4],[55,42,5]],[[24,65,6],[54,56]],eye(68,30),
+ [[18,128,3],[46,119,6],[48,132,4],[44,151],[51,161,5],[86,182,4],[94,181,1]],
+ [[27,144,5],[45,125]],[[18,158,5],[46,146]],[[23,171,4],[43,158,3]],...hallTail
+]
+const mongolEnd=[
+ [[37,7,3],[48,16,4],[52,85,5],[58,130,6],[56,265,5],[39,286,6],[17,282,5],[26,249,5],[60,241,4],[76,268,4],[67,290,6],[58,295,3]],
+ [[16,41,2],[55,18,5],[38,40],[26,66,6],[51,73]],[[23,85,5],[52,101]],[[12,136,2],[47,106,5],[21,156,5],[51,145]],[[4,211,2],[19,218,6],[50,173]],[[23,238,4],[52,208,4]]
+]
+const gong=[
+ [[48,8,4],[50,25,6]],[[5,287,6],[5,60,6],[18,42],[48,29,5],[83,41],[94,55],[94,287,6]],
+ [[50,105,6],[26,97],[25,73],[50,61,6],[76,72],[75,96],[50,105,6]],
+ [[53,106,5],[51,123],[43,133],[35,135,5]],
+ [[50,184,6],[23,175],[23,148],[48,133,6],[76,146],[75,173],[50,184,6]]
+]
+function finalize(){
+ // Retain original visual spacing even when a single illegible character
+ // has to be supplied from a better-preserved instance on another tablet.
+ const sub=(id,l,t,w,h)=>pick(glyphs.get(id),l,t,w,h)
+ const set=(i,...parts)=>glyphs.set(i,parts.flat())
+ const lit=(id,l,t,w,h)=>single(id,0,l,t,w,h)
+ const narrow=(x,y,w,h)=>sample(6,0,.676,.49,.324,x,y,w,h)
+ const main=(word)=>chinese(word,.303,.353,.232)
+ set(4,character('中',.36,.085,.266,.265),single(5,1,.347,.434,.329,.222),palace(.325,.721,.366,.238))
+ set(9,character('坤',.071,.054,.35,.26),character('寧',.092,.372,.32,.274),
+   sample(7,0,.69,.479,.303,.107,.699,.296,.264),sub(9,.464,0,.52,1))
+ set(12,character('東',.395,.056,.24,.212),single(13,1,.386,.386,.248,.249),gate(.404,.754,.207,.208))
+ set(14,character('體',.364,.024,.274,.234),character('仁',.382,.386,.236,.182),attic(.379,.731,.247,.238))
+ set(15,sub(15,0,0,1,.335),character('義',.381,.362,.232,.255),attic(.389,.715,.214,.238))
+ set(16,main('武英殿'))
+ set(17,lit(18,.374,.061,.265,.214),single(13,1,.364,.349,.276,.272),palace(.347,.702,.31,.238))
+ set(19,sample(34,0,0,.515,.355,.076,.023,.371,.335),sub(19,0,.372,.54,.276),palace(.084,.692,.384,.28),sub(19,.54,0,.46,1))
+ set(41,sub(19,0,0,.513,.65),narrow(.092,.681,.315,.283),
+   sample(19,.51,0,.49,.67,.535,.032,.389,.608),sample(6,.555,.689,.445,.311,.659,.719,.274,.228))
+ set(20,
+   sample(33,0,0,.301,.687,.102,.016,.162,.626),
+   trace(gong,.103,.691,.149,.298),
+   sample(33,.3,0,.7,.67,.375,.015,.545,.625),
+   trace(palaceEnd.map(line=>line.map(([x,y,r])=>[x,(y-200)*3,(r??4)*1.39])),.347,.783,.265,.194),trace(mongolEnd,.757,.782,.157,.209))
+ set(21,chinese('皇極殿',.276,.117,.219),trace(huangji,.50,.086,.371,.87))
+ set(22,chinese('寧壽宮',.27,.094,.224),trace(ningshou,.551,.043,.364,.902))
+ set(23,chinese('奉先殿',.299,.129,.239),trace(fengxian,.553,.045,.329,.894))
+ set(24,character('昭',.337,.066,.318,.234),character('德',.333,.371,.34,.251),wideGate(.343,.706,.318,.247))
+ set(25,character('貞',.354,.071,.302,.25),character('度',.333,.39,.338,.238),wideGate(.352,.71,.303,.244))
+ set(26,character('景',.097,.043,.341,.289),character('運',.062,.377,.362,.253),narrow(.099,.675,.293,.267),trace(jingyun,.522,.059,.394,.874))
+ for(const [i,key] of [[28,'協'],[29,'熙']])set(i,character(key,.37,.075,.28,.191),
+    single(5,1,.353,.368,.306,.201),gate(.389,.683,.236,.221))
+ set(30,
+   sample(9,0,0,.48,.325,.085,.055,.355,.269),character('寧',.075,.369,.351,.285),narrow(.079,.691,.33,.258),
+   sample(9,.53,0,.47,.68,.56,.052,.392,.584),
+   sample(6,.555,.689,.445,.311,.701,.725,.271,.222))
+ set(32,character('天',.062,.082,.285,.246),character('一',.07,.485,.278,.046),narrow(.063,.691,.272,.274),sub(32,.502,.051,.478,.922))
+ set(44,character('武',.356,.079,.298,.224),character('英',.377,.405,.264,.245),gate(.38,.721,.247,.247))
+ set(46,row('澄瑞亭',[[.044,.032,.471,.247],[.073,.346,.367,.248],[.075,.662,.365,.291]]),trace(chengrui,.513,.037,.429,.931))
+ set(47,row('浮碧亭',[[.113,.043,.376,.271],[.104,.355,.353,.265],[.112,.662,.346,.285]]),trace(fubi,.513,.038,.418,.94))
+ set(48,row('德洽六宮',[[.756,.114,.185,.751],[.536,.159,.176,.706],[.289,.181,.186,.624],[.074,.116,.175,.751]]))
+ set(45,lit(18,.349,.069,.315,.235),single(13,1,.353,.352,.302,.289),gate(.366,.701,.278,.251))
+}
+
+const area=r=>r.reduce((sum,[x,y],i)=>{
+ const [u,v]=r[(i+1)%r.length];return sum+x*v-u*y
+},0)/2
+function simplify(points,eps=.784){
+ // Smooth just the sub-pixel sampling marks before fitting the outline.
+ const n=points.length
+ const ring=points.map(([x,y],i)=>{
+   const a=points[(i+n-1)%n],b=points[(i+1)%n]
+   return [(a[0]+3*x+b[0])/5,(a[1]+3*y+b[1])/5]
+ })
+ ring.push(ring[0])
+ const keep=[]
+ function visit(i,j){
+   const [x,y]=ring[i],[X,Y]=ring[j],a=X-x,b=Y-y,d=a*a+b*b
+   let k=-1,m=eps**2
+   for(let p=i+1;p<j;p++){
+     const u=ring[p][0]-x,v=ring[p][1]-y,s=d===0?0:clamp((a*u+b*v)/d)
+     const off=(u-a*s)**2+(v-b*s)**2
+     if(off>m){k=p;m=off}
+   }
+   if(k<0){keep.push(ring[i]);return}
+   visit(i,k);visit(k,j)
+ }
+ visit(0,n);return keep
+}
+function contains(path,[x,y]){
+ let inside=false
+ for(let i=0,j=path.length-1;i<path.length;j=i++){
+   const [u,v]=path[i],[U,V]=path[j]
+   if((v>y)!==(V>y)&&x<(U-u)*(y-v)/(V-v)+u)inside=!inside
+ }
+ return inside
+}
+function cast(loops,w,h,threshold=18,id){
+  const nodes=loops.filter(a=>abs(area(a))>threshold).map(a=>simplify(a))
+    .map(path=>({path,a:abs(area(path)),filled:true,holes:[]}))
+    .filter(a=>a.path.length>=3&&a.a>threshold*.743)
+    .sort((a,b)=>b.a-a.a)
+  const result=[]
+  for(let j=0;j<nodes.length;j++){
+    const obj=nodes[j]
+    for(let k=j-1;k>=0;k--)if(contains(nodes[k].path,obj.path[0])){
+      obj.filled=!nodes[k].filled
+      if(!obj.filled)nodes[k].holes.push(obj.path)
+      break
+    }
+  }
+  for(const {path,holes,filled} of nodes){
+    if(!filled)continue
+    const xy=[],count=[],offsets=[]
+    for(let [index,r] of [path,...holes].entries()){
+      if((area(r)>0)!==(index===0))r.reverse()
+      if(index)offsets.push(xy.length/2)
+      count.push(r.length)
+      for(const [x,y] of r)xy.push(round(65535*clamp(x/(w-1))),round(65535*clamp(y/(h-1))))
+    }
+    const caps=earcut(xy,offsets,2)
+    if(!caps.length)continue
+    result.push({count,xy,caps})
+  }
+  return result
+}
+function encode(list){
+ const data=[0x4A5A,1,list.length]
+ for(const [i,paths] of list){
+   data.push(i,paths.length)
+   for(const {count,xy,caps} of paths)data.push(count.length,caps.length,...count,...xy,...caps)
+ }
+ if(data.some(x=>!Number.isInteger(x)||x<0||x>65535))throw Error('Out-of-range glyph vertex')
+ const bytes=Buffer.alloc(data.length*2)
+ data.forEach((v,i)=>bytes.writeUInt16LE(v,i*2))
+ return bytes
+}
+async function proof(list){
+ const count=5,cell=236,W=cell*count,H=Math.ceil(list.length/count)*cell
+ const proofs=[]
+ for(let [n,[id,parts]] of list.entries()){
+   const l=n%count*cell,t=floor(n/count)*cell
+   const wide=id>=35&&id<=43&&id!==41
+   const w=wide?222:153,h=wide?72:201
+   const x=l+(cell-w)/2,y=t+(cell-h)/2
+   const path=parts.map(({count,xy})=>{
+     let j=0,d=''
+     for(let i of count){
+       for(let k=0;k<i;k++)d+=(k?'L':'M')+xy[j++]+' '+xy[j++]+' '
+       d+='Z '
+     }
+     return d
+   }).join(' ')
+   proofs.push('<text x="'+(l+8)+'" y="'+(t+22)+'" font-size="16" fill="#a29a8c">'+id+'</text><g transform="translate('+x+' '+y+') scale('+w/65535+' '+h/65535+')"><rect width="65535" height="65535" fill="#162d57"/><path d="'+path+'" fill-rule="evenodd" fill="#f3d395"/></g>')
+ }
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'"><rect width="100%" height="100%" fill="#202120"/>'+proofs.join('')+'</svg>'
+ await sharp(Buffer.from(svg)).jpeg({quality:93}).toFile(process.env.PROOF)
+}
+mkdirSync(dest,{recursive:true})
+for(const entry of panels){
+ const {field,W,H}=await extract(entry),id=entry[0]
+ const data=cast(iso(field,W,H),W,H,entry[8],id)
+ glyphs.set(id,data)
+ console.log(id,data.length,data.reduce((n,a)=>n+a.xy.length/2,0))
+}
+finalize()
+const list=[...glyphs].sort((a,b)=>a[0]-b[0])
+if(process.env.PROOF)await proof(list)
+const out=encode(list)
+writeFileSync(join(dest,'calligraphy.bin'),out)
+console.log('Tablets',list.length,'bytes',out.byteLength)
+

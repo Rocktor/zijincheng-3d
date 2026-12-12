@@ -6,6 +6,8 @@ import {roof,finial} from './roof.js'
 import {rail} from './stone.js'
 import {hall} from './halls.js'
 const PI=Math.PI
+const newFootprints=new Set([40592357,40593737,40629278,40631798,40542454,40478705,40795237,42509102,40629260,40795241,40795243])
+
 // Street walls and covered walks. +Z is the inhabited face.
 export function partition(g,w,h=3.8,depth=.69,{tile=C.tile,paint=C.wall,wallMat=M.plaster}={}){
   g.box(0,0,0,w,h,depth,paint,wallMat,2.15)
@@ -157,7 +159,7 @@ export function lands(world,p){
   // Numeric geometry groups make frustum culling and lazy LOD practical on phones.
   const buckets=new Map()
   const add=(x,z,kind,arr)=>{
-    const size=kind==='trees'?54:61
+    const size=kind==='trees'?54:kind==='walls'?61:42
     const X=Math.floor(x/size),Z=Math.floor(z/size),id=kind+'/'+X+'/'+Z
     if(!buckets.has(id))buckets.set(id,{kind,x:(X+.5)*size,z:(Z+.5)*size,arr:[]})
     buckets.get(id).arr.push(arr)
@@ -165,7 +167,7 @@ export function lands(world,p){
   for(const h of p.halls){
     const [x,z]=h
     // Skip abstract footprints replaced by bespoke side-halls and open platforms.
-    if(h[8]===41661998)continue // Huangjimen
+    if(h[8]===41661998||newFootprints.has(h[8]))continue
     if(Math.abs(x-182)<20&&z>-199&&z<-130||Math.abs(x+113.73)<2&&Math.abs(z+177.99)<2)continue
     add(x,z,'halls',h)
   }
@@ -178,12 +180,30 @@ export function lands(world,p){
   }
   for(const [i,[x,z,r]] of p.trees.entries())add(x,z,'trees',[x,z,r,1521+i])
   for(const {kind,x,z,arr} of buckets.values()){
-    const rad=kind==='walls'?132:kind==='trees'?50:76
-    world.add(kind==='walls'?'宫墙':kind==='trees'?'古树':'宫苑',x,z,rad,-1,(g,lod)=>{
+    // Use the group of actual footprints, not the radius of a whole map
+    // cell. The nearest facade controls detail, including during walking.
+    let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity,high=0
+    const rects=arr.map(([X,Z,w,d,a,H])=>{
+      let rx,rz
+      if(kind==='walls'){
+        rx=Math.abs(w-X)*.5+1.1;rz=Math.abs(d-Z)*.5+1.1;X=(X+w)*.5;Z=(Z+d)*.5
+        high=Math.max(high,a+1.4)
+      }else if(kind==='trees'){
+        rx=rz=w*1.72;high=Math.max(high,w*5.5+4)
+      }else{
+        const c=Math.abs(Math.cos(a)),s=Math.abs(Math.sin(a))
+        rx=(c*w+s*d)*.5+2;rz=(s*w+c*d)*.5+2;high=Math.max(high,H+4)
+      }
+      left=Math.min(left,X-rx);right=Math.max(right,X+rx);top=Math.min(top,Z-rz);bottom=Math.max(bottom,Z+rz)
+      return [X,Z,rx,rz]
+    })
+    const X=(left+right)*.5,Z=(top+bottom)*.5
+    const rad=Math.hypot(right-X,bottom-Z,high*.5)+2
+    const group=world.add(kind==='walls'?'宫墙':kind==='trees'?'古树':'宫苑',X,Z,rad,-1,(g,lod)=>{
       if(kind==='trees')for(const a of arr)tree(g,...a)
       else if(kind==='halls')for(const a of arr)smallHall(g,a)
       else for(const [x,z,X,Z,h,d] of arr)g.wallSegment(x,z,X,Z,w=>partition(g,w,Math.min(h,8),d))
-    },{range:kind==='trees'?.215:kind==='halls'?.308:.27,detail:kind==='walls'?1:2})
+    },{y:high/2,range:kind==='trees'?.215:kind==='halls'?.308:.27,detail:kind==='walls'?1:2})
+    group.footprints=rects
   }
 }
-

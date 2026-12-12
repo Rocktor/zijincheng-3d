@@ -149,7 +149,7 @@ function court(id,x,z,w,d,h,stair,style,back=false,yaw=0,base=.078){
   for(const v of sides){
     const skip=(u,t)=>id===2&&Math.abs(Math.abs(u)-22.57)<1.56||[14,15].includes(id)&&Math.abs(Math.abs(u)-21.41)<3.06
     add(stair*.5*v,b,a*v,b,0,1,{style,skip,guide:v===1&&id!==9,ground:base})
-    add(a*v,b,a*v,-b,v,0,{style})
+    add(a*v,b,a*v,-b,v,0,{style,skip:(x,z)=>id>=37&&(id===37||id===38?z>-.3:Math.abs(z)<1.53)})
     if(back)add(stair*.5*v,-b,a*v,-b,0,-1,{style,skip,guide:id===9&&v===1})
   }
 }
@@ -166,6 +166,13 @@ court(14,105,199.91,58.22,23.54,2.45,13.57,1,false,Math.PI/2)
 court(15,-105,198.5,58.22,23.54,2.45,13.57,1,false,-Math.PI/2)
 court(16,-220.43,287.31,30.51+3.48,14.31+3.54,2.01,9.28,.84)
 court(17,186.51,291.37,30.08+3.48,13.96+3.54,2.01,9.28,.84)
+// Match the mitred returns of the new gate terraces. The glazed side
+// walls occupy the middle / north parts of some returns.
+court(37,293.35,-131.42,31.288,15.622,1.52,12.27,.84)
+court(38,-223.44,-68.13,27.406,15.115,1.504,11.55,.84)
+court(41,-221.69,336.81,33.698,17.63,1.295,9.13,.84,true)
+court(42,186.48,336.12,32.168,17.42,1.318,9.13,.84,true)
+court(48,292.56,-262.04,23.398,14.47,1.067,8.562,.84,true)
 const approach=outlets(7,0,-206.32,1.5)
 const inner=outlets(7,0,-226.94,2.96)
 const joint=outlets(8,0,0,2.96)
@@ -186,14 +193,14 @@ for(const [id,x,z,w] of [[20,-223.36,-117.01+20.13/2+7.51,37.21*.881],[21,292.45
   }
 }
 for(const id of [4,5]){
-  const pick=id===4?p=>p.dx>.98&&p.z>16&&p.z<22:p=>p.dz<-.98&&p.x>17&&p.x<23
+  const pick=id===4?p=>p.dx>.98&&p.z>18&&p.z<21.2:p=>p.dz<-.98&&p.x>17&&p.x<23
   selected.set(id,{p:spouts.find(p=>p.id===id&&p.tier===0&&pick(p))})
 }
-export const rainStops=[2,3,4,5,6,7,8,9,10,14,15,16,17,20,21,23]
+export const rainStops=[2,3,4,5,6,7,8,9,10,14,15,16,17,20,21,23,37,38,41,42,48]
 export function outletShot(id){
   const p=selected.get(id)?.p
   if(!p)return
-  const yaw=Math.atan2(p.dx,p.dz)-.982
+  const yaw=Math.atan2(p.dx,p.dz)+(id===4?.391:id>=37?.858:-.982)
   return ['吐水',p.x+p.dx*.788,p.y-.333,p.z+p.dz*.788,yaw,.046,2.851,1.642,1.128,2.43]
 }
 

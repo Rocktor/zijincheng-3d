@@ -1,0 +1,397 @@
+// Bay centreline schedules. Distances between axes are fitted to published
+// dimensions or frontal photographs, not surveying coordinates. See survey.html.
+// +Z is local south. A plan keeps the enclosure line separate from the eaves.
+// D = lattice door, W = sill window, B = solid wall, S = suspended shutter,
+// P = double board door, R = return/passage, Q = square lattice window.
+import {C,M,TAU,sides,clamp} from './geometry.js'
+import {stair} from './stone.js'
+
+const widths=(...half)=>[...half,...half.slice(0,-1).reverse()]
+const sum=a=>a.reduce((s,v)=>s+v,0)
+const fit=(w,a)=>a.map(v=>w*v/sum(a))
+const axes=a=>{
+ const lines=[-sum(a)/2]
+ for(const v of a)lines.push(lines.at(-1)+v)
+ return lines
+}
+const {min,max,abs,PI}=Math
+
+
+// These spans are on the exterior column axes. The clear face of
+// Zhonghe consists of three bays INSIDE this five-interval colonnade.
+export const axisData={
+  4:{w:22.04,d:22.04,n:fit(22.04,widths(92,167,227)),m:fit(22.04,widths(92,167,227)),
+     roofW:27.514,roofD:27.514,eave:8.871,plinth:.976,scale:.917,edge:2.737,radius:.303,height:18.47},
+  5:{w:49.18,d:22.29,n:fit(49.18,widths(40,66,68,69,89)),m:fit(22.29,widths(3.53,4.63,6.3)),
+     roofW:55.62,roofD:28.71,upper:[42.203,15.162],crownW:49.265,crownD:22.275,
+     radius:.364,edge:3.22,eave:9.138,scale:.879,rise:2.067,plinth:.627,height:21.37},
+  7:{w:46.183,d:22.48,n:fit(46.183,widths(60,58,58,85,98)),m:fit(22.48,widths(3.38,4.72,6.28)),
+     roofW:52.47,roofD:28.754,upper:[37.71,15.692],crownW:45.841,crownD:23.402,
+     edge:3.144,eave:8.018,scale:.836,plinth:.244,radius:.344,height:21.56},
+  8:{w:14.57,d:14.57,n:fit(14.57,widths(58,85)),m:fit(14.57,widths(58,85)),
+     roofW:20.87,roofD:20.87,eave:7.94,scale:.83,edge:3.15,radius:.289,plinth:.241,portico:false,
+     height:15.49,lift:.936},
+  9:{w:44.14,d:18.687,n:fit(44.14,widths(3.62,5.15,5.15,5.15,6.18)),m:fit(18.687,widths(4.676,9.09)),
+     roofW:50.321,roofD:24.887,upper:[36.872,12.123],crownW:43.681,crownD:18.977,
+     edge:3.09,eave:7.424,scale:.783,plinth:.237,radius:.329}
+}
+const schedule={
+  3:{front:'WWDDDDDDDWW',back:'BBBBDDDBBBB',sides:'solid',porch:'front',north:3,skirt:'gold',rear:3},
+  4:{front:'DDD',back:'WDW',sides:'WDW',porch:'ring',raised:true},
+  5:{front:'WWDDDDDWW',back:'BBBDDDBBB',sides:'solid',porch:'front',north:3,skirt:'aged',rear:3,omit:6},
+  7:{front:'RWWDDDWWR',back:'RBBDDDBBR',sides:'solid',porch:'front',north:3,skirt:'gold',omit:2},
+  8:{front:'QDQ',back:'BDB',sides:'BDB',porch:'none',skirt:'gold'},
+  9:{front:'RSSSSPSSR',back:'RBBBBBBBR',sides:'solid',porch:'front',skirt:'red'},
+}
+export function framePlan(key,xx,zz){
+ const rule=schedule[key]
+ if(!rule)return null
+ const {front,back,sides:wall,porch}=rule,ring=porch==='ring',rear=porch==='both'
+ const X=axes(xx),Z=axes(zz),W=sum(xx),D=sum(zz)
+ const columns=ring?xx.slice(1,-1):xx
+ const lateral=ring?zz.slice(1,-1):zz
+ const ix=axes(columns),iz=axes(lateral)
+ const w=sum(columns),zFront=ring?sum(lateral)/2:porch==='none'?D/2:Z.at(-2)
+ const zBack=ring?-zFront:rear?Z[1]:-D/2
+ const d=zFront-zBack
+ if(front.length!==columns.length||back.length!==columns.length||
+    wall!=='solid'&&wall.length!==lateral.length)throw Error('Bad bay count '+key)
+ const posts=[]
+ function put(x,z,role){
+   const found=posts.find(p=>abs(p.x-x)<.001&&abs(p.z-z)<.001)
+   if(!found)posts.push({x,z,role})
+ }
+ const addFront=porch!=='none'
+ if(addFront)for(const x of X)put(x,D/2,'eave')
+ if(ring||rear)for(const x of X)put(x,-D/2,'eave')
+ if(ring)for(const s of sides)for(const z of Z)put(s*W/2,z,'eave')
+ // Door and window stiles on the same axes as the exterior columns.
+ function row(pattern,z){
+   for(let j=0;j<ix.length;j++){
+     if((j&&pattern[j-1]!=='B')||(j<pattern.length&&pattern[j]!=='B'))put(ix[j],z,'jamb')
+   }
+ }
+ row(front,zFront);row(back,zBack)
+ if(wall!=='solid')for(const s of sides)for(let j=0;j<iz.length;j++){
+   if((j&&wall[j-1]!=='B')||(j<wall.length&&wall[j]!=='B'))put(s*w/2,iz[j],'jamb')
+ }
+ return {...rule,key,xx,zz,X,Z,W,D,columns,lateral,ix,iz,w,d,posts,ring,zFront,zBack}
+}
+// Inner posts and exterior eaves are two independent sets. Only a
+// member of the FRONT GOLD row is eligible for jianzhuzào. The two
+// published reduction counts are exact. Their centring on the main bay
+// and the depths of the rear supports are photo-based interpretations.
+export function innerGrid(plan){
+ if(!plan)return []
+ const {key,X,Z,ix,iz,omit=0}=plan
+ if(![4,5,7,8,21].includes(key))return []
+ const array=key===4?ix:X,dirs=key===4?iz:Z
+ const axis=array.slice(1,-1),col=axis.length
+ const rows=[]
+ const a=dirs.length>4?2:1
+ for(let front of [true,false]) {
+   const z=dirs[front?dirs.length-a-1:a]
+   for(let j=0;j<col;j++){
+     const x=axis[j],reduced=front&&Math.abs(j-(col-1)/2)<omit/2
+     rows.push({x,z,front,reduced,central:Math.abs(j-(col-1)/2)===.5})
+   }
+ }
+ return rows
+}
+export function leafCount(key,type,i,n){
+ if(type==='B')return 0
+ if('RP'.includes(type))return 2
+ if(type==='Q')return 2
+ if(type==='S')return 4
+ if((i===0||i===n-1)&&[3,5].includes(key))return 2
+ if(type==='D'&&[3,5,7].includes(key)&&i===(n-1)/2)return 6
+ return 4
+}
+
+const red=0x992921,deeper=0x65251c,leaf=0xa53422,brass=0xd7a153,rim=0xb77836
+const slab=0x9d9388,jade=0x365e56,ox=0x435941,offWhite=0xf5e9ce
+const wood=M.wood,metal=M.bronze
+function patch(g,x,y,z,w,h,m,col=C.white,nu=1,nv=1,ao=1){
+ g.quad([x-w*.5,y+h,z],[x+w*.5,y+h,z],[x+w*.5,y,z],[x-w*.5,y,z],
+   col,m,[0,0,nu,nv],ao,[0,0,1])
+}
+function tuck(g,x,y,z,w,h,d,col=red,mat=wood){
+ g.box(x,y,z,w,h,d,col,mat,0,true)
+}
+function brick(g,x,y,z,w,h,t,core=0xcf5940){
+ const band=h*.245
+ g.box(x,y,z,w,band,t,0xffe7d3,M.bond,1.653)
+ g.box(x,y+band,z,w,h-band,t,core,M.plaster,3.46)
+ if(g.level){
+   g.box(x,y+band-.053,z,w,.057,t+.025,0xbcb2a4,M.stone,1.51)
+   g.box(x,y,z,w,.12,t+.059,C.stone,M.stone,1.519)
+ }
+}
+function loop(g,x,y,z,r,colour,m,n=17){
+ const ring=Array.from({length:n+1},(_,i)=>[x+Math.sin(TAU*i/n)*r,y+Math.cos(TAU*i/n)*r,z])
+ g.line(ring,min(.012,r*.116),colour,m,5)
+}
+function boss(g,x,y,z,r,colour,mat){
+ g.oval(x,y,z,r,r,.416*r,colour,mat,9)
+ g.rod([x,y,z],[x,y,z+r*.637],r*.36,colour,mat,8,r*.228)
+ loop(g,x,y-r*.68,z+r*.566,r*.712,colour,mat,13)
+}
+// Only make the brass hinges, raised bars, hasps and pierced ring
+// when a leaf can actually be inspected. A whole bay shares one batch.
+function metalwork(g,l,kind,width,H,n,D,s,gilt,board){
+ const ww=width/n,l0=H*.354,shut=kind==='S',win=kind==='W'||kind==='Q'
+ const m=gilt?M.gold:metal,fin=gilt?0xf4c76b:ox
+ for(let j=0;j<n;j++){
+   const X=(j-(n-1)/2)*ww
+   const handle=X+(j%2?-1:1)*(ww*.5-.113*s)
+   if(board){
+     if(l>0){
+       boss(g,X+(j?-.34:.34)*ww,H*.492,.117*s,.122*s,0xac864f,metal)
+       for(const y of [.045,H-.256*s]){
+         g.box(X,y,.076*s,ww-.042*s,.166*s,.064*s,0xb68447,metal)
+         for(let k=-1;k<=1;k++)g.oval(X+ww*k*.391,y+.083*s,.112*s,.027*s,.027*s,.018*s,brass,metal,5)
+       }
+     }
+     continue
+   }
+   if(shut||kind==='Q'){
+     if(l>0)for(let k=-2;k<=2;k++){
+       const xx=X+k*ww/6
+       tuck(g,xx,.088*s,.102*s,.033*s,H-.166*s,.044*s,red)
+     }
+     continue
+   }
+   const upper=win?.031*s:l0+.074*s
+   const bar=ww-.125*s,plate=win?.22:.29
+   for(const v of sides){
+     const u=X+v*(ww/2-.073*s)
+     for(const k of [upper,H-.052*s]){
+       const dir=k===upper?1:-1
+       const y=k+dir*.024*s
+       tuck(g,u-v*.014*s,dir===1?y:y-plate*s,.135*s,.041*s,plate*s,.019*s,fin,m)
+       tuck(g,u-v*(plate*.47)*s,y-.016*s,.136*s,plate*s,.044*s,.019*s,fin,m)
+       if(l>1){
+         for(let d of [.071,.196])g.oval(u-.013*v*s,y+dir*d*s,.147*s,.014*s,.014*s,.012*s,brass,m,5)
+         const paths=Array.from({length:7},(_,i)=>[u-v*(.04+i*.03)*s,y+dir*(.04+(.18-i*.03)**2*4.6)*s,.147*s])
+         g.line(paths,.011*s,fin,m,4)
+       }
+     }
+   }
+   // Brass edge strips and two actual rounded rails around the skirt.
+   if(!win){
+     const y=l0-.034*s
+     tuck(g,X,y,.145*s,bar,.022*s,.017*s,fin,m)
+     if(l>0){
+       boss(g,handle,y+.051*s,.154*s,.059*s,fin,m)
+       const yp=.145*s,h=l0-.292*s
+       for(let v of sides)tuck(g,X+v*(bar/2-.017*s),yp,.114*s,.034*s,h,.022*s,fin,m)
+       if(l>1){
+         loop(g,X,yp+h*.5,.121*s,min(h,bar)*.389,fin,m,26)
+         for(let v of sides)for(let b of sides){
+           const xx=X+(bar*.5-.103*s)*v,yy=yp+h*(.5+.416*b)
+           g.oval(xx,yy,.12*s,.033*s,.032*s,.023*s,fin,m,6)
+         }
+       }
+     }
+   }
+ }
+}
+function bay(g,key,type,i,n,x,y,z,w,h,r,s,skirt,back=false){
+ const leaves=leafCount(key,type,i,n)
+ const glass=key===8||key===9, D=max(.1,w-1.47*r),level=g.level
+ const m=type==='Q'?M.fangyan:type==='S'?M.slats:glass?M.linghuaGlass:M.linghua
+ if(type==='B'){
+   brick(g,x,y,z,w+.004,h+.07*s,.9*s)
+   return
+ }
+ const passage=type==='R',board=passage||type==='P'
+ const win=type==='W'||type==='Q'||type==='S',hung=type==='S'
+ const bottom=win?h*(hung?.254:.218):.098*s
+ const top=passage?h*.7:h*(board?.859:.855)
+ const H=top-bottom,L=(passage?min(D,2.297*s):board?min(D,3.214*s):D)
+ const Y=y+bottom
+ if(board){
+      if(passage&&(key===7||key===9)){
+     // The two chuan-tang remain open, including at the low-detail level.
+     const edge=(w-L)*.5
+     for(const v of sides){
+       g.box(x+v*(w-edge)*.5,y,z,edge,h+.061*s,.364*s,0x902f1d,wood,1.71)
+       g.box(x+v*(L/2+.034*s),y,z+.21*s,.155*s,top,.185*s,0x923422,wood)
+       if(level)g.box(x+v*(L/2+.018*s),y,z-.503*s,.112*s,top,.924*s,0x852d1b,wood)
+     }
+     g.box(x,Y+H,z,L,h+.081*s-top,.408*s,0x7f251c,wood)
+     g.box(x,Y+H-.031*s,z+.187*s,L+.481*s,.178*s,.327*s,0xb33420,wood)
+     if(level)for(let k=0;k<4;k++){
+       const xx=x+L*(k-1.5)/5.4
+       g.rod([xx,Y+H+.057*s,z+.105*s],[xx,Y+H+.057*s,z+.561*s],.087*s,red,wood,6,.099*s)
+     }
+     return
+   }
+   g.box(x,y,z,w,h+.083*s,.244*s,passage?0x7a3521:0x94271c,wood,1.48)
+   g.box(x,Y,z+.181*s,L,H,.15*s,passage?deeper:red,wood,1.24)
+   tuck(g,x,Y,z+.263*s,.024*s,H,.044*s,0x4b1d18)
+   for(const v of sides)tuck(g,x+v*(L/2+.057*s),Y-.02*s,z+.144*s,.142*s,H+.157*s,.267*s,leaf)
+   tuck(g,x,Y+H,z+.158*s,L+.58*s,.154*s,.269*s,leaf)
+   if(level){
+     for(let j=0;j<4;j++){
+       const xx=x+L*(j-1.5)/5.3
+       g.rod([xx,Y+H+.069*s,z+.169*s],[xx,Y+H+.069*s,z+.538*s],.071*s,red,wood,6,.082*s)
+     }
+     g.piece('板门铜铺首',x,Y,z+.182*s,h+.5,0,(q,l)=>metalwork(q,l,type,L,H,leaves,D,s,false,true),s,41)
+   }
+   return
+ }
+ const gilt=skirt==='gold'
+ const pine=(key===3||key===8)?0xb53a25:0x992d21
+ // Close the bay including the return that sits immediately behind the jamb.
+ if(win){
+   g.box(x,y,z,w,bottom,.51*s,hung?0xc55b42:0xa9acb2,hung?M.plaster:M.bond,hung?2.8:1.78)
+   tuck(g,x,Y-.087*s,z,w,.112*s,.571*s,hung?leaf:0xc2b9a5,hung?wood:M.stone)
+ }
+ g.box(x,Y,z-.082*s,w,H+.049*s,.137*s,deeper,wood,1.473)
+ const plane=z+.031*s
+ g.box(x,y+top,z-.066*s,w,h-top+.16*s,.146*s,red,wood,1.79)
+ const tr=h-top-.086*s,N=key===4?3:Math.max(2,Math.round(leaves*.667))
+ patch(g,x,y+top+.071*s,plane,L-.141*s,tr*.828,M.linghua,0xc7ab94,max(1,L/1.46/s),.54)
+ tuck(g,x,y+top,plane,L+.23*s,.113*s,.212*s,pine)
+ if(level)for(let j=1;j<N;j++)tuck(g,x+L*(j/N-.5),y+top+.079*s,plane,.081*s,tr,.141*s,pine)
+ const pitch=L/leaves
+ const l0=win?0:H*.354
+ const halo=(gilt?0xffe39a:0xbb845b)
+ const glassArea=H-l0-.191*s
+ for(let j=0;j<leaves;j++){
+   const u=x+pitch*(j-(leaves-1)/2),width=pitch-.096*s
+   if(!win)patch(g,u,Y+.072*s,plane,width,l0-.112*s,gilt?M.doorSkirt:M.redSkirt,gilt?0xf4d8b6:0xffddd0)
+   const V=Y+l0+.094*s
+   const repeats=m===M.fangyan?[1.0935,1.36]:m===M.slats?[1,1]:[clamp(width/1.385/s,.492,1.541),glassArea/1.596/s]
+   patch(g,u,V,plane,width,glassArea,m,C.white,...repeats,[.83,.86,.991,.98])
+   if(hung){
+     // The upper part of the straight-mullion window is propped out
+     // almost horizontally from the lintel, with two corner stays.
+     const z1=z+.231*s,z2=z+2.03*s,T=Y+H-.115*s,t=T-.216*s
+     const left=u-width/2-.034*s,right=u+width/2+.034*s
+     g.quad([left,t-.052*s,z2],[right,t-.052*s,z2],[right,T-.052*s,z1],[left,T-.052*s,z1],C.white,M.slats,[0,0,1,1],.887,[0,-.99,-.12])
+     g.quad([left,T,z1],[right,T,z1],[right,t,z2],[left,t,z2],C.white,M.slats,[0,0,1,1],.906,[0,.99,.12])
+     tuck(g,u,t-.059*s,z2,pitch,.087*s,.095*s,pine)
+     if(level){
+       for(let U of [left,right])
+         g.rod([U,T,z1],[U,t,z2],.045*s,pine,wood,6)
+       for(let p of [.19,.53,.829])tuck(g,u,T-(T-t)*p-.079*s,z1+(z2-z1)*p,width,.078*s,.067*s,pine)
+       tuck(g,u,Y+.517*H,plane+.014*s,width,.09*s,.124*s,pine)
+       if(j===0||j===leaves-1)g.rod([j?right:left,T+1.007*s,z1],[j?right:left,t,z2],.022*s,0x594130,metal,6)
+     }
+   }
+   if(level){
+     tuck(g,u-width/2-.04*s,Y,plane+.012*s,.089*s,H,.146*s,pine)
+     if(!win)tuck(g,u,Y+l0-.039*s,plane+.013*s,pitch,.129*s,.154*s,pine)
+     if(!win||gilt)for(let v of sides)tuck(g,u+v*(width*.5-.006*s),V,plane+.015*s,.022*s,glassArea,.033*s,halo,metal)
+     if(type==='Q'){
+       for(let v of sides){
+         const xx=u+v*(width*.5-.254*s)
+         patch(g,xx,V,plane+.025*s,.444*s,glassArea,M.linghuaGlass,C.white,.366,1.6)
+         tuck(g,xx-v*.218*s,V,plane+.055*s,.08*s,glassArea,.1*s,pine)
+       }
+     }
+   }
+ }
+ for(const dir of sides)tuck(g,x+dir*(L/2-.031*s),Y,plane,.09*s,H,.173*s,pine)
+ tuck(g,x,Y-.032*s,z,L+.128*s,.113*s,.233*s,pine)
+ if(level)g.piece(win?'槛窗':'菱花槅扇',x,Y,z,Math.hypot(w/2,H),0,
+    (q,l)=>metalwork(q,l,type,L,H,leaves,D,s,gilt,false),s,15)
+}
+
+function apron(g,plan,floor,s){
+ const {key,W,D,w,X}=plan
+ const xEdge=key===8?.944:1.26,zEdge=key===8?.98:1.32
+ const w0=W+2*xEdge,d0=D+2*zEdge
+ g.box(0,.001,0,w0,floor-.002,d0,0xe6d5be,M.marble,2.55)
+ if(g.level){
+   for(const [u,k,t,c] of [[.011,.18,.045,0xb3a695],[.17,.105,.021,0xe0d6c8],[.77,.09,.049,0xbaa995],[.85,.15,.099,C.stone]])
+     g.box(0,u*floor,0,w0+t*2,k*floor-.001,d0+t*2,c,M.marble,1.86)
+   // Paving flags under the colonnade and dressed white edging.
+   const W=w0-.798,D=d0-.798
+   g.quad([-W/2,floor+.004,D/2],[W/2,floor+.004,D/2],[W/2,floor+.004,-D/2],[-W/2,floor+.004,-D/2],0xafa7a4,M.floor,[0,0,W/.877,D/.877],.989,[0,1,0])
+ }
+ const flight=(v,y,z,w,run,opts)=>stair(g,0,y,v*z,w,y-.019,run,{rot:v>0?0:PI,s:.593,...opts})
+ if(key===4){
+   for(let v of sides){
+     const center=6.866
+     flight(v,floor,d0/2,w0-.38,2.25,{center,step:.171,lanes:[-3.716,3.716],reliefs:[[1,v<0]],owner:4})
+     stair(g,v*w0/2,floor,0,7.242,floor-.019,2.18,{rot:-v*PI/2,s:.709,step:.171})
+   }
+ }else if(key===5||key===3){
+   const base=key===3?19.32:17.597
+   const length=key===3?.961:1.438
+   flight(-1,floor,d0/2,base,length,{center:key===3?4.67:4.28,owner:key,reliefs:[[1,true]]})
+   flight(1,floor,d0/2,base,length,{center:key===3?4.615:4.26,owner:key,reliefs:[[1,false]]})
+   if(key===5)for(const v of sides)stair(g,v*15.975,floor,d0/2,5.863,floor-.02,length,{s:.586})
+ }else if(key===7||key===8){
+   for(const v of sides)flight(v,floor,d0/2,key===7?12.19:6.77,.631,{s:.53})
+   if(key===8)for(const v of sides)stair(g,v*w0/2,floor,0,6.664,floor-.017,.626,{rot:-v*PI/2,s:.554})
+ }else if(key===9)stair(g,(X[5]+X[6])*.5,floor,d0/2,5.01,floor-.015,.579,{s:.524})
+}
+export function elevation(g,F,y,h,r,s,post,col){
+ const {key,W,D,w,ix,iz,zFront,zBack,front,back,skirt,ring}=F
+ apron(g,F,y,s)
+ function run(line,grid,Z,back=false){
+   for(let j=0;j<line.length;j++){
+     let a=grid[j],k=j
+     if(line[j]==='B')while(line[j+1]==='B')j++
+     const b=grid[j+1]
+     bay(g,key,line[k],k,line.length,(a+b)/2,y,Z,b-a,h+.11*s,r,s,skirt,back)
+   }
+ }
+ run(front,ix,zFront)
+ g.at(0,0,0,PI,()=>run(back,ix,-zBack,true))
+ for(const dir of sides){
+   g.at(0,0,0,-dir*PI/2,()=>{
+     if(F.sides==='solid'){
+       const thickness=1.063*s
+       brick(g,0,y,W/2-.027*s,D-.11*s,h+.218*s,thickness)
+       for(const a of sides){
+         const xx=a*(D/2-.391*s)
+         g.box(xx,y,W/2+.451*s,.763*s,h*.234,.127*s,0xf1e5d6,M.stone,1.81)
+       }
+       // Ochre-painted returns on both ends of the south portico.
+       if(zFront<D/2-.176){
+         const d=D/2-zFront
+         const x=-dir*(D/2-d*.5),z=W/2-.569*s
+         g.box(x,y+h*.226,z,d-.092*s,h*.773,.078*s,0xc99450,M.plaster,1.67)
+         g.box(x,y,z,d-.112*s,h*.226,.098*s,0x67615b,M.bond,1.63)
+         g.box(x,y+h*.22,z-.031*s,d-.105*s,.083*s,.122*s,0x456758,wood)
+         if(F.key===7||F.key===9){
+           // Each end has a cross passage with its own return wall.
+           g.box(dir*(D/2-zFront)*.5,y,w/2-F.xx[0],D-d-.871*s,h,.398*s,0x812016,wood,2.01)
+         }
+       }
+     }else run(F.sides,iz,w/2)
+   })
+ }
+ // A capped architrave closes the gap above the door heads. Its
+ // beam and panel divisions run directly over the column axes.
+ for(let v of sides){
+   const z=v===1?zFront:zBack
+   if(abs(z)<D/2-.115){
+     g.at(0,y+h-.021,z,v===1?0:PI,()=>{
+       for(let j=0;j<ix.length-1;j++){
+         const length=ix[j+1]-ix[j],x=(ix[j]+ix[j+1])*.5
+         g.box(x,0,0,length,2.974*s,.344*s,0x863021,wood,1.84)
+         if(g.level)patch(g,x,.109*s,.196*s,length,.748*s,M.hexiPanel,0xe2cdaf)
+       }
+     })
+   }
+   if(ring)g.box(v*w*.5,y+h-.012,0,.366*s,2.934*s,w,0x843225,wood,1.87)
+ }
+ for(const {x,z,role} of F.posts){
+   const e=role==='eave'
+   post(g,x,z,y,h+(e?.29:.496)*s,r*(e?1:1.056),g.level,col)
+   if(e&&g.level&&z>0&&z>zFront+.092){
+     const dist=D/2-zFront
+     const y0=y+h+.372*s
+     g.box(x,y0,(D/2+zFront)/2,.526*s,.553*s,dist,C.white,M.brocade,1.45,true)
+   }
+ }
+ if(!g.level||![3,4,5,7,8].includes(key)){
+   g.box(0,y+.036,(zFront+zBack)/2,(key===7||key===9?w-2*F.xx[0]:w)-.52*s,h-.047*s,zFront-zBack-.584*s,0x5b2118,M.plaster,2.968)
+ }
+}
