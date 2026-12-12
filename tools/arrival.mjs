@@ -122,6 +122,17 @@ function artUV(material,u,v){
 const inlays=JSON.parse(read(home+'inlays.json'))
 function openingUV(chart,mat,u,v){
   if(!chart)return artUV(mat,u,v)
+  if(chart==='guard')return mat===M.chased?[268*u,193*v]:undefined
+  if(chart==='gate'){
+    if(mat===M.chased)return [400*u,288*v]
+    if(mat===layer(41))return [1+154*u,306+185*v]
+    return
+  }
+  if(chart==='west'){
+    if(mat===M.chased)return [400*u,400*v]
+    if(mat===layer(42))return [1+330*u,407+98*v]
+    return
+  }
   if(chart==='east'){
     if(mat===M.chased)return [400*u,400*v]
     if(mat===layer(43))return [1+330*u,407+98*v]
@@ -245,7 +256,11 @@ function casting(part,near){
   const grid=new Map(),points=[]
   for(let j=0;j<src.length;j+=7){
     const p=(src[j]-origin[0])/s,q=(src[j+1]-origin[1])/s,r=(src[j+2]-origin[2])/s
-    const h=near?q>.654?.034:.057:.11
+    // On this pair the brow, eyes and the near paw are much finer
+    // than the large curled haunches and terraced base. Split only
+    // the initial proxy. Preserve the original geometry after arrival.
+    const study=near&&part.guardian?.style==='mind'
+    const h=study?(q>.654?.051:.084):near?q>.654?.034:.057:.11
     const k=round(p/h)+256*round(q/h)+65536*round(r/h)+(near&&q>.654?1<<25:0)
     let cell=grid.get(k)
     if(!cell)grid.set(k,cell=[0,0,0,0,k])
@@ -266,7 +281,7 @@ function casting(part,near){
       const t=k*28+20
       dst.set(raw.subarray(t,t+8),n*4+20)
       const mat=raw[t+3]
-      if(mat===M.guardBand||mat===M.guardSilk||mat===M.flowerBall||mat===M.sunflower){
+      if(mat===M.chased||mat===M.guardBand||mat===M.guardSilk||mat===M.flowerBall||mat===M.sunflower){
         out[n+3]=src[k*7+3];out[n+4]=src[k*7+4]
       }else dst[4*n+23]=M.plain
       for(let j=24;j<28;j++)dst[4*n+j]=min(255,round(dst[4*n+j]/14)*14)
@@ -288,13 +303,13 @@ function statues(id,rows,members,ids,known){
         const d=hypot(p.x-focus[0],p.z-focus[2])
         if(d<reach){hero=p;reach=d}
       }
-      ambient.push(nearCenter(g.data,focus,13.5))
+      ambient.push(nearCenter(g.data,focus,id===47?5.4:13.5))
     }
     if(!hero||reach>2.65)throw Error('Incomplete entry casting '+id+' '+names[0])
     const g=new Mesh()
     g.box(focus[0],.014,focus[2],116,0,116,0xd7cfc3,M.pave,3.35)
     ambient.push(g.finish())
-    save(id+suffix,encode([casting(hero,true),...ambient],focus,false,0,false,384))
+    save(id+suffix,encode([casting(hero,true),...ambient],focus,false,id===47?M.powder:0,false,384,id===47?'guard':null))
     for(const slug of names)if(ids[slug])known[ids[slug]]=suffix
   }
 }
@@ -302,9 +317,14 @@ function subjects(id,rows,members,ids){
   const known={}
   if(id===20&&ids.backgate)known[ids.backgate]='@38'
   statues(id,rows,members,ids,known)
+  if(id===47&&ids.fold)known[ids.fold]=known[ids.male]
   if(id===3)Object.assign(known,{24:'d',[ids.eastgold]:'d',[ids.scales]:'c',[ids.talon]:'c',[ids.plinth]:'f'})
   const variants=[
     ['v',['vat','bail','rim'],/^(鎏金)?(铜缸|铁缸)$/],
+    ['w',['blooms'],/养心门九花/],
+    ['e',['lamp'],/养心门方灯/],
+    ['t',['smoke'],/云纹铜香炉/],
+    ['u',['dial'],/立式日晷|养性殿日晷/],
     ['b',['burner'],/鎏金香炉/],
     ['s',['shrine'],/鎏金铜亭/],
     ['r',['stone'],/御路石/],
@@ -326,7 +346,7 @@ function subjects(id,rows,members,ids){
       if(o.name!=='丹陛陈设')ambient.push(nearCenter(g.data,focus,active?9:14))
       for(const a of g.pieces){
         if(pattern.test(a.name))candidates.push(a)
-        else if(dist(a)<6&&/围栏|白石栏|团花|铁缸|铜缸|铜亭|香炉|御路石/.test(a.name))
+        else if(dist(a)<6&&/围栏|白石栏|白石矮栏|团花|铁缸|铜缸|铜亭|香炉|御路石|养心门九花|养心门花鸟|养心门方灯/.test(a.name))
           ambient.push(silhouette(a,0).data)
       }
     }
@@ -338,7 +358,7 @@ function subjects(id,rows,members,ids){
     for(const a of candidates.slice(1))if(dist(a)<8)ambient.push(silhouette(a,0).data)
     const feature=silhouette(hero,1)
     const pack=id+suffix
-    save(pack,encode([feature.data,...ambient],focus,false,0,false,384))
+    save(pack,encode([feature.data,...ambient],focus,false,id===47?M.powder:0,false,384,id===47?'gate':null))
     for(const key of names)if(ids[key])known[ids[key]]=suffix
   }
   return known
@@ -364,7 +384,7 @@ for(const p of landmarks){
     for(const part of mesh.pieces){
       if(part.tablet&&!part.tablet.inside)card=layer(part.tablet.i)
       if(part.auspice){pieces.push(casting(part,false));continue}
-      if(part.tablet||part.guardian||part.vessel||/题字|琉璃蟠龙|透雕栏板|团花|鎏金香炉|鎏金铜亭|矮栏|八方白石栏|铜缸铁围栏/.test(part.name)||mesh.pieces.length<8&&!/御路|石雕/.test(part.name))
+      if(part.tablet||part.guardian||part.vessel||/门钉与包叶|铜门钹|题字|养心门九花|养心门花鸟|养心门方灯|云纹铜香炉|立式日晷|养性殿日晷|琉璃蟠龙|透雕栏板|团花|鎏金香炉|鎏金铜亭|矮栏|八方白石栏|铜缸铁围栏/.test(part.name)||mesh.pieces.length<8&&!/御路|石雕/.test(part.name))
         pieces.push(meshes(part).data)
     }
   }
@@ -374,7 +394,7 @@ for(const p of landmarks){
   pieces.push(g.finish())
   surroundings(id,x,z,pieces)
   if(id===35)card='wall'
-  save(id,encode(pieces,f,id===-1||[0,1,11,12,13,28,24,25,26,27].includes(id),card))
+  save(id,encode(pieces,f,id===-1||[0,1,11,12,13,28,24,25,26,27].includes(id),id===47?M.powder:card,false,0,id===47?'gate':null))
   for(const [i,v] of list.entries()){
     if(!i)continue
     const slug=id===3&&i===23?'inside':v[10]?.slug
@@ -403,7 +423,7 @@ for(const p of landmarks){
         if(part.tablet?.inside||part.hall||/御座|宝座|陈设|明间天花|贴金柱|八角藻井|云龙柱|建极绥猷|蓝地珐琅器|仙鹤与海水|盘龙香亭|甪端香熏|宝象与嵌饰|蟠龙藻井/.test(part.name))list.push(silhouette(part,0).data)
       }
     }
-    if(list.length)save(id+'i',encode([...list,...posts],inside.slice(1,4),false,[3,21].includes(id)?M.powder:ink,true,0,id===21?'east':null))
+    if(list.length)save(id+'i',encode([...list,...posts],inside.slice(1,4),false,[3,19,21].includes(id)?M.powder:ink,true,0,id===19?'west':id===21?'east':null))
     if(id===3)for(const [suffix,chart] of [['d','head'],['c','hand'],['f','base']]){
       save(id+suffix,encode([...list,...close],inside.slice(1,4),false,M.powder,true,0,chart))
     }

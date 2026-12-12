@@ -1,3 +1,5 @@
+import {smallHead,smallCollar,wovenBall} from './study-lion.js'
+import {seatFiligree} from './gate-inlay.js'
 // Palace guardians, modelled in metres. The two front paws carry quite
 // different loads. East (+X) has a ball, west a cub. The bronze casting,
 // stepped stone base and textile motifs have separate materials and LODs.
@@ -382,7 +384,7 @@ function physique(o,side){
       [.436,.936,-.436,.12,.159],[.384,.962,-.526,.031,.044]],B,high?22:14)
     P([[.532,.192,-.771,.201,.136],[.611,.179,-.507,.15,.136],[.68,.117,-.297,.15,.107],[.664,.095,-.185,.098,.066]],B,11,2,[0,1,0])
     paws(o,v,v*.667,.01,-.161,.779)
-    if(fine){
+    if(fine&&!o.study){
       for(let j=0;j<3;j++){
         const x=.744+.031*j,y=.259+.178*j,z=-.711+.167*j
         lock([v*x,y,z],[v*.98,.062,-.337],.113-.016*j,-v,B,1,1.21,.874)
@@ -401,7 +403,7 @@ function physique(o,side){
     paws(o,v,x*v,lift,z+.119,1,raised)
     if(fine){
       lock([v*.673,raised?.836:.715,raised?.431:.349],[v,.11,0],.077,v,B,1,1.09,.82)
-      if(A){
+      if(A&&!o.study){
         // Articulated plate pattern on the gilt lower legs.
         const arm=raised?
           [[.554,.924,.358,.132,.19],[.549,.781,.528,.157,.208],[.515,.671,.694,.158,.188],[.46,.574,.805,.145,.118]]:
@@ -417,7 +419,7 @@ function physique(o,side){
           t([-1,-.63,0,.63,1].map(k=>P(y+.009,k,.008)),.0066,L)
         }
         for(let a of sides)t([0,.13,.5,.9,1].map(y=>P(y,a,.004)),.01,L)
-      }else{
+      }else if(!o.study){
         for(let j=0;j<2;j++){
           const u=raised?.636:.357,k=raised?.94:.788
           t([[v*(x+.025),u+.086,k-.02],[v*(x-.036),u+.105,k-.026],
@@ -625,7 +627,8 @@ function bronzeSeat(o){
    const w=i%2?2.418:2.1,z=i%2?1.043:1.197
    const q=(x,y,d)=>[x*s,y*s,(z+d)*s]
    const half=.5*w-.194
-   if(!l)return
+   if(!l&&!o.study)return
+   if(o.study){seatFiligree(g,w,z,s);return}
    for(let v of sides){
      box(v*(w*.5-.088),.122,z,.177,.452,.066,L,M.guardBand,.223)
      for(let j=0;j<3;j++)if(fine)blossom([v*(.5*w-.088),.211+.131*j,z+.041],[0,0,1],.047,7)
@@ -712,21 +715,23 @@ function distant(g,s,side,a,gilded){
   })
 }
 export function guardian(g,l,side,s,gilded=false,style='palace'){
- const short=gilded,stiff=style==='court',seat=stoneSeat(g,s,l,short)
- const headYaw=side*(gilded?.132:.258)
+ const study=style==='mind',short=gilded,stiff=style==='court'||study,seat=stoneSeat(g,s,l,short)
+ const headYaw=side*(study?.025:gilded?.132:.258)
  const dais=!short||stiff
- if(dais)g.at(0,seat*s,0,0,()=>bronzeSeat(clay(g,s,l,gilded)))
+ if(dais)g.at(0,seat*s,0,0,()=>bronzeSeat({...clay(g,s,l,gilded),study}))
  else{
    g.box(0,seat*s,0,2.127*s,.047*s,2.479*s,0x836643,M.gilded)
    g.box(0,(seat+.042)*s,0,2.15*s,.022*s,2.485*s,0xc28d43,M.guardSilk,.216*s)
  }
  g.at(0,(seat+(dais?.689:.064))*s,0,0,()=>{
     if(!l){distant(g,s,side,headYaw,gilded);return}
-    const o=clay(g,s,l,gilded)
+    const o={...clay(g,s,l,gilded),study}
     physique(o,side)
-    if(side===1)ball(o);else cub(o)
-    collar(stiff?{...o,gilded:false}:o)
-    g.at(0,s*(gilded?1.753:1.756),s*.279,headYaw,()=>tip(g,gilded?-.072:-.078,()=>{
+    if(side===1){if(study)wovenBall(o);else ball(o)}else cub(o)
+    if(study)smallCollar(o)
+    else collar(stiff?{...o,gilded:false}:o)
+    g.at(0,s*(study?1.832:gilded?1.753:1.756),s*(study?.33:.279),headYaw,()=>tip(g,study?.024:gilded?-.072:-.078,()=>{
+      if(study){smallHead(o);return}
       const h=stiff?{...o,gilded:false}:style==='ning'?{...o,ning:true}:o
       mask(h)
       mane(h)
@@ -734,7 +739,7 @@ export function guardian(g,l,side,s,gilded=false,style='palace'){
  })
 }
 export function lion(g,x,y,z,side=1,s=1,gilded=false,style='palace'){
- const offset=s*((gilded?.716:1.35)+(gilded&&style!=='court'?.064:.689))
+ const offset=s*((gilded?.716:1.35)+(gilded&&!['court','mind'].includes(style)?.064:.689))
  const center=offset+s*.542
  g.piece((gilded?'鎏金':'青铜')+(side===1?'雄狮':'雌狮'),x,y+center,z,2.96*s,0,(m,l)=>{
    m.at(0,-center,0,0,()=>guardian(m,l,side,s,gilded,style))

@@ -3,7 +3,7 @@
 // worker or a browser without OffscreenCanvas uses the ordinary path.
 import {resource} from './resource.js'
 import {textures,SZ} from './materials.js'
-import {decodeLetters,letters} from './tablet.js'
+import {decodeLetters,letters,letterFile} from './tablet.js'
 import {M} from './geometry.js'
 import {engraving,installCarving,styles} from './relief.js'
 import {ceramicRelief} from './screen.js'
@@ -53,7 +53,7 @@ async function north(){
 export async function work(){
   try{
     if(typeof OffscreenCanvas==='undefined'||typeof FontFace==='undefined'||!self.fonts)throw Error('缺少后台绘制环境')
-    const text=resource('./assets/calligraphy.bin',r=>r.arrayBuffer())
+    const text=resource(letterFile,r=>r.arrayBuffer())
     const kai=new FontFace('Kai','url("'+url('kai.ttf')+'")')
     const jobs=Promise.all([text,distant(),kai.load()])
     const carved=Array.from({length:styles},(_,i)=>{

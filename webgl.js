@@ -200,6 +200,7 @@ void main(){
   float rough=.76;
   float wet=0.,glaze=0.,brass=0.;
   vec3 base=tint*tex;
+  bool pane=m==6.&&tint.r>.201&&tint.r<.206&&tint.b>.321&&tint.b<.33;
 
   bool ornate=m==17.||m==18.||m==19.||m==25.;
   bool tileRelief=m>=100.&&m<109.;
@@ -253,28 +254,54 @@ void main(){
       base=mix(vec3(.665,.294,.061),vec3(1.,.84,.417),leaf)*cavity*tint;
       rough=.55-.286*leaf;brass=.95;
     }
+  }else if(m==184.){
+    // A dry, weathered carving and a gilt surround have different
+    // roughness. Re-light the relief under the moving local normal.
+    bool gilt=world.x>0.;
+    base=tint;
+    if(abs(seatReady-(gilt?5.:6.))<.1){
+      vec2 dx=dFdx(uv),dy=dFdy(uv);
+      vec2 x=vec2(.000977,0.),y=vec2(0.,.000801);
+      vec3 t=textureGrad(seatMap,uv,dx,dy).rgb;
+      float a=textureGrad(seatMap,uv-x,dx,dy).g-textureGrad(seatMap,uv+x,dx,dy).g;
+      float b=textureGrad(seatMap,uv-y,dx,dy).g-textureGrad(seatMap,uv+y,dx,dy).g;
+      float scale=1.-smoothstep(.008,.017,max(length(dx),length(dy)));
+      n=normalMap(n,uv,vec2(a,b),scale*(gilt?1.18:.75));
+      vec3 value=gilt?t*vec3(1.018,.995,.936):t*vec3(.843,.873,.94);
+      base=mix(tint*.633,value,smoothstep(.027,.16,t.r));
+    }
+    rough=gilt?.391:.863;
+    brass=gilt?.921:.14;
   }else if(m==172.){
     vec2 du=dFdx(uv),dv=dFdy(uv);
-    bool east=world.x>200.;
-    vec2 px=vec2(east?1./1024.:1./1280.,0.),py=vec2(0.,east?1./1024.:1./1944.);
-    float detail=abs(seatReady-(east?2.:1.))<.2?(1.-smoothstep(.0076,.023,max(length(du),length(dv)))):0.;
-    bool carpet=!east&&uv.x>.649&&uv.y>.471&&uv.y<.711;
-    bool monogram=!east&&uv.x>.649&&uv.x<.776&&uv.y>.778&&uv.y<.861;
+    bool east=world.x>200.,west=world.x< -70.;
+    bool gate=west&&world.z> -166.;
+    vec2 px=vec2(east||west?1./1024.:1./1280.,0.),py=vec2(0.,gate?1./736.:east||west?1./1024.:1./1944.);
+    float detail=abs(seatReady-(gate?4.:west?3.:east?2.:1.))<.2?(1.-smoothstep(.0076,.023,max(length(du),length(dv)))):0.;
+    bool carpet=west?uv.y>.787:!east&&uv.x>.649&&uv.y>.471&&uv.y<.711;
+    bool monogram=!west&&!east&&uv.x>.649&&uv.x<.776&&uv.y>.778&&uv.y<.861;
     vec3 under=carpet?vec3(.676,.196,.105):monogram?vec3(1.,.75,.259):vec3(.472,.242,.126)+tex*.122;
+    if(west){
+      under=uv.y<.419&&uv.x<.397?vec3(.26,.19,.16):uv.x<.23&&uv.y<.576?vec3(.156,.253,.53):uv.y<.609&&uv.x<.398?vec3(.78,.544,.222):uv.y>.785?vec3(.677,.591,.464):uv.y>.591?vec3(.442,.27,.282):vec3(.432,.22,.121);
+    }
+    if(gate)under=world.z> -161.?vec3(.461,.317,.18):uv.x<.24&&uv.y<.53?vec3(.58,.41,.182):vec3(.263,.383,.284);
     base=under;
     if(detail>.001){
       vec3 tone=textureGrad(seatMap,uv,du,dv).rgb;
       float sx=textureGrad(seatMap,uv-px,du,dv).r-textureGrad(seatMap,uv+px,du,dv).r;
       float sy=textureGrad(seatMap,uv-py,du,dv).r-textureGrad(seatMap,uv+py,du,dv).r;
-      n=normalMap(n,uv,vec2(sx,sy),detail*1.31);
+      n=normalMap(n,uv,vec2(sx,sy),detail*(gate?.96:west?.58:1.31));
       vec3 gain=uv.y<.471?vec3(1.224,1.197,1.052):uv.x>.79&&uv.y<.844||uv.y>.884?vec3(1.181,1.412,1.56):vec3(1.287,1.306,1.148);
       if(carpet)gain=vec3(1.169,1.203,1.296);
       if(monogram)gain=vec3(1.412,1.433,1.384);
       if(east)gain=uv.y<.26?vec3(.914,.856,.853):vec3(1.135,1.079,1.066);
+      if(west)gain=uv.x>.236&&uv.x<.398&&uv.y>.425&&uv.y<.619?vec3(1.21,1.18,1.253):uv.y>.786?vec3(1.15,1.194,1.193):vec3(.939,1.034,1.005);
+      if(gate)gain=world.z> -161.?vec3(.952,.941,.924):uv.x<.236&&uv.y>.688?vec3(.61,.674,.646):vec3(1.035,1.052,1.052);
       base=mix(under,tone*gain,detail);
       base*=.936+.108*noise(world.xy*87.61);
     }
-    rough=carpet||monogram?.814:.466;brass=carpet||monogram?.064:.832;
+    rough=carpet||monogram||west?.814:.466;brass=carpet||monogram||west?.064:.832;
+    if(gate){bool metal=world.z> -161.;rough=metal?.465:.523;brass=metal?.779:.237;}
   }else if(m==98.||m==99.){
     vec2 stepUV=vec2(.00390625,0.);
     float x=luma(texture(diffuse,vec3(uv+stepUV,m)).rgb)-luma(texture(diffuse,vec3(uv-stepUV,m)).rgb);
@@ -413,6 +440,18 @@ void main(){
     float closeRange=1.-smoothstep(.016,.111,length(fwidth(uv)));
     base=tint*vec3(1.066,1.108,1.155)*(.758+.197*age+.361*roughness+(.284*strands-.336*cut)*closeRange);
     base=mix(base,vec3(.449,.49,.362),lichen*.415);
+    if(tint.r>.66){
+      // Pale, flaking bark with soft patches of ochre and grey.
+      vec2 p=vec2(world.y*7.24+world.z*3.41,world.x*9.197+world.z*6.03);
+      float fine=noise(p*4.65+.496*roughness);
+      float zone=noise(p+.892*noise(p*2.32)+fine*.301)*.677+.167*age+.156*fine;
+      float blur=clamp(.077*length(fwidth(p)),.009,.224);
+      vec3 cortex=mix(vec3(.376,.331,.244),vec3(.566,.564,.451),smoothstep(.384-blur,.384+blur,zone));
+      cortex=mix(cortex,vec3(.759,.757,.672),smoothstep(.49-blur,.49+blur,zone));
+      cortex=mix(cortex,vec3(.882,.857,.782),smoothstep(.66-blur,.66+blur,zone));
+      base=mix(base,cortex,.848)*(.904+.163*roughness+.046*strands);
+      base*=1.-.108*(1.-smoothstep(.0,blur+.021,abs(zone-.49)))*closeRange;
+    }
     n=normalMap(n,uv,vec2(.52-strands,roughness-.48),.297*closeRange);
     rough=.898;
   }else if(m==6.||m==12.||m==29.||m==70.){
@@ -427,12 +466,21 @@ void main(){
       base*=.771+.281*edge+.175*pitting;
       vec3 oxidized=tint.g>tint.r?vec3(.361,.516,.404):vec3(.473,.318,.17);
       base=mix(base,oxidized,rust*.62);
+      if(m==12.&&abs(world.x+109.18)<6.&&abs(world.z+173.508)<1.22){
+        base=mix(base,vec3(.916,1.,1.022)*luma(base),.641);rough+=.115;
+      }
     }
     if(m==6.||m==29.){
       rough=.394;
       vec2 grain=vec2(world.x+world.z*.684,world.y);
       float fibres=noise(grain*vec2(16.,1.388));
       base*=.844+.127*edge+.124*fibres;
+      if(pane){
+        vec3 dir=reflect(-V,n);
+        float glass=smoothstep(-.32,.29,dir.y+.12*edge-.035);
+        base=mix(vec3(.151,.126,.105),vec3(.317,.301,.265),glass)*(.912+.114*edge);
+        rough=.162;brass=.277;
+      }
     }
   }else if(m==20.||m>=65.&&m<=66.){
     base=mix(base,vec3(luma(base)),.109);
@@ -492,6 +540,7 @@ void main(){
   bool giltLion=m==110.||m==114.||(m==113.||m==115.)&&tint.r>tint.g*1.13;
   bool ciBeast=guardian&&giltLion&&abs(abs(world.x+223.44)-3.743)<.97&&abs(world.z+56.946)<1.221;
   bool ningLion=guardian&&giltLion&&abs(abs(world.x-292.62)-3.902)<1.06&&abs(world.z+119.441)<1.22;
+  bool mindLion=guardian&&giltLion&&abs(abs(world.x+109.18)-2.63)<.843&&abs(world.z+159.604)<.776;
   if(guardian){
     vec2 st=vec2(world.x-.717*world.z,world.y+.523*world.z+.271*world.x);
     float r=noise(st*3.11)*.33+noise(st*9.3)*.39+noise(st*33.4)*.28;
@@ -529,6 +578,39 @@ void main(){
     }
     base=alloy*(1.-.221*pits);
     rough=giltLion?.218+.242*scale:.343+.317*scale;
+    if(mindLion){
+      // Wear at the 养心门 pair. Gilt survives on the brow, ears,
+      // nose, claws and the bosses of the collar. The lower legs
+      // are largely dark bronze, with no plated armour pattern.
+      vec3 q=(world-vec3(-109.18,.997,-159.604))/.433;
+      q.x=abs(q.x)-6.074;
+      vec2 coord=q.xy+vec2(.336,-.493)*q.z;
+      float px=max(length(dFdx(coord)),length(dFdy(coord)));
+      float fine=1.-smoothstep(.006,.049,px);
+      float fleck=.494*noise(coord*4.153)+.307*noise(coord*12.76)+.199*noise(coord*42.3);
+      float brow=1.-smoothstep(.492,1.15,length((q-vec3(-.014,2.149,.752))*vec3(2.717,6.463,4.948)));
+      float shoulder=1.-smoothstep(.489,1.236,length((vec3(abs(q.x),q.yz)-vec3(.521,1.164,.341))*vec3(4.071,5.371,2.519)));
+      float haunch=(1.17-.98*smoothstep(-.421,-.131,q.z))*smoothstep(.301,.574,abs(q.x))*smoothstep(.273,.579,q.y);
+      float nape=(1.-smoothstep(-.41,-.146,q.z))*smoothstep(.98,1.369,q.y)*(1.-smoothstep(1.656,1.997,q.y));
+      float ear=1.-smoothstep(.433,.931,length((vec3(abs(q.x),q.yz)-vec3(.476,2.065,.681))*vec3(5.37,5.23,3.676)));
+      float nose=(1.-smoothstep(.093,.227,abs(q.y-1.753)))*smoothstep(.719,1.06,q.z);
+      float toe=(1.-smoothstep(.123,.39,q.y))*smoothstep(.65,.984,q.z);
+      float glint=max(max(max(.914*brow,ear),max(nose*.29,toe*.394)),max(max(shoulder*.833,haunch),nape*.864));
+      float lightness=clamp((tint.r-.46)*2.7,0.,1.);
+      float chin=1.-smoothstep(.247,.535,length((q-vec3(-.041,1.907,.816))*vec3(.864,2.151,1.151)));
+      float shoulderGold=smoothstep(.934,1.171,q.y)*(1.-smoothstep(1.184,1.481,q.y))*smoothstep(.49,.726,abs(q.x));
+      float under=smoothstep(-.11,.141,q.y)*(1.-smoothstep(.454,.799,q.y))*(1.-smoothstep(.19,.6,abs(q.x)));
+      float age=.239*lightness+.647*glint+.209*max(n.y,0.)+.183*r+1.167*(fleck-.485)+.321*fine*(grit-.53)+.31*chin+.16*shoulderGold+.137*under;
+      float leaf=smoothstep(.611,.871,age);
+      if(m==113.||m==114.)leaf=max(leaf,.17);
+      vec3 metal=mix(vec3(.145,.148,.172),vec3(.418,.367,.299),smoothstep(.249,.793,fleck+.166*n.y+.126*lightness));
+      metal=mix(metal,vec3(.132,.185,.175),smoothstep(.64,.783,r));
+      vec3 leafCol=mix(vec3(.532,.292,.116),vec3(.93,.658,.317),clamp(.527*lightness+.375*glint+.39*fleck,0.,1.));
+      base=mix(metal,leafCol,leaf)*(.66+.484*tint.r)*(1.-.362*pits*fine);
+      if(tint.r<.32)base*=.611;
+      if(m==113.||m==114.)base*=.621+.606*tex.r;
+      rough=.37-.19*leaf+.12*scale;
+    }
     if(ciBeast){
       // Lost gilding shows as the darker oxidised metal on the chest,
       // lower jaw and recesses. The relief of the scales catches light.
@@ -593,7 +675,7 @@ void main(){
     }
     brass=.74;
   }
-  bool signMip=m>=32.&&m<=64.||m>=116.&&m<=128.||m>=133.&&m<=135.;
+  bool signMip=m>=32.&&m<=64.||m>=116.&&m<=128.||m>=133.&&m<=135.||m==183.;
   bool board=m>=129.&&m<=132.;
   if(signMip||board){
     vec2 st=vec2(world.x-.717*world.z,world.y+.57*world.z+.19*world.x);
@@ -603,6 +685,16 @@ void main(){
     float fibre=(noise(grain)-.5)*scale;
     vec3 body=board?tint:tex;
     base=body*(.919+.146*p+.094*fibre);
+    if(m==129.&&abs(world.x+109.18)<.28&&abs(world.z+161.522)<.062&&abs(world.y-4.161)<.33){
+      // The long paint break in the dark blue field, visible between
+      // the two scripts. Only shade the ground, never the lettering.
+      float p=uv.x-.592-.034*noise(vec2(1.02,uv.y*7.4))-.023*noise(vec2(12.5,uv.y*49.));
+      float r=(1.-smoothstep(.003,.012,abs(p)))*smoothstep(.116,.263,uv.y);
+      float s=1.-smoothstep(.462,.502,abs(fract(12.1*uv.y+.371*noise(uv*24.))-.5));
+      float erode=(1.-s)*smoothstep(.42,.96,uv.y)*(1.-smoothstep(.079,.311,abs(p)));
+      base*=1.-(.53*r+.286*erode)*(1.-smoothstep(.007,.039,length(fwidth(uv))));
+      base+=vec3(.057,.043,.037)*noise(uv*17.6)*uv.y;
+    }
     if(m==130.){
       rough=.36+.149*p;
       brass=.61;
@@ -664,7 +756,8 @@ void main(){
       (abs(world.z+264.06)<10.86&&world.y>7.023)||
       (abs(world.z+296.06)<12.754&&world.y>6.756));
     bool eastCourt=abs(world.x-292.62)<24.51&&(abs(world.z+131.42)<8.68||abs(world.z+195.)<14.71||abs(world.z+226.33)<10.217);
-    if(older||eastCourt){
+    bool study=(abs(world.x+109.18)<20.82&&abs(world.z+186.36)<12.57||abs(world.x-292.72)<17.27&&abs(world.z+294.81)<12.77)&&world.y>4.58;
+    if(older||eastCourt||study){
       float bleached=clamp(.715+.536*scuff+.155*(woodAge-.5),.51,.916);
       float tone=luma(base);
       vec3 lime=vec3(.911,.883,.771)*tone+vec3(.072,.104,.085);
@@ -748,6 +841,11 @@ void main(){
     if(core&&m==172.)irradiance+=vec3(.162,.101,.043);
     if(core&&m==176.)irradiance+=vec3(.161,.098,.059);
     if(m==150.||m==151.)irradiance+=vec3(.114,.124,.062);
+    if(m==142.||m==143.){
+      if(tex.r>.712)discard;
+      float stroke=1.-smoothstep(.294,.685,tex.r);
+      base=mix(vec3(.142,.079,.058),vec3(.539,.245,.142),stroke);
+    }
     if(m==6.)irradiance+=vec3(.062,.047,.044)*pool;
     light*=.154;
   }
@@ -759,11 +857,11 @@ void main(){
   // opposite gate and the courtyard. Elevation above the bedding clay
   // modulates the sky fill, even when the sun is behind the screen.
   bool glazedScreen=m==67.&&abs(world.x-292.78)<15.32&&abs(world.z+30.5)<1.12;
-  if(board||signMip){
+  if(board||signMip||m==184.){
     vec3 ambient=mix(vec3(.786,.794,.846),vec3(.559,.411,.278),dusk);
     vec3 diffuse=ambient*mix(1.,.809,storm)+solar*light*.44*ndl;
     irradiance=mix(irradiance,diffuse,.716);
-    if(m==130.)irradiance+=vec3(.129,.108,.093)*sky;
+    if(m==130.||m==184.&&world.x>0.)irradiance+=vec3(.129,.108,.093)*sky;
   }
   if(glazedScreen){
     vec3 windowKey=normalize(vec3(.82,.65,-.44));
@@ -787,6 +885,24 @@ void main(){
   }
   vec3 lightBase=base*base;
   vec3 c=lightBase*irradiance*ao*ao;
+  if(pane){
+    // Lightweight, world-anchored projection of the opposite gate and
+    // eave line on the panes. Occluded areas keep the dark interior.
+    vec3 dir=reflect(-V,n);
+    float h=world.y+dir.y*18./max(.31,dir.z);
+    float x=world.x+(world.x<0.?109.18:-292.56)+dir.x*18./max(.31,dir.z);
+    float top=3.02+2.346*(1.-smoothstep(2.82,3.27,abs(x)))+1.637*(1.-smoothstep(5.017,5.47,abs(x)))*smoothstep(2.87,3.39,abs(x));
+    if(world.x>0.)top=4.02+4.91*(1.-smoothstep(9.62,10.31,abs(x)))+1.632*(1.-smoothstep(5.76,9.73,abs(x)));
+    float warped=(noise(world.xy*3.23)-.52)*.171;
+    float leaves=smoothstep(.29,.86,noise(vec2(x,h)*1.917)+noise(vec2(x,h)*4.12)*.233)*(1.-smoothstep(1.1,4.745,abs(abs(x)-6.13)));
+    float open=smoothstep(top-.117,top+.147,h+warped)*(.99-.879*leaves);
+    float shade=clamp((world.x< -103.19&&world.x<0.?.324:.931)-.5*smoothstep(.38,.583,dir.y),.114,1.);
+    float floor=1.-smoothstep(-.127,.114,h);
+    vec3 tone=mix(vec3(.216,.13,.085),vec3(.412,.39,.361),floor);
+    tone=mix(tone,skyShade(dir),open);
+    float edge=smoothstep(.312,.886,max(abs(uv.x-.5),abs(uv.y-.5))+.023*noise(world.xy*131.));
+    c+=tone*tone*shade*(.162+.194*pow(1.-view,3.))*(1.-.528*edge);
+  }
   if(tileRelief){
     float lobe=max(dot(reflect(-V,n),normalize(vec3(.227,.733,-.55))),0.);
     c+=vec3(.028,.029,.031)*pow(lobe,29.)*(1.-.52*dusk);
@@ -801,6 +917,11 @@ void main(){
   float power=mix(14.,min(shininess,128.),max(glaze,brass));
   float shine=(.007+reflection*.45)*(1.-rough*.646)*pow(spec,power);
   c+=solar*light*(.0047*pow(spec,16.)+shine*(.8+min(10.,power*.044)));
+  if(m==184.&&world.x>0.){
+    vec3 r=reflect(-V,n);
+    float bright=pow(max(0.,dot(r,normalize(vec3(.49,.319,.896)))),11.);
+    c+=vec3(.98,.731,.319)*(.014+.042*max(0.,r.y)+.073*bright)*(1.-dusk*.38);
+  }
   if(m==130.){
     vec3 r=reflect(-V,n);
     c+=vec3(.93,.654,.271)*(.037+.091*max(0.,r.y)+.084*pow(max(0.,dot(r,normalize(vec3(.59,.44,.88)))),13.))*(1.-dusk*.38);
@@ -829,7 +950,8 @@ void main(){
     float warm=pow(max(0.,dot(d,normalize(vec3(-.42,.54,.864)))),24.);
     vec3 metal=giltLion?vec3(1.,.713,.335):vec3(.75,.789,.78);
     float lum=smoothstep(.071,.367,tint.r);
-    if(ningLion||ciBeast){metal=mix(vec3(.689,.727,.76),vec3(1.,.851,.564),smoothstep(.353,.745,base.r));lum*=.81+.234*base.r;}
+    if(mindLion)c+=base*base*(.127+.08*max(0.,n.y));
+    if(ningLion||ciBeast||mindLion){metal=mix(vec3(.689,.727,.76),vec3(1.,.851,.564),smoothstep(.353,.745,base.r));lum*=.81+.234*base.r;}
     c+=lum*metal*((.009+F*.052)*sky+(.282*warm+.024*max(0.,d.y))*pow(1.-rough,1.4));
     c+=lum*metal*.012*max(0.,n.y);
     c+=lum*metal*max(0.,d.y)*smoothstep(.18,.33,d.y)*.026*pow(1.-rough,2.);
@@ -949,7 +1071,7 @@ void main(){
     float close=1.-smoothstep(.0028,.016,texel);
     float h=.32,lap=0.;
     vec2 slope=vec2(.0);
-    if(oriental&&seatReady>1.5){
+    if(oriental&&seatReady>1.5&&seatReady<2.5){
       // Three cylindrical sectors. Interpolate across the seams with
       // a soft turn on the hidden side of the column. The map records
       // the raking relief of the right hand column in the source.

@@ -1,3 +1,4 @@
+import {studyWalls,studySeat} from './study.js'
 import {huangjiSeat,huangjiBack,huangjiWell} from './east-throne.js'
 import {goldPost} from './powder.js'
 // The public panoramas establish sight lines and relative placement, not
@@ -21,7 +22,7 @@ export const rooms={
   5:[39,6.165,-1.148,4.119,1.294,.115,3.616,6.965,9.943,10.13],
   7:[37,6.138,-1.623,4.631,1.206,.108,3.345,8.636,9.847,11.168],
   8:[40,4.712,-1.973,3.183,1.245,.086,3.415,6.728,8.348,10.72],
-  19:[42,5.592,-2.030,3.519,1.098,.068,3.522,7.617,8.78,12.77],
+  19:[42,6.018,-2.906,3.17,.874,.063,3.651,8.395,8.021,12.78],
   21:[43,6.517,-3.333,4.317,1.223,.079,3.417,8.472,11.069,11.3],
   40:[48,5.546,-2.108,3.118,.932,.056,3.336,5.592,8.451,8.85]
 }
@@ -372,14 +373,14 @@ function wrappedBox(g,l,x,z,Y,w,h,d,k){
  g.oval(x,Y+h*1.031,z,.068,.05,.068,gold,G,7)
 }
 function rearWall(g,id){
- let peace=id===8,qian=id===7,hall=id===19
+ let peace=id===8,qian=id===7
  const x=peace?3.717:qian?3.892:3.594
- const z=peace?-2.374:hall?-2.81:qian?-3.963:id===40?-3.142:-3.883
+ const z=peace?-2.374:qian?-3.963:id===40?-3.142:-3.883
  const high=id===5?7.314:7.62
- const back=id===40?0x8b2920:peace?0x902b1b:hall?0x6b2518:0x711d14
+ const back=id===40?0x8b2920:peace?0x902b1b:0x711d14
  g.box(0,.047,z,2*x,high,.187,back,B)
- const tall=peace?2.601:qian?1.042:hall?1.223:1.511
- const y=peace?4.312:qian?4.141:hall?4.07:4.525
+ const tall=peace?2.601:qian?1.042:1.511
+ const y=peace?4.312:qian?4.141:4.525
  if(id!==40){
    // Opposed dragons flank the painted pearl.
    const w=2*x-.69
@@ -388,7 +389,7 @@ function rearWall(g,id){
      plate(g,v*w*.25,y,z+.11,w*.5,tall,peace?0xffdb92:qian?0xffcfa8:0xb49378,M.lacquerPanel,[U,0,1-U,1])
    }
    rim(g,0,y-.013,z+.143,w+.026,tall+.026,.044,light)
-   if(hall||qian||id===21||id===5){
+   if(qian||id===21||id===5){
      g.box(0,y-.286,z+.15,w+.072,.242,.122,0x722c14,K,1.18,true)
      g.box(0,y-.314,z+.229,w+.073,.03,.052,shade,G)
    }
@@ -398,9 +399,6 @@ function rearWall(g,id){
    rim(g,0,.708,z+.142,2*x-.661,3.335,.044,light)
    g.oval(0,6.48,z+.162,.208,.21,.034,0x123060,B,10)
    g.oval(0,6.48,z+.19,.099,.123,.026,wheat,G,8)
- }else if(hall){
-   plate(g,0,.419,z+.114,3.687,3.398,0xe7dfbe,M.brightLattice)
-   rim(g,0,.399,z+.16,3.822,3.523,.112,ochre)
  }
  for(let v of sides){
    g.box(v*x,.017,z+.102,.244,7.634,.242,back,B)
@@ -408,15 +406,12 @@ function rearWall(g,id){
  }
 }
 function cabinets(g,l,id){
- const peace=id===8,hall=id===19,side=id===40
- const height=peace?.042:hall?.239:.081
+ if(id===19)return studySeat(g,l,incense)
+ const peace=id===8,side=id===40
+ const height=peace?.042:.081
  if(side)g.at(0,.01,-2.71,0,()=>screens(g,l,id))
  carpet(g,0,.023,.683,peace?6.97:7.727,7.239,M.imperialMat,0xe1daaf)
- if(hall){
-   g.box(0,.024,-1.056,5.133,.184,3.528,0x562118,B)
-   g.box(0,.208,-1.056,5.316,.04,3.527,0xca9756,G)
- }
- g.at(0,height,peace?-.787:hall?-1.09:-1.143,0,()=>darkChair(g,l,id))
+ g.at(0,height,peace?-.787:-1.143,0,()=>darkChair(g,l,id))
  if(peace){
    let count=0
    // Five central bundles and ten on either side, with clear aisle.
@@ -427,28 +422,11 @@ function cabinets(g,l,id){
    }
  }
  for(let v of sides){
-   const X=v*(hall?3.237:side?2.481:2.96)
-   incense(g,l,X,peace?1.67:.874,.015,hall?1.354:1.122,false,peace||side)
+   const X=v*(side?2.481:2.96)
+   incense(g,l,X,peace?1.67:.874,.015,1.122,false,peace||side)
    if(!l)continue
-   if(hall){
-     for(let i=0;i<4;i++)for(let j=0;j<5;j++){
-       const x=v*(3.22+i*1.012),y=.23+j*.655,z=-2.232
-       g.box(x,y,z,.978,.632,.911,dark,B)
-       g.box(x,y+.047,z+.451,.896,.481,.071,0x134072,B)
-       g.box(x,y+.012,z+.513,.994,.041,.039,0x2a6694,B)
-       g.oval(x,y+.252,z+.489,.048,.047,.032,gold,G,6)
-     }
-     g.box(v*4.66,.137,-2.223,4.113,.082,.972,plum,B)
-     g.box(v*4.66,3.535,-2.223,4.113,.083,.976,plum,B)
-     for(let j=0;j<3;j++){
-       const z=-1.638+j*1.26
-       g.post(v*6.867,.09,z,.174,7.423,plum,B,8)
-       g.box(v*6.999,.005,z,.092,5.827,1.284,red,B)
-       g.box(v*6.942,4.896,z,.151,.249,1.284,0xe7b568,K)
-     }
-   }
-   if(side||hall){
-     const x=v*(hall?4.88:2.316)
+   if(side){
+     const x=v*(2.316)
      for(let a of sides)for(let c of sides)g.post(x+a*.487,.02,-1.463+c*.277,.049,1.278,plum,B,7)
      g.box(x,1.213,-1.463,1.219,.121,.772,cherry,B)
      g.box(x,1.323,-1.463,1.246,.077,.811,shade,G)
@@ -499,7 +477,7 @@ function chamber(g,l,i,W,D,plan,S){
    for(let t of sides){
      g.box(x*v,1.216,t*depth*.448,.224,3.816,depth*.76,0xbeb0a5,M.brightLattice)
    }
-   for(let j=0;j<3;j++){
+   if(i!==19)for(let j=0;j<3;j++){
      const w=7.914-j*.27
      g.box(0,H-.786+j*.256,v*3.974,w,.271,.415+j*.169,0xb59f6e,j===0?M.hexiPanel:M.hexiBand,1.604,true)
    }
@@ -508,9 +486,9 @@ function chamber(g,l,i,W,D,plan,S){
  }
  const standard=innerGrid(plan)
  const columns=standard.filter(p=>!p.reduced).map(p=>({...p,x:p.x/S,z:p.z/S}))
- if(!standard.length){
+ if(!standard.length&&i!==19){
    for(let v of sides)for(let d of sides)
-     columns.push({x:v*(i===19?5.486:4.19),z:d*(i===19?3.323:3.96),front:d>0})
+     columns.push({x:v*4.19,z:d*3.96,front:d>0})
  }
  for(const {x,z,central} of columns){
    if(i!==21||!central)g.post(x,.107,z,.405,H-.824,darkened?0x641e19:0xae251e,B,l?16:10)
@@ -520,6 +498,7 @@ function chamber(g,l,i,W,D,plan,S){
  }
  if(i===8||i===19)well(g,l,i)
  if(i===21)huangjiBack(g,l)
+ else if(i===19)studyWalls(g,l,S)
  else if(i!==4)rearWall(g,i)
  else{
    // A low beam across the open rear lattice.
@@ -546,11 +525,10 @@ function chamber(g,l,i,W,D,plan,S){
  else if(i===5)texts(1,3.392,1.138,-1.501,.622,4.243)
  else if(i===7){texts(2,5.178,1.482,.572,.883,5.402);texts(3,4.133,1.622,-2.82,.681,4.015)}
  else if(i===8)texts(4,4.443,1.216,-1.822,.695,4.082)
- else if(i===19)texts(5,2.338,1.503,-2.121,.459,2.648)
  else if(i===21)texts(6,4.318,1.052,-1.448,.674,4.883)
 }
 function well(g,l,i){
- const s=i===8?1:1.2,R=2.469*s,n=8
+ const s=i===8?1:.876,R=2.469*s,n=8
  const p=(a,r,h)=>[r*sin(a),h,r*cos(a)]
  for(let j=0;j<(l?8:4);j++){
    const r=R-j*.169*s,y=6.872+j*.105
@@ -565,15 +543,9 @@ function well(g,l,i){
    }
  }
  g.lathe(0,7.471,0,[[0,0],[0,.981*s],[.153,1.12*s],[.26,1.38*s]],0xe5b056,M.fret,16)
+ if(i===19)return
  g.post(0,6.161,0,.036,1.43,gold,G,7)
- if(i===8)g.oval(0,6.202,0,.191,.194,.191,0xe2b162,G,12)
- else{
-   g.lathe(0,5.997,0,[[0,.216],[.127,.353],[.224,.436],[.584,.418],[.647,.484],[.723,.416],[.814,.273]],0xedb344,M.silk,8)
-   for(let j=0;j<n;j++){
-     let x=.433*sin(j*TAU/n),z=.433*cos(j*TAU/n)
-     g.post(x,5.628,z,.018,1.11,ochre,G,6)
-   }
- }
+ g.oval(0,6.202,0,.191,.194,.191,0xe2b162,G,12)
 }
 // Scale around a piece's centre to preserve the true location of the
 // room. None of these views move the building to an isolated stage.

@@ -17,6 +17,16 @@ function firstDigest(){
   if(!body||!body[1].includes('<canvas id="first"'))throw Error('Missing first-frame bootstrap')
   return h.update(signature).update(body[1]).digest('hex').slice(0,24)
 }
+// Version the shared inscription atlas for the material worker and the
+// main-thread fallback. A stale atlas would omit newly added inscriptions.
+const book=createHash('sha256').update(readFileSync('assets/calligraphy.bin')).digest('hex').slice(0,12)
+const old=readFileSync('tablet.js','utf8')
+const stamped=old.replace(/calligraphy\.bin\?v=[a-f0-9]{12}/,'calligraphy.bin?v='+book)
+if(!stamped.includes('calligraphy.bin?v='+book))throw Error('Missing inscription reference')
+if(old!==stamped){
+  if(process.argv.includes('--check'))throw Error('Rebuild after updating assets/calligraphy.bin')
+  writeFileSync('tablet.js',stamped)
+}
 const names=readdirSync('.').filter(file=>/\.js$/.test(file)&&file!=='palace.js').sort()
 const hash=createHash('sha256')
 for(const file of names)hash.update(file).update('\0').update(readFileSync(file)).update('\0')

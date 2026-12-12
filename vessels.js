@@ -180,8 +180,8 @@ function bail(g,l,alloy,single){
 function ironEar(g,l){
  const count=l?19:9
  for(let i of sides){
-   g.box(i*.078,1.075,.82,.069,.18,.082,0x665348,M.bronze)
-   g.oval(i*.078,1.207,.848,.052,.059,.071,0x795f49,M.bronze,8)
+   g.box(i*.078,1.069,.779,.069,.196,.146,0x665348,M.vatIron)
+   g.oval(i*.078,1.201,.822,.061,.073,.086,0x795f49,M.vatIron,l>1?14:8)
  }
  const line=(x,y,z,r)=>[x,y,z,r]
  ribbon(g,[line(-.112,1.151,.849,.041),line(-.073,1.176,.945,.032),line(.073,1.176,.945,.032),line(.112,1.151,.849,.041)],0x624539,M.bronze,7,l?4:1)
@@ -191,6 +191,31 @@ function ironEar(g,l){
 // Surface of revolution with a continuous normal along the curved
 // belly and a rolled top rim. The arc-length V coordinates serve as
 // the patina gradient. We do not fill the bowl with a disk at the lip.
+// The straight-sided iron cistern is narrower at mid-height than a
+// bellied bronze one. Derive the liner from the actual turned section;
+// never let the underside of a second, wider bowl show through it.
+export function vatSection(alloy,l){
+ const profile=hermite(alloy>0?[
+   [.273,.428],[.286,.49],[.357,.532],[.503,.623],[.64,.693],[.765,.755],
+   [.951,.813],[1.096,.832],[1.24,.824],[1.332,.799],[1.384,.792],
+   [1.401,.834],[1.43,.857],[1.456,.855],[1.478,.835],[1.488,.797],
+   [1.479,.768],[1.439,.749],[1.399,.754]
+ ]:[
+   [.273,.422],[.307,.489],[.472,.565],[.819,.682],[1.165,.794],[1.35,.854],[1.42,.889],[1.469,.874],[1.48,.835],[1.441,.811],[1.37,.805]
+ ],l>2?4:l===2?2:1)
+ const [Y,R]=profile.at(-1)
+ const inside=[[Y,R]]
+ for(let j=profile.length-2;j>=0;j--){
+   const [y,r]=profile[j]
+   if(y>Y-.033||y<.363)continue
+   if(y>=inside.at(-1)[0]-.009)continue
+   const lip=clamp((y-1.026)/.35,0,1),foot=clamp((.688-y)/.347,0,1)
+   const thickness=(alloy?.064:.052)-lip*.021+foot*.041
+   inside.push([y,r-thickness])
+ }
+ inside.push([.349,.374],[.338,.218],[.336,0])
+ return {profile,inside}
+}
 function vessel(g,l,alloy,wear,single){
  const colour=alloy===2?0xd69b49:alloy===1?0x687769:0x73584a
  const inner=alloy===2?0x937d54:alloy===1?0x495f54:0x5a4c40
@@ -203,14 +228,7 @@ function vessel(g,l,alloy,wear,single){
    g.lathe(0,.27,0,[[0,.49],[.33,.702],[.74,.83],[.963,.821],[1.11,.788],[1.155,.846],[1.221,.813],[1.219,.748],[.864,.737,0x382d22],[.861,0]],colour,M.bronze,10)
    return
  }
- const profile=hermite(alloy>0?[
-   [.273,.428],[.286,.49],[.357,.532],[.503,.623],[.64,.693],[.765,.755],
-   [.951,.813],[1.096,.832],[1.24,.824],[1.332,.799],[1.384,.792],
-   [1.401,.834],[1.43,.857],[1.456,.855],[1.478,.835],[1.488,.797],
-   [1.479,.768],[1.439,.749],[1.399,.754]
- ]:[
-   [.273,.422],[.307,.489],[.472,.565],[.819,.682],[1.165,.794],[1.35,.854],[1.42,.889],[1.469,.874],[1.48,.835],[1.441,.811],[1.37,.805]
- ],l>2?4:l===2?2:1)
+ const {profile,inside}=vatSection(alloy,l)
  const pt=(a,r,y)=>[r*sin(a),y,r*cos(a)]
  let last
  for(const [j,[y,r]] of profile.entries()){
@@ -228,8 +246,6 @@ function vessel(g,l,alloy,wear,single){
    }
    last=row
  }
- const [Y,R]=profile.at(-1)
- const inside=[[Y,R],[1.28,.773],[1.153,.782],[.915,.748],[.687,.639],[.442,.506],[.352,.411],[.326,0]]
  for(let j=1;j<inside.length;j++){
    const [Y0,r0]=inside[j-1],[y,r]=inside[j]
    for(let k=0;k<sec;k++){

@@ -17,7 +17,7 @@ import {installControls,installWalking} from './controls.js'
 import {Pedestrian} from './walk.js'
 import {nearestExhibit} from './exhibits.js'
 const page=typeof document!=='undefined'
-let trackMaps,canvas=page&&$('view'),gpu,world,plan,cam,visible,ui,fence
+let trackMaps,awaitExterior,canvas=page&&$('view'),gpu,world,plan,cam,visible,ui,fence
 let state,pending=0,free=false,zoomAnchor,offline=false
 const quiet=page&&matchMedia('(prefers-reduced-motion:reduce)')
 const modes=['day','evening','rain','snow']
@@ -132,6 +132,7 @@ function frame(){
   steer()
   cam=camera(state,...size())
   cam.snow=gpu.snow&&gpu.strong;cam.wet=gpu.wet
+  if(awaitExterior&&!cam.courtInterior&&!cam.lining)awaitExterior()
   visible=world.visible(cam,false,!!gpu.software)
   gpu.trackScreen?.(cam,visible,queue)
   trackMaps?.(cam,visible)
@@ -260,7 +261,7 @@ function pick(x,y,detail){
     const title=hit.part
     const slug=title.startsWith('匾额 · ')?(boards.find(a=>a.id===hit.id&&a.inside&&title.endsWith(signs[a.i]))?'motto':'plaque'):
       title.endsWith('雌狮')?'lion':title.endsWith('雄狮')?'male':/麒麟|獬豸/.test(title)?'bronze':
-      /铜缸|铁缸/.test(title)?'vat':({'鎏金香炉':'burner','鎏金铜亭':'shrine','琉璃团花':'flower','端面团花':'flower','八方白石栏':'vat'})[title]||null
+      /铜缸|铁缸/.test(title)?'vat':({'养心门九花':'blooms','养心门方灯':'lamp','云纹铜香炉':'smoke','立式日晷':'dial','鎏金香炉':'burner','鎏金铜亭':'shrine','琉璃团花':'flower','端面团花':'flower','八方白石栏':'vat'})[title]||null
     if(slug){
       const i=detailIndex(hit.id,slug),same=ui.id===hit.id
       if(i>=0&&(!same||ui.idx!==i)&&!(same&&slug==='vat'&&subject(ui.id,ui.idx)?.kind==='vessel'))return go(hit.id,i)
@@ -353,8 +354,7 @@ async function start(){
   if(gl)warmPrograms(gl)
   $('progress').textContent='正在绘制建筑纹样'
   const [footprints,art,imgs]=await Promise.all([planReq,materialReq,mapReq])
-  let fullMaps
-  const fullReq=gl&&primary?surfaces().then(data=>fullMaps=data).catch(()=>null):null
+  let fullMaps,fullReq
   const assets=art.maps
   performance.mark('high-decoded')
   plan=footprints
@@ -380,6 +380,17 @@ async function start(){
   initialWeather(id,idx)
   if(idx==='walk')enterWalk(id,true)
   else{ui.label(id,idx);state=aim(id,idx,...size(),world)}
+  // Interiors use their own small set of maps. Load outside masonry, sky
+  // and normal maps on first exit, including free camera movement.
+  if(gpu.gl&&primary){
+    const initial=camera(state,...size())
+    if(initial.courtInterior||initial.lining){
+      awaitExterior=()=>{
+        awaitExterior=null
+        surfaces().then(installExterior).catch(()=>{})
+      }
+    }else fullReq=surfaces().then(data=>fullMaps=data).catch(()=>null)
+  }
   $('progress').textContent='正在生成'+entry(id).name+'视角'
   // Ignore resize notifications from browser chrome if the layout has not changed.
   window.addEventListener('resize',()=>{
@@ -444,12 +455,13 @@ async function start(){
   document.body.classList.remove('loading')
   visibleEntry?.finish()
   performance.mark('palace-shown')
-  if(gpu.gl&&primary&&fullReq)fullReq.then(images=>{
+  function installExterior(images){
     if(!images||offline||gpu.gl.isContextLost())return
     gpu.installMaps(images)
     performance.mark('palace-surfaces')
     queue()
-  }).catch(()=>{})
+  }
+  if(gpu.gl&&primary&&fullReq)fullReq.then(installExterior).catch(()=>{})
   setTimeout(()=>$('loading').hidden=true,460)
   if(gpu.software)notice('当前使用兼容模式，已简化材质与光照',4500)
 }

@@ -40,6 +40,7 @@ const panels=[
  [15,'c15-22',2841,rect(1395,865,1448,930),'light',127,2.06,.022,30],
  [17,'c17-7',1920,[764,471,896,470,898,648,768,648],'ink',207,2.2,0.024,43],
  [18,'c17-9',1920,[590,760,1295,769,1291,1675,596,1672],'light',97,1.23,.019],
+ [41,'c19-25',4608,[2253,582,2395,584,2391,764,2249,761],'letter',92.5,1.207,.016,27],
  [19,'cat70-9',1727,[552,429,1245,423,1248,1554,524,1508],'letter',130,1.67,0.024,48],
  [34,'cat70-0',1920,[746,342,1170,306,1185,915,729,928],'light',120,1.04,.011],
  [20,'c20-2',3264,[1280,904,1385,904,1380,1038,1278,1035],'light',78,1.61,0.022,66],
@@ -94,7 +95,7 @@ async function extract([num,ref,base,quad,channel,level,sigma,edge=.015]){
    const i=floor(x),j=floor(y),u=x-i,v=y-j
    return (1-v)*(px(i,j,c)*(1-u)+px(i+1,j,c)*u)+v*(px(i,j+1,c)*(1-u)+px(i+1,j+1,c)*u)
  }
- const horizontal=num>=35&&num<=43
+ const horizontal=num>=35&&num<=43&&num!==41
  const W=horizontal?1040:460,H=horizontal?350:625
  const field=new Float32Array(W*H)
  for(let j=0;j<H;j++)for(let i=0;i<W;i++){
@@ -103,6 +104,16 @@ async function extract([num,ref,base,quad,channel,level,sigma,edge=.015]){
    const r=sample(x,y,0),g=sample(x,y,1),b=sample(x,y,2)
    let score=channel==='bronze'?255-(.77*r+.23*b):channel==='letter'?r-.392*b:channel==='hue'?r-b:channel==='light'?r:channel==='ink'?255-b:channel==='inverse'?255-r:channel==='cherry'?r-g:b-r
    score-=level
+   if(num===41){
+     if(u<.51&&v<.38)score=.673*(r-119)+.327*(r-.392*b-99)
+     if(u>.521&&u<.737&&v>.28&&v<.419)score=r-.396*b-53
+     if(u>.54&&v>.635)score=r-.392*b-78
+     if(u<.565&&v>.968||v>.785&&u>.428&&u<.668)score=-150
+   }
+   if(num===19){
+     score+=u>.54?22:v<.351?-21:v>.632?18:11
+     if(u>.9&&v<.052)score=-100
+   }
    if(num===36||num===39){
      if(v<.269&&u>.425&&u<.563)score=-100
    }
@@ -407,9 +418,6 @@ function finalize(){
  set(15,sub(15,0,0,1,.335),character('義',.381,.362,.232,.255),attic(.389,.715,.214,.238))
  set(16,main('武英殿'))
  set(17,lit(18,.374,.061,.265,.214),single(13,1,.364,.349,.276,.272),palace(.347,.702,.31,.238))
- set(19,sample(34,0,0,.515,.355,.076,.023,.371,.335),sub(19,0,.372,.54,.276),palace(.084,.692,.384,.28),sub(19,.54,0,.46,1))
- set(41,sub(19,0,0,.513,.65),narrow(.092,.681,.315,.283),
-   sample(19,.51,0,.49,.67,.535,.032,.389,.608),sample(6,.555,.689,.445,.311,.659,.719,.274,.228))
  set(20,
    sample(33,0,0,.301,.687,.102,.016,.162,.626),
    trace(gong,.103,.691,.149,.298),
@@ -438,6 +446,14 @@ function finalize(){
  set(49,character('寧',.066,.045,.348,.255),character('壽',.079,.365,.311,.267),narrow(.082,.679,.314,.277),
    sample(22,.503,0,.497,.684,.562,.039,.375,.604),
    sample(6,.555,.689,.445,.311,.661,.655,.262,.296))
+ // Yangxingmen. The golden seal, the two columns and their spacing
+ // are visible in the courtyard panorama. Preserve the 養性 outlines
+ // from the hall above the same court, and use the 門 from Yangxinmen.
+ // No panorama pixels are used. The end of the right column is a study.
+ set(50,sample(34,0,0,.485,.667,.086,.066,.336,.579),
+   sample(41,0,.67,.495,.33,.105,.699,.264,.253),
+   sample(34,.5,0,.5,.66,.591,.073,.273,.544),
+   sample(41,.512,.716,.488,.284,.669,.664,.236,.286))
  set(45,lit(18,.349,.069,.315,.235),single(13,1,.353,.352,.302,.289),gate(.366,.701,.278,.251))
 }
 

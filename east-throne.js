@@ -232,7 +232,7 @@ export function huangjiWell(g,l){
    const x=v*2.451,z=u*2.451,h=.398
    g.quad([x-h,7.383,z+h],[x+h,7.383,z+h],[x+h,7.383,z-h],[x-h,7.383,z-h],C.white,M.chased,tile('tile'),1,[0,-1,0])
  }
- for(let j=0;j<3;j++)orbit(g,6.952+.029*j,2.632-.067*j,16,0,j?.027:.073,[midnight,cream,brass][j],j?gold:M.enamel,.372)
+ for(let j=0;j<3;j++)orbit(g,7.042+.029*j,2.589-.067*j,16,0,j?.027:.073,[midnight,cream,brass][j],j?gold:M.enamel,.157)
  for(let j=0;j<8;j++){
    const a=(j+.5)*TAU/8
    g.at(0,0,0,-a,()=>{

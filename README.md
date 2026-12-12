@@ -12,7 +12,7 @@
 
 「导览」共 51 处地点，包含中轴十二站、两翼宫院与城垣等三十九处旁访。可沿以下路线游览。
 
-- **匾额寻踪** 收录 41 块檐下匾额和 8 块殿内横匾。选择匾名可连续看上一匾、下一匾。详见[各张底图、作者与许可](CREDITS.html)。部分满蒙字形尚待校勘。
+- **匾额寻踪** 收录 42 块檐下匾额和 8 块殿内横匾。选择匾名可连续看上一匾、下一匾。详见[各张底图、作者与许可](CREDITS.html)。部分满蒙字形尚待校勘。
 - **殿内陈设** 收有八座宫殿的明间视角。**宫门瑞兽** 可切换六对铜狮及两处角兽。室内家具与动物细部为视觉推定。
 
 - **建筑细看** 按构件分组。「各处飞檐」可在 45 处檐角间切换。太和殿还有垂兽、大吻、勾头滴水、斗栱、套兽和彩椽。选「丹陛」查看铜鹤、铜龟、日晷等六件陈设。去皇极门前的九龙壁可以点击龙身逐条近看。
@@ -168,3 +168,14 @@
 [宁寿门](https://rocktor.github.io/zijincheng-3d/#ningshoumen/steps) · [皇极殿](https://rocktor.github.io/zijincheng-3d/#huangji/inside) · [七扇座屏](https://rocktor.github.io/zijincheng-3d/#huangji/leaves) · [宁寿宫](https://rocktor.github.io/zijincheng-3d/#ningshou/shutter) · [慈宁宫](https://rocktor.github.io/zijincheng-3d/#cining/yard) · [慈宁门](https://rocktor.github.io/zijincheng-3d/#ciningmen/three)
 
 改动实景索引后运行 node tools/survey.mjs。离线装饰采样详见 tools/east-carving.mjs，首屏材质详见 tools/primers.mjs。金柱、皇极殿陈设和底图小样变更后，在项目根目录运行 node tools/primers.mjs，再构建与测试。
+
+### 养心殿、养性殿与两处院门
+
+- [养心殿的卷棚抱厦](https://rocktor.github.io/zijincheng-3d/#yangxin/hood)前檐以三大间分成九段。东次间另设槛窗，西边有[立式日晷](https://rocktor.github.io/zijincheng-3d/#yangxin/dial)。转到[明间](https://rocktor.github.io/zijincheng-3d/#yangxin/inside)看御制诗、蓝套匣柜和座前陈设。
+- [养心门](https://rocktor.github.io/zijincheng-3d/#yangxinmen/blooms)保留中央门洞。可近看琉璃九花、方灯、[狮座垂角](https://rocktor.github.io/zijincheng-3d/#yangxinmen/fold)、[鎏金雌狮](https://rocktor.github.io/zijincheng-3d/#yangxinmen/face)和两侧铁缸。
+- [养性殿](https://rocktor.github.io/zijincheng-3d/#yangxing/hood)的抱厦偏西，方柱围出四间。中间玻璃门四扇，两边各两扇。另设[庭树](https://rocktor.github.io/zijincheng-3d/#yangxing/pines)与[石栏日晷](https://rocktor.github.io/zijincheng-3d/#yangxing/dial)。
+- [养性门](https://rocktor.github.io/zijincheng-3d/#yangxingmen/doors)中三间各开一对门。近看[门钹、门钉和横闩](https://rocktor.github.io/zijincheng-3d/#yangxingmen/studs)。檐下蓝地竖匾据全景排布，文字组合及小字标为推定。
+- [养心殿匾框](https://rocktor.github.io/zijincheng-3d/#yangxin/plaque)和[养性殿匾框](https://rocktor.github.io/zijincheng-3d/#yangxing/plaque)按两张独立照片建立边界。放大后才读取对应的浮雕采样图。镂空、厚度和高度均为视觉拟合。铭文、参考照片、作者和许可见[资料说明](CREDITS.html#frames)。
+- 复建两处院落的专用纹理，请按 tools/frame-art.mjs、gate-art.mjs、study-art.mjs 中的说明准备原始文件。初次部署无需重新生成这些素材。运行 node tools/catalog.mjs 和 node tools/survey.mjs 更新机位及资料，再执行 npm run build 和 npm test。
+
+自动测试会核验所有匾额的中心和八个边界采样点、门窗与方柱分段、铁缸内外壁、室内外导览、连续转向和步行碰撞。首帧和完整场景切换时保持镜头不变。室内近景按需读取当地陈设材质，移出殿内后再读高清外墙与天空。计时须分开记录首次看到可操作网格和精细模型就绪，公网还受网络延迟和设备性能影响。

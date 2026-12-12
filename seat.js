@@ -5,6 +5,7 @@ import {M,C,sides,TAU,mix} from './geometry.js'
 import {sculpt} from './ceramic.js'
 import {TW,TH,tiles} from './domains.js'
 import {resource} from './resource.js'
+import {plateRegion,loadBorder} from './scrollframe.js'
 export const seatDimensions={height:1.725,width:1.585,seat:.49,foot:.30,depth:.79}
 const burnish=0xe6a14c,iron=0x723818,umber=0x9c521f,copper=0xc98032,gold=0xf4bd61,pale=0xffdd87,black=0x371c15
 const G=M.gold,L=M.chased
@@ -326,7 +327,7 @@ export function throne(g,l){
 }
 
 async function load(gpu,world,region){
-  const blob=await resource(region===2?'./assets/huangji.webp':'./assets/carved-seat.webp',r=>r.blob())
+  const blob=await resource(region===5?'./assets/frame-yangxing.webp':region===6?'./assets/frame-yangxin.webp':region===4?'./assets/yangxinmen.webp':region===3?'./assets/yangxin.webp':region===2?'./assets/huangji.webp':'./assets/carved-seat.webp',r=>r.blob())
   let img
   try{img=await createImageBitmap(blob,{premultiplyAlpha:'none',colorSpaceConversion:'none'})}
   catch{
@@ -349,8 +350,9 @@ async function load(gpu,world,region){
     }
     const gl=gpu.gl
     if(gl.isContextLost())return
-    gl.activeTexture(gl.TEXTURE15)
     if(region!==gpu.nextSeat)return
+    if(region===5||region===6)loadBorder(gpu,world,img,region)
+    gl.activeTexture(gl.TEXTURE15)
     if(gpu.seatMap)gl.deleteTexture(gpu.seatMap)
     gpu.seatRegion=region;gpu.seatMap=gl.createTexture()
     gl.bindTexture(gl.TEXTURE_2D,gpu.seatMap)
@@ -366,7 +368,10 @@ async function load(gpu,world,region){
 export function trackSeat(gpu,world,c,visible,redraw){
   const gl=gpu.gl
   if(!gl)return
-  const region=gpu.nextSeat=c.lining?.id===21?2:c.courtInterior?1:0
+  const focus=c.span<19&&!c.lining&&!c.courtInterior&&visible.find(m=>
+    m.level>1&&plateRegion(m.geo.tablet?.i)&&Math.hypot(c.x-m.geo.x,c.z-m.geo.z)<6.625)
+  const region=gpu.nextSeat=focus?plateRegion(focus.geo.tablet.i):c.lining?.id===19?3:c.lining?.id===21?2:c.courtInterior?1:
+    !c.lining&&c.span<37&&Math.abs(c.x+109.18)<16&&Math.abs(c.z+162.93)<8.9?4:0
   if(!region||region===1&&!visible.some(m=>m.geo.name==='金漆宝座'||m.geo.name==='蟠龙藻井'||m.geo.name==='宝座前陈设'||m.geo.tablet?.inside)){
     if(gpu.seatMap&&!gpu.seatTimer)gpu.seatTimer=setTimeout(()=>{
       gl.deleteTexture(gpu.seatMap);gpu.seatMap=null;gpu.seatTimer=0

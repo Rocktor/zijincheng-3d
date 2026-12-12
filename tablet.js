@@ -1,6 +1,7 @@
 import {C,M,TAU,sides,norm,cross,sub,add,mul,clamp,tip} from './geometry.js'
 import {uvAt} from './domains.js'
 import {resource} from './resource.js'
+import {carvedBorder} from './scrollframe.js'
 import {sculpt} from './ceramic.js'
 
 // Indices are persistent and independent of route order. The area outside
@@ -8,11 +9,11 @@ import {sculpt} from './ceramic.js'
 export const signs=['午門','','太和門','太和殿','中和殿','保和殿','乾清門','乾清宮','交泰殿','坤寧宮','欽安殿','神武門',
   '東華門','西華門','體仁閣','弘義閣','武英殿','文華殿','文淵閣','養心殿','慈寧宮','皇極殿','寧壽宮','奉先殿',
   '昭德門','貞度門','景運門','隆宗門','協和門','熙和門','坤寧門','順貞門','天一門','慈寧門','養性殿','位育齋',
-  '建極綏猷','正大光明','允執厥中','皇建有極','無為','養心門','中正仁和','仁德大隆','武英門','文華門','澄瑞亭','浮碧亭','德洽六宮','寧壽門']
+  '建極綏猷','正大光明','允執厥中','皇建有極','無為','養心門','中正仁和','仁德大隆','武英門','文華門','澄瑞亭','浮碧亭','德洽六宮','寧壽門','養性門']
 const {sin,cos,PI,abs,sqrt,hypot,min,max}=Math
 const gilt=0xffd069,amber=0xc58338,rose=0xb72921,midnight=0x13234b
 const forms=new Map()
-export const layer=i=>i===49?M.sign+1:i<=32?M.sign+i:i>45?M.gardenText+i-46:M.extra+i-33
+export const layer=i=>i===50?M.natureText:i===49?M.sign+1:i<=32?M.sign+i:i>45?M.gardenText+i-46:M.extra+i-33
 export function decodeLetters(buffer){
  const data=new DataView(buffer)
  let n=0
@@ -36,14 +37,17 @@ export function decodeLetters(buffer){
  for(const [id,paths] of found)forms.set(id,paths)
  return count
 }
-export const letters=()=>resource('./assets/calligraphy.bin',async res=>decodeLetters(await res.arrayBuffer()))
-const pierced=i=>[19,21,22,23,34,35,49].includes(i)
+export const letterFile='./assets/calligraphy.bin?v=57a5c96a03b2'
+export const letters=()=>resource(letterFile,async res=>decodeLetters(await res.arrayBuffer()))
+const pierced=i=>[19,21,22,23,34,35,49,50].includes(i)
 const isPanel=i=>i>=36&&i<=43&&i!==41||i===48
-const topSeal=i=>[10,21,22,32,34,36,39].includes(i)
+const topSeal=i=>[10,21,22,32,34,36,39,50].includes(i)
 export function pigment(i){
+ if(i===50)return [0x183b86,0xe6bd6c,0xa02b1b]
  if(i===49)return [0xa7aec6,0x514327,0x65331b]
  if(i===48)return [0x21191a,0xd8a05a,0x713320]
- if(i===19)return [0x513731,0xe1b16a,0x73382b]
+ if(i===19)return [0x3d414f,0xd6aa6a,0x713c32]
+ if(i===41)return [0x303c6d,0xe5ba67,0x894637]
  if(i===9)return [0xc9b89f,0x4d3019,0x976842]
  if(i===37)return [0x171d1f,0xf0d69b,0x4d271e]
  if(i===42)return [0xba693c,0x221311,0x712e20]
@@ -210,7 +214,7 @@ function cloudFrame(g,l,w,h,id){
  const gold=walnut?0x83432a:giltOld?0x997b58:0xd8953c
  const [W,H]=[w*.5,h*.5]
  const {sweep,thread,bead}=sculpt(g,1,l,M.foil)
- const thick=id===19||id===34?.249:id===35?.231:.183
+ const thick=id===50?.309:id===19||id===34?.249:id===35?.231:.183
  const D=Z*thick
  for(let side=0;side<4;side++){
    const sign=side<2?1:-1,across=side%2===0,top=side===0
@@ -326,7 +330,14 @@ function panel(g,l,i,w,h){
    g.quad([-s,T,D],[s,T,D],[s,B,D],[-s,B,D],C.white,M.chased,uvAt('seal'),1,[0,0,1])
  }else if(topSeal(i)&&high){
    const d=inside?h*.172:min(h*.115,w*.152)
-   g.at(0,h*.5-d*.641,.0006,0,()=>square(g,d,min(.007,.01*Z),i,l))
+   g.at(0,h*.5-d*.641,.0006,0,()=>{
+     const t=min(.007,.01*Z)
+     square(g,d,t,i,l)
+     if(i===34){
+       const a=d*.447,r=t+.0019
+       g.quad([-a,a,r],[a,a,r],[a,-a,r],[-a,-a,r],0xe5ae4f,M.surround,[497/1024,332/1248,541/1024,375/1248],1,[0,0,1])
+     }
+   })
  }
  const dark=0x742421
  if(i===43){
@@ -368,12 +379,15 @@ function panel(g,l,i,w,h){
    }
    return
  }
- rim(-.003,.009,-.002,.018,0x9d5a29)
- rim(.009,.016,.018,.028,gilt)
- rim(.016,.025,.028,.026,0xf1b452)
- rim(.025,.039,.026,.009,amber)
+ const faded=i===19
+ rim(-.003,.009,-.002,.018,faded?0x715849:0x9d5a29)
+ rim(.009,.016,.018,.028,faded?0x928575:gilt)
+ rim(.016,.025,.028,.026,faded?0x84766b:0xf1b452)
+ rim(.025,.039,.026,.009,faded?0x59493b:amber)
  rim(.039,.04,.009,-.114,dark,M.vermilion)
- if(open)cloudFrame(g,l,w,h,i)
+ if(open){
+   if(!carvedBorder(g,l,i,w,h))cloudFrame(g,l,w,h,i)
+ }
  else moulding(g,l,w,h,i)
  for(let v of sides){
    for(let t of sides){
@@ -392,7 +406,7 @@ const ratio=[.746,0,.613,.784,.661,.733,.747,.731,.677,.698,.71,.761,.731,.745,.
   .737,.76,.693,.695,.728,.73,.73,.737,.707,.761,.748,.728,.686,.886,.669,.791,2.714]
 export function plaque(g,i,x,y,z,w,h,tilt=.097){
  if(!signs[i])return
- if(!isPanel(i))w=h*(ratio[i]??(i===41?.734:i===46||i===47?.565:.683))
+ if(!isPanel(i))w=h*(ratio[i]??(i===50?.793:i===41?.812:i===46||i===47?.565:.683))
  const a=Math.atan(tilt)
  const key='匾额 · '+signs[i]
  g.piece(key,x,y,z,hypot(w,h)*.937,0,(m,l)=>{

@@ -1,12 +1,16 @@
+import {nature} from './nature.js'
+import {natureGate} from './nature-gate.js'
+import {mindGate} from './heart-gate.js'
+import {studyHouse} from './mind.js'
 import {cx,ciCourt,pathTop,pathWidth,front,qilinX,plinthRails,gateWing} from './west.js'
 import {deepGate,stairCourt,ningCourt} from './deepgate.js'
 import {C,M,TAU,sides,lerp,norm,sub,cross} from './geometry.js'
-import {hall,plaque,belt} from './halls.js'
+import {hall,plaque} from './halls.js'
 import {deck,stair,rail} from './stone.js'
 import {lion,auspice} from './guardians.js'
 import {roof} from './roof.js'
 import {ding,crane,turtle} from './bronze.js'
-import {partition,tree} from './district.js'
+import {partition} from './district.js'
 import {sculpt} from './ceramic.js'
 import {ring} from './east.js'
 const {cos,sin,PI,hypot,min,max}=Math
@@ -131,80 +135,10 @@ function tabletDoor(g,width,H,opening,W,vertical,open=false,bronze=false,sign=-1
  if(sign>=0)plaque(g,sign,0,H-.059,Z+.814,.644,.796,.089)
 }
 
-// Each hall has a smaller, lower rolled-ridge addition. The front
-// eaves go around the existing windows. Their square posts do not run
-// through the board or the centre of the door.
-function vestibule(g,i){
- const inner=i===19
- const w=inner?24:16,depth=inner?7.12:7.34,eave=inner?5.402:5.316,y=.233,x=inner?-6:0
- const bays=inner?[4,4,4,4,4,4]:[4,4,4,4]
- const z=inner?5.94:6.14
- const rz=z+depth-.987
- g.at(x,0,z+depth*.499,0,()=>deck(g,w+.801,depth+.629,.277,{stairs:5.71}))
- g.at(x,0,z+(depth-1)*.5,0,()=>{
-   if(g.level)belt(g,bays,[3.18,depth-4.18],eave,w+2.375,depth+1.19,.429)
-   g.box(0,eave-.483,0,w+.328,.482,depth-.501,C.white,M.caisson,1.22)
-   // The apex is a curved roll, with no large upright chiwen.
-   const W=w/2+1.24,D=(depth+1.266)/2,H=2.047
-   const A=(x,u)=>[x,eave+H*(1-1.338*u*u+.338*u**4),D*u]
-   const n=g.level?20:8
-   for(let j=0;j<n;j++){
-     const k=j*2/n-1,t=k+2/n
-     g.quad(A(-W,k),A(W,k),A(W,t),A(-W,t),C.tile,M.tiles,[-W/1.83,2.18*k,W/1.83,2.18*t],.985)
-     for(let v of sides){
-       const a=A(W*v,k),b=A(W*v,t)
-       g.quad(a,b,[W*v,eave-.072,D*t],[W*v,eave-.072,D*k],0x8a3226,M.plank,[0,0,.32,1],1,[v,0,0])
-       g.rod(a,b,.123,amber,M.enamel,6)
-     }
-     if(g.level===2){
-       const count=Math.round(W*2/.218)
-       for(let l=1;l<count;l++){
-         const x=W*(l/count*2-1)
-         g.rod(A(x,k),A(x,t),.071,0xf2ab47,M.enamel,5)
-       }
-     }
-   }
-   for(let v of sides){
-     g.box(0,eave-.176,v*D,2*W,.151,.158,C.white,M.hexiBand,1.02)
-     if(g.level===2)for(let j=-Math.floor(W/.218);j<=Math.floor(W/.218);j++){
-       g.rod([j*.218,eave,D*v],[j*.218,eave,D*v+v*.049],.085,honey,M.enamel,8)
-       g.oval(j*.218,eave,D*v+v*.054,.059,.059,.021,amber,M.enamel,7)
-     }
-   }
- })
- const width=inner?36:33
- for(let n=-4.5;n<=4.5;n++){
-   const a=n*width/9
-   g.box(a,y,z,.289,eave-y,.302,C.post,M.wood)
-   g.box(a,y,z,.409,.238,.408,C.stone,M.marble)
- }
- for(let n=0;n<=bays.length;n++){
-   const a=x-w*.5+n*w/bays.length
-   g.box(a,y,rz,.375,4.087,.352,C.post,M.wood)
-   g.box(a,y,rz,.458,.218,.475,0xd7cec1,M.marble)
-   if(g.level)g.box(a,3.743,rz,.424,.558,.377,C.white,M.brocade)
- }
- g.box(0,3.256,rz-.41,4.59,.794,.211,C.white,M.lattice,1.11)
- g.box(0,3.172,rz-.41,4.61,.14,.253,C.red,M.wood)
- plaque(g,i,0,4.115,rz+.643,1,1.226,.115)
-}
 export function porches(world){
- for(const [id,name,x,z,sign] of [[19,'养心殿',-109.18,-188.57,19],[39,'养性殿',293.05,-296.11,34]]){
-   const first=id===19,w=first?36:33,H=first?1.15:1.125
-   world.add(name,x,z,25,id,g=>g.at(x,H,z,0,()=>hall(g,{w,d:12,eave:6.32,height:12.73,edge:2.017,kind:'gable',scale:.662,beasts:5,n:[w/3,w/3,w/3],m:first?3:4,ornament:1.28,sign,front:false,portico:false})),{range:.771,y:8})
-   world.add(name+'抱厦',x,z+8.54,23,id,g=>g.at(x,0,z,0,()=>{
-     deck(g,w+2.15,14.17,H)
-     const W=first?24.99:16.88
-     const X=first?-6:0
-     g.at(X,0,10.56,0,()=>deck(g,W,7.418,H-.007))
-     stair(g,0,H,14.25,5.93,H-.061,2.59,{rails:true,s:.676})
-     g.at(0,H,0,0,()=>vestibule(g,sign))
-     for(let v of sides){
-       if(!first)tree(g,v*9.01,17.52,3.38,2347+v,true)
-       g.at(v*(first?16:14.5),0,8.653,0,()=>g.box(0,.069,0,.668,.56,.782,C.stone,M.marble))
-     }
-   }),{range:.78,y:4.628})
- }
+ studyHouse(world)
+ nature(world)
+ natureGate(world)
 }
 function gateDeck(g,w,d,h,stairs,run,center,back=false){
  const x=w*.5,z=d*.5
@@ -227,11 +161,10 @@ function chapels(world){
    [37,'宁寿门',292.62,-131.42,28.22,12.042,1.52,-1],
    [38,'慈宁门',cx,-68.13,24.338,11.535,pathTop,33],
    [41,'武英门',-221.69,336.81,30.63,14.05,1.295,44],
-   [42,'文华门',186.48,336.12,29.1,13.84,1.318,45],
-   [48,'养性门',292.56,-262.04,20.33,10.89,1.067,-1]]){
-   const large=id===41||id===42,ning=id===37,ci=id===38,yx=id===48
-   const eave=large?7.38:yx?5.961:6.79
-   const dw=W+3.068,dd=D+3.58,stairs=ning?12.27:ci?11.55:yx?8.562:9.13,run=H*2.393
+   [42,'文华门',186.48,336.12,29.1,13.84,1.318,45]]){
+   const large=id===41||id===42,ning=id===37,ci=id===38
+   const eave=large?7.38:6.79
+   const dw=W+3.068,dd=D+3.58,stairs=ning?12.27:ci?11.55:9.13,run=H*2.393
    world.add(name,x,z,W*.763,id,g=>g.at(x,H,z,0,()=>{
      if(ci){
        hall(g,{w:W,d:D,eave:6.936,height:12.37,plinth:.076,n:[4.629,4.677,5.726,4.677,4.629],m:[3.459,4.617,3.459],
@@ -243,16 +176,15 @@ function chapels(world){
           edge:2.39,scale:.702,radius:.282,kind:'gable',screen:deepGate(37,leaves),gilding:37,beasts:7,ornament:1.502})
        return
      }
-     hall(g,{w:W,d:D,eave,height:large?14.135:yx?11.33:12.71,n:5,m:3,edge:large?2.276:1.992,scale:yx?.579:large?.707:.647,kind:'gable',mode:'gate',beasts:5,ceremonial:true,fullGates:true,sign,ornament:1.23})
+     hall(g,{w:W,d:D,eave,height:large?14.135:12.71,n:5,m:3,edge:large?2.276:1.992,scale:large?.707:.647,kind:'gable',mode:'gate',beasts:5,ceremonial:true,fullGates:true,sign,ornament:1.23})
    }),{y:6.9,range:.75})
    world.add(name+'前阶',x,z,dw+3,id,g=>g.at(x,0,z,0,()=>{
      if(ning||ci)stairCourt(g,dw,dd,H,run,ning?ningCourt:ciCourt)
-     else gateDeck(g,dw,dd,H,stairs,run,stairs*.305,large||yx)
+     else gateDeck(g,dw,dd,H,stairs,run,stairs*.305,large)
      for(let v of sides){
        if(ci)gateWing(g,v)
        if(ning)g.at(v*(W*.5+3.525),0,D*.363,-v*.618,()=>wing(g,8.74,5.52,1.131))
        if(ning)lion(g,v*3.902,.064,dd*.5+run+.531,v,.818,true,'ning')
-       if(yx)lion(g,v*(stairs*.5+1.29),.069,dd*.5+run-.166,v,.598,true)
        if(large)g.at(v*(W*.5+4.55),0,0,0,()=>partition(g,9.072,4.64,1.16))
        if(ci)auspice(g,v*qilinX,.074,dd*.5+run+.031,v,'麒麟',.947)
      }
@@ -290,15 +222,7 @@ function cornerGates(world){
    }
    plaque(g,35,0,4.172,3.978,2,.839,.11)
  }),{range:.71,y:4.46})
- world.add('养心门',-109.56,-162.93,12.78,47,g=>g.at(-109.56,0,-162.93,0,()=>{
-   deck(g,11.702,4.92,.468,{stairs:3.422,run:1.502,back:true})
-   g.at(0,.468,0,0,()=>tabletDoor(g,8.43,4.626,3.291,1.892,3.942,true,true,41))
-   for(let v of sides){
-     lion(g,v*4.19,.077,3.022,v,.522,true,'court')
-     g.at(v*9.322,0,0,0,()=>partition(g,10.116,4.29,.87))
-     g.box(4.194*v,.086,0,.18,.482,2.31,0xb5ae9b,M.marble)
-   }
- }),{y:3.489})
+ mindGate(world,leaves)
  world.add('坤宁门',0,-332.56,16.55,46,g=>g.at(0,0,-332.56,PI,()=>{
    deck(g,19.08,11.84,.74,{stairs:4.59,run:1.9,back:true})
    g.at(0,.74,0,0,()=>hall(g,{w:17.32,d:10.27,n:[6.06,5.2,6.06],m:3,edge:1.869,eave:5.78,height:10.01,scale:.559,kind:'gable',portico:false,mode:'gate',ornament:.96,beasts:3,radius:.233,sign:30}))

@@ -60,4 +60,23 @@ for(let [name,low,high] of [['head',1/8,4/8],['hand',3/8,6/8],['base',6/8,1]]){
  const chart=await sharp({create:{width:512,height:512,channels:3,background:'#754120'}}).composite([{input:upper,top:0,left:0},{input:card,top:406,left:0}]).webp({quality:60,effort:6}).toBuffer()
  images.east={image:chart.toString('base64')};console.log('east',chart.length)
 }
+{
+ const upper=await sharp(path+'yangxin.webp').resize(400,400).modulate({brightness:1.059}).png().toBuffer()
+ const card=await sharp(Buffer.from(cards[125],'base64')).resize(332,100,{fit:'fill'}).png().toBuffer()
+ const chart=await sharp({create:{width:512,height:512,channels:3,background:'#502e22'}}).composite([{input:upper,top:0,left:0},{input:card,top:406,left:0}]).webp({quality:64,effort:6}).toBuffer()
+ images.west={image:chart.toString('base64')};console.log('west',chart.length)
+}
+{
+ const upper=await sharp(path+'yangxinmen.webp').resize(400,288,{fit:'fill'}).modulate({brightness:1.218}).png().toBuffer()
+ const card=await sharp(Buffer.from(cards[124],'base64')).resize(156,187,{fit:'fill'}).png().toBuffer()
+ const chart=await sharp({create:{width:512,height:512,channels:3,background:'#502e22'}}).composite([{input:upper,top:0,left:0},{input:card,top:305,left:0}]).webp({quality:66,effort:6}).toBuffer()
+ images.gate={image:chart.toString('base64')};console.log('gate',chart.length)
+}
+{
+ // The guard's close-up uses apron, wrist and seat. It needs neither the
+ // full-height gate tablet nor a second version of the gate background.
+ const upper=await sharp(path+'yangxinmen.webp').resize(268,193,{fit:'fill'}).modulate({brightness:1.196}).png().toBuffer()
+ const chart=await sharp({create:{width:512,height:512,channels:3,background:'#714633'}}).composite([{input:upper,top:0,left:0}]).webp({quality:61,effort:6}).toBuffer()
+ images.guard={image:chart.toString('base64')};console.log('guard',chart.length)
+}
 write('tools/inlays.json',JSON.stringify(images)+'\n')

@@ -61,7 +61,10 @@ export const panorama={
  "养心殿": "50 50 2014598976009768960 2014170576544976896",
  "养心殿东配殿": "50 2047223426962001920 2014603253834944512 2014178456530702336",
  "养心殿西配殿": "50 2047223426962001922 2014601597718204416 2014175307556311040",
- "养心殿内": "50 50 2991 1942918256476864512"
+ "养心殿内": "50 50 2991 1942918256476864512",
+ "养性殿前院": "57 89 3257 1942924754246483968",
+ "养性殿正殿": "57 92 3258 1942924929841020928",
+ "养性门": "57 89 3289 1942930459741437952"
 }
 export function panoUrl(name){
   const line=panorama[name]
@@ -70,7 +73,7 @@ export function panoUrl(name){
   return 'https://pano.dpm.org.cn/#/panorama?regionId='+regionId+'&secondAreaId='+secondAreaId+'&vpId='+vpId+'&sphPicId='+sphPicId
 }
 export function relation(id,inside=false){
-  const name=({0:'午门城楼正楼',1:'内金水桥',10:'钦安殿'})[id]||entry(id).name
+  const name=({0:'午门城楼正楼',1:'内金水桥',10:'钦安殿',39:'养性殿前院'})[id]||entry(id).name
   const key=inside&&panorama[name+'内']?name+'内':name
   if(panorama[key])return [key,panoUrl(key)]
 }

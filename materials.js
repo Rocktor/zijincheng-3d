@@ -221,7 +221,7 @@ export function textures(inscription,tiles){
   dragon(128,128,113,'#ffeaab','#91552d');glaze(M.tileFace,12,12)
   fill('#aa9580');for(let i=0;i<8;i++)for(let j=0;j<8;j++)flowers(i*32+16,j*32+16,16,6,'#e0d7c6','#665951')
   glaze(M.pebble,18)
-  for(const i of signs.keys()){paintBoard(ctx,i);glaze(layer(i),4,3)}
+  for(const i of signs.keys()){if(i>=50)continue;paintBoard(ctx,i);glaze(layer(i),4,3)}
   for(const a of [M.board,M.foil,M.ink,M.vermilion]){fill('#fffefa');glaze(a,4,2)}
   // Opaque, alpha-tested leaf sprays. Long-range foliage uses the same silhouettes.
   for(const broad of [false,true]){
@@ -954,6 +954,7 @@ export function textures(inscription,tiles){
   }
   glaze(M.throneMat,27,14)
   out[M.chased]=out[M.fret]
+  out[M.surround]=out[M.foil]
   out[M.mirrorOrb]=out[M.plain]
   for(const [i,col] of outerHuangji.entries()){
     fill('#465a7c')
@@ -982,5 +983,7 @@ export function textures(inscription,tiles){
     ctx.restore()
   }
   glaze(M.hexWall,19,14)
+  // Keep the seeded wear on existing materials unchanged.
+  for(let i=50;i<signs.length;i++){paintBoard(ctx,i);glaze(layer(i),4,3)}
   return out
 }

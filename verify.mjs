@@ -15,6 +15,9 @@ import {M} from './geometry.js'
 import {Pedestrian,landings} from './walk.js'
 import {seatDimensions} from './seat.js'
 import {TW,TH,tiles} from './domains.js'
+import {mindAxes} from './mind.js'
+import {natureAxes,porticoAxes,openings} from './nature.js'
+import {gateRows,doorWidths,pegs,studs} from './nature-gate.js'
 import {taihe,taiheGrid,taiheAxes} from './halls.js'
 import {procession} from './figures.js'
 import {floorH} from './stone.js'
@@ -35,6 +38,7 @@ import {createHash} from 'node:crypto'
  let total=0
  for(const f of packs){
    const z=readFileSync('assets/'+f)
+   assert.ok(z.length<=100*1024,'Opening pack size '+f+': '+z.length)
    const hash=createHash('sha256').update(z).digest('hex').slice(0,12)
    assert.ok(html.includes(hash),'Orphan or stale opening mesh '+f)
    const d=gunzipSync(z),n=d.readUInt32LE(16),m=d.readUInt32LE(20)
@@ -54,8 +58,26 @@ import {createHash} from 'node:crypto'
    paths.add(f)
  }
  for(const p of [...places,city])assert.ok(paths.has('entry'+p.id+'.bin'),p.name)
- for(const id of ['3i','3d','3c','3f','21i','21h','38p','38l','2j','2k'])assert.ok(paths.has('entry'+id+'.bin'),id)
+ for(const id of ['3i','3d','3c','3f','21i','21h','38p','38l','2j','2k','19i','19u','19t','47j','47k','47w','47e','47v'])assert.ok(paths.has('entry'+id+'.bin'),id)
  console.log('Verified opening scenes',packs.length,'vertices',total)
+}
+import {vatSection} from './vessels.js'
+// Compare both piecewise-linear profiles including their endpoints.
+// A mid-height protrusion used to leave a solid green band on iron vats.
+for(let alloy=0;alloy<3;alloy++)for(let lod=1;lod<=3;lod++){
+ const {profile,inside}=vatSection(alloy,lod)
+ const up=inside.slice().reverse()
+ for(let j=1;j<up.length;j++)assert.ok(up[j][0]>up[j-1][0],'interior should rise continuously')
+ const radial=(p,y)=>{
+   let i=1
+   while(i<p.length&&p[i][0]<y)i++
+   const [a,x]=p[i-1],[b,z]=p[i]
+   return x+(z-x)*(y-a)/(b-a)
+ }
+ for(let [y] of [...profile,...inside]){
+   if(y<up[0][0]||y>up.at(-1)[0])continue
+   assert.ok(radial(profile,y)-radial(up,y)>.012,'breached cistern '+[alloy,lod,y])
+ }
 }
 const book=readFileSync('assets/calligraphy.bin')
 assert.equal(decodeLetters(book.buffer.slice(book.byteOffset,book.byteOffset+book.byteLength)),signs.filter(Boolean).length)
@@ -66,7 +88,7 @@ for(const link of html.matchAll(/(?:href|src)="\.\/([^"]+)"/g))assert.ok(existsS
 for(const file of readdirSync('.').filter(s=>s.endsWith('.js'))){
   for(const link of get(''+file).matchAll(/from '\.\/(.*?)'/g))assert.ok(existsSync(''+link[1]),file)
 }
-for(const asset of ['ashlar','ashlar-n','flags','flags-n','brick','brick-n','plaster','plaster-n','sky','evening','post-study','post-relief','carved-seat','huangji','hall-preview']){
+for(const asset of ['ashlar','ashlar-n','flags','flags-n','brick','brick-n','plaster','plaster-n','sky','evening','post-study','post-relief','carved-seat','huangji','yangxin','yangxinmen','frame-yangxin','frame-yangxing','hall-preview']){
   const file=readFileSync('assets/'+asset+'.webp')
   assert.equal(file.subarray(8,12).toString(),'WEBP')
 }
@@ -83,6 +105,17 @@ assert.ok(data.halls.length>800&&data.water.length&&data.ground.length)
 assert.equal(spans.length,5)
 assert.equal(taiheGrid.x.length,11)
 assert.equal(taiheGrid.z.length,5)
+assert.deepEqual(mindAxes.filter((_,i)=>i%3===0),[-18,-6,6,18])
+assert.deepEqual(mindAxes.slice(1).map((x,i)=>x-mindAxes[i]),[3,6,3,3,6,3,3,6,3])
+assert.deepEqual(natureAxes.filter((_,i)=>i%3===0),[-14.94,-4.918,4.918,14.94])
+assert.deepEqual(porticoAxes.slice(1),natureAxes.slice(3,7))
+assert.equal(porticoAxes.length,5)
+assert.ok(porticoAxes[0]<-8&&porticoAxes.at(-1)<5)
+assert.deepEqual(openings.filter(Boolean),[2,4,2])
+assert.ok(Math.abs(gateRows.reduce((a,b)=>a+b)-19.85)<1e-6)
+assert.deepEqual(doorWidths.map(u=>u>0),[false,true,true,true,false])
+assert.equal(pegs,4)
+assert.equal(studs,9)
 assert.equal(seatDimensions.height,1.725)
 assert.equal(seatDimensions.width,1.585)
 assert.equal(seatDimensions.seat,.49)
@@ -200,6 +233,17 @@ for(const p of [city,...places]){
     const hit=raycast(c,v,c.cx,c.cy)
     if(choices[j][10]?.kind==='plaque')assert.ok(hit.part.startsWith('匾额 · '),context+' '+hit.part)
     const spot=choices[j][10]
+    if(spot?.kind==='plaque'){
+      const a=spot.a,failed=[]
+      for(const u of [-.422,0,.422])for(const vSign of [-.432,0,.432]){
+        if(!u&&!vSign)continue
+        const r=a.w*u,h=a.h*vSign,s=h*Math.sin(a.angle)
+        const [X,Y,Z]=c.project(a.x+r*Math.cos(a.yaw)+s*Math.sin(a.yaw),a.y+h*Math.cos(a.angle),a.z-r*Math.sin(a.yaw)+s*Math.cos(a.yaw))
+        const probe=raycast(c,v,X,Y)
+        if(!probe.part.startsWith('匾额 · ')||X<0||X>=c.w||Y<0||Y>=c.h||Math.abs(Z-probe.distance)>a.h*.165)failed.push([u,vSign,probe.part,Math.round((probe.distance-Z)*100)/100])
+      }
+      assert.deepEqual(failed,[],context+' inscription obscured')
+    }
     if(spot?.kind==='vessel')assert.match(hit.part,/铜缸|铁缸/,context+' '+hit.part)
     if(spot?.slug==='vat')assert.ok(hit.distance>c.dist*.5,context+' vessel camera clipped')
     if(p.id===20&&j===1)assert.equal(hit.part,'慈宁宫',context)
@@ -209,6 +253,13 @@ for(const p of [city,...places]){
         crane:'仙鹤与海水山石',runner:'宝座前陈设',votive:'蓝地珐琅器与曲腿高几',chair:'金漆宝座',
         elephant:'宝象与嵌饰高几',luduan:'甪端香熏与方几',tower:'盘龙香亭',dais:'金漆宝座'}[spot.slug]
       if(q)assert.equal(hit.part,q,context)
+      const north={
+        19:{smoke:'云纹铜香炉',dial:'立式日晷',poem:'养心殿 · 陈设',cases:'养心殿 · 陈设',stand:'养心殿 · 陈设',lattice:'养心殿'},
+        39:{hood:'养性殿',sash:'养性殿',dial:'养性殿日晷',pines:'东侧白皮松'},
+        47:{blooms:'养心门九花',lamp:'养心门方灯'},
+        48:{doors:'养性门',studs:'养性门',return:'养性门'}
+      }[p.id]?.[spot.slug]
+      if(north)assert.equal(hit.part,north,context)
     }
     if(p.id===3&&spot?.slug==='posts'){
       const columns=v.filter(m=>m.geo.name==='沥粉贴金云龙柱')
@@ -238,7 +289,9 @@ for(const p of [city,...places]){
     if(focus)assert.equal(hit.part,focus,context)
     if(roofStops.includes(p.id)&&j===roofIndex(p.id)){
       const marks=crest(world,p.id).marks
-      assert.ok(marks.length>=4&&marks.length<=11,context)
+      // Yangxinmen has a rider followed by one beast on the short hip.
+      if(p.id===47)assert.equal(marks.length,2,context)
+      else assert.ok(marks.length>=4&&marks.length<=11,context)
       for(const a of marks){
         const [x,y,z]=c.project(...a)
         assert.ok(x>0&&x<w&&y>0&&y<h&&z>0,context+' procession bounds')

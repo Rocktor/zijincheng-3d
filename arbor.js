@@ -125,7 +125,7 @@ export function tree(g,x,z,r,seed,garden=false){
   const cypress=kind<4||garden&&kind%2===0,pine=cypress||kind<8||garden
   const a=R()*TAU,c=bark[seed%bark.length]
   const H=r*(cypress?2.875+.76*R():pine?1.989+.809*R():1.993+.46*R())
-  const W=r*(garden?.12:.086)*(1+.34*R()),age=garden?.34:.203
+  const W=r*(garden==='square'?.079:garden?.12:.086)*(1+.34*R()),age=garden?.34:.203
   const dx=r*(R()-.5)*.666,dz=r*(R()-.5)*.521
   const y0=garden?.215:.01
   const trunk=[ [0,-.129,0,W*1.42] ]
@@ -135,7 +135,7 @@ export function tree(g,x,z,r,seed,garden=false){
     trunk.push([dx*t+off[0],off[1],dz*t+off[2],W*(1.097-.99*t)])
   }
   g.at(x,y0,z,0,()=>{
-    if(garden){
+    if(garden&&garden!=='square'){
       g.lathe(0,-.228,0,[[0,1.46],[.212,1.46],[.258,1.492],[.27,1.33]],0xc6bfae,M.marble,8)
       g.post(0,-.038,0,1.338,.063,soil,M.grass,8)
     }
@@ -268,3 +268,98 @@ export function joinedCypress(g){
   g.box(0,.076,0,1.435,.131,2.386,0xd6c9b2,M.pebble,.86)
 }
 
+// Two individually traced branching habits in Yangxingdian forecourt.
+// The eastern tree forks near the ground. The smaller tree stands to
+// the west. Trunk centre lines are identical at every viewing distance.
+export function lacebark(g,side){
+ const east=side>0,R=rng(east?12077:6047),l=g.level
+ const c=east?0xb5ad92:0x776551
+ const origin=east?[[0,0,0,.43],[-.04,.39,-.021,.366],[-.06,.95,.027,.32],[-.172,1.63,.154,.273],[-.347,2.51,.103,.203],[-.316,3.11,.174,.162]]
+ :[[0,.017,0,.193],[.009,.55,-.01,.161],[.17,1.21,-.01,.14],[.2,1.74,-.074,.133],[.069,2.65,-.089,.115],[.149,3.16,.079,.099]]
+ const boughs=east?[
+ [1,.36,1.28,.502,.274,1.193,2.373,.98,3.94,4.98,2.826],
+ [2,.49,2.25,-.731,.226,1.382,3.827,-1.82,1.936,7.54,-3.13],
+ [3,-1.07,2.886,-.822,.191,-1.397,5.542,-1.119,-2.16,9.311,-.96],
+ [3,-1.379,2.64,.352,.226,-2.657,4.51,1.061,-4.853,6.356,.164],
+ [4,-.739,4.023,.944,.194,-1.126,5.874,1.348,-1.278,9.326,1.539],
+ [4,.376,3.98,.062,.151,2.124,6.096,-.327,2.849,8.833,-.751],
+ [4,-1.417,3.281,-.649,.116,-3.669,3.957,-.589,-4.64,4.462,-1.864],
+ [5,-.133,4.673,.11,.138,.012,6.157,-.285,.664,10.123,.291],
+ [5,-.064,4.462,1.213,.092,.426,5.91,1.842,1.862,6.882,2.164]]
+ :[
+ [1,-.856,1.535,.093,.071,-1.58,2.33,.364,-2.07,3.263,.046],
+ [2,.498,1.93,.377,.074,1.448,2.484,1.016,2.102,2.965,1.685],
+ [2,.193,2.475,-.719,.099,.689,3.116,-1.415,1.542,4.511,-2.056],
+ [3,-.348,2.811,-.024,.117,-.565,3.856,-.369,-.667,6.321,-.535],
+ [4,.529,3.17,.084,.078,1.397,4.113,.274,1.881,5.119,.687],
+ [5,.068,4.189,.119,.074,-.526,5.473,.232,-.356,7.628,.111]]
+ const draw=(path,t,r)=>{
+   if(l)bole(g,path,t,l>1?r:5,l>1&&r>6?3:1,.435,.092)
+   else for(let i=1;i<path.length;i++)g.rod(path[i-1],path[i],path[i-1][3],t,M.bark,4,path[i][3])
+ }
+ g.box(0,.044,0,4.46,.027,4.832,0x997c5c,M.grass,2.419,true)
+ if(l)for(let d of sides){
+   g.box(0,.055,d*2.419,4.597,.062,.125,0xad9e8b,M.stone)
+   g.box(d*2.26,.057,0,.125,.06,4.736,0x998b75,M.stone)
+ }
+ draw(origin,c,14)
+ if(l)roots(g,east?.397:.174,.795,east?0x897e6b:c,8,l>1)
+ for(let [i,x,y,z,w,X,Y,Z,a,b,d] of boughs){
+   let path=[[...origin[i].slice(0,3),w*1.11],[x,y,z,w],[X,Y,Z,w*.573],[a,b,d,.026]]
+   draw(path,c,9)
+   // End each leader in rising twig tips instead of a bare cut end.
+   const apex=[a,b,d]
+   const limb=Math.atan2(d-Z,a-X)
+   const T=east?.77:.608
+   for(const v of [-1,0,1]){
+     const dir=limb+v*1.42,end=add(apex,rad(dir,T*(v?.622:.244),T*(v?.39:.73)))
+     if(l)g.rod(lerp(path[2],apex,.918),end,.022,0x736452,M.bark,5,.004)
+     if(l||!v)spray(g,end,T*(l?.867:1.329),T*(l?.546:.901),dir,5-v,true,l)
+   }
+   for(let k=0;k<6;k++){
+     const t=.03+k*.183,A=k*2.396+R()*.742+2.43*i
+     const start=lerp(path[1],path[2],Math.min(1,t*2))
+     const p=(t<.5?start:lerp(path[2],path[3],2*t-1)).slice(0,3)
+     const reach=(east?1.963:1.446)*(.957-.369*t)*(.61+.443*R())
+     const U=add(p,rad(A,reach*.467,reach*.342))
+     const V=add(p,rad(A+.338,reach,reach*(.347+.467*R())))
+     const wood=east&&k<3?0xb0a995:0x6e6857
+     const f=w*(.432-.273*t)
+     const tint=(east?2:3)+Math.floor(R()*4)
+     if(l){
+       g.rod(p,U,f,wood,M.bark,l>1?6:4,f*.543)
+       g.rod(U,V,f*.543,wood,M.bark,l>1?5:3,.012)
+     }
+     const scale=(east?.73:.624)*(.641+.537*R())*(k===0?.639:k===1?.817:.992)
+     if(!l){
+       if(k%2===1||k===0)spray(g,V,scale*1.861,scale*1.54,A,tint,true,0)
+       continue
+     }
+     for(let j=0;j<4;j++){
+       const P=j?lerp(U,V,.717):V
+       const T=add(P,rad(A+2.48*j,scale*(j===0?.117:.993),scale*(j===0?.698:.29+.259*Math.sin(A+j))))
+       const F=A+2.41*j
+       const tone=tint+(j?0:1)
+       if(l===1){
+         spray(g,T,scale*(j?.84:1.091),scale*.72,F,tone,true,l)
+         continue
+       }
+       // Let the fine twigs fan apart. Keep a glimpse of the smaller
+       // leaders between the sprays at the edge of the crown.
+       const V1=lerp(P,T,.52),limb=0x6f5b43
+       g.rod(P,T,.023,limb,M.bark,5,.006)
+       fan(g,T,scale*.71,scale*.51,F+.192,.477,needle[tone],true,.844)
+       for(let m=-1;m<=1;m++){
+         const B=F+m*1.388+.347*Math.cos(F-j)
+         const a=add(T,rad(B,scale*(.342+.197*Math.sin(2.911*F+m)),scale*(.266-.132*m*m)))
+         const b=m?V1:T
+         g.rod(b,a,.012,limb,M.bark,4,.003)
+         const tone2=Math.min(7,Math.max(1,tone+(m<0?-1:m===1?0:1)))
+         const u=needle[tone2],w=scale*(m?.391:.553)
+         fan(g,a,w,w*.799,B,.432,u,true,1.048,m<0)
+         fan(g,a,w*.889,w*.706,B+2.096,1.212,u,true,.959,m>0)
+       }
+     }
+   }
+ }
+}

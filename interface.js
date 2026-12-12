@@ -622,6 +622,8 @@ export class Interface{
       const step=d=>{const k=roomsInTour[(n+d+roomsInTour.length)%roomsInTour.length];this.go(k,detailIndex(k,'inside'))}
       row.append(button('上一殿',()=>step(-1)),button('殿内',()=>this.album('room')),button('下一殿',()=>step(1)))
       add('看匾','motto')
+      if(id===19)add('诗屏','poem')
+      if(id===21)add('座屏','leaves')
     }else if(kind==='lion'){
       for(const [t,k] of [['雌狮','lion'],['幼狮','cub'],['狮首','face'],['雄狮','male'],['绣球','ball']])add(t,k)
       row.append(button('各处',()=>this.album('lion')))
@@ -630,8 +632,13 @@ export class Interface{
       row.append(button('各处',()=>this.album('vessel')))
     }else if(kind==='study'){
       if(id===3&&a.inside){this.goldMenu(j);$('hint').textContent='拖动旋转 · 点名称看实景出处';return}
-      const short={golden:'四柱',leaves:'座屏',octagon:'藻井',socket:'石座',south:'柱联',backgate:'回望',phoenix:'龙凤',bay:'槛窗',fire:'火鬃',wind:'风窗',shutter:'次间',paper:'菱花',flues:'烟囱',wall:'矮墙',terrace:'月台',burner:'香炉',shrine:'铜亭',stone:'御路',screen:'影壁',flower:'团花',east:'山墙',rear:'柱列'}
-      for(const [owner,k,t] of looks)if(owner===id)add(short[k]||t,k)
+      if(id===19&&a.inside){
+        for(const [t,k] of [['明间','inside'],['诗屏','poem'],['翎扇','cases'],['陈设','stand'],['看匾','motto']])add(t,k)
+        $('hint').textContent='拖动旋转 · 点名称看出处'
+        return
+      }
+      const short={blooms:'九花',lamp:'方灯',fold:'狮座',wood:'屏门',poem:'诗屏',cases:'翎扇',stand:'陈设',hood:'抱厦',lattice:'槛窗',smoke:'铜炉',dial:'日晷',golden:'四柱',leaves:'座屏',octagon:'藻井',socket:'石座',south:'柱联',backgate:'回望',phoenix:'龙凤',bay:'槛窗',fire:'火鬃',wind:'风窗',shutter:'次间',paper:'菱花',flues:'烟囱',wall:'矮墙',terrace:'月台',burner:'香炉',shrine:'铜亭',stone:'御路',screen:'影壁',flower:'团花',east:'山墙',rear:'柱列'}
+      for(const [owner,k,t] of looks)if(owner===id&&(id!==19||!['poem','cases','stand'].includes(k)))add(short[k]||t,k)
       if(vessels.includes(id))add('门海','vat')
       row.append(button('各处',()=>this.album('vessel')))
     }else row.append(button('各处瑞兽',()=>this.album('lion')))
@@ -641,8 +648,9 @@ export class Interface{
     const p=entry(id),{a,kind,slug,title}=q
     const b=this.panel(title,p.name+' · '+p.zone)
     if(kind==='plaque'){
-      const status=[20,21,22,23,26,46,47,49].includes(a.i)?'满、蒙文中的部分笔画按版面推定，暂不能作为文字底本。':
-        [0,2,3,5,6,7,8,10,11,13,18,27,31,33,34,35,36,37,38,39,40,42,43].includes(a.i)?'根据实景照片提取并整理字形轮廓。':'按照片结合书体字形补绘，细笔和边饰仍待校对。'
+      const status=a.i===50?'按全景中的两列与印位排布，借用養性殿、養心門实拍字形补绘。右列末字尚待核对。':
+        [20,21,22,23,26,46,47,49].includes(a.i)?'满、蒙文中的部分笔画按版面推定，暂不能作为文字底本。':
+        [0,2,3,5,6,7,8,10,11,13,18,19,27,31,33,34,35,36,37,38,39,40,41,42,43].includes(a.i)?'根据实景照片提取并整理字形轮廓。':'按照片结合书体字形补绘，细笔和边饰仍待校对。'
       b.append(el('p','',a.inside?'殿内横匾「'+title+'」，从右向左读。':(id===10?'钦安殿':p.name)+'的外檐匾额。转向侧面，可以看到匾框的层次和题字高出匾心的厚度。'),
         el('p','note',status+' 木框、彩饰和悬挂角度依据照片推定。'),link('底图、作者与改编说明','CREDITS.html#letters','source'))
     }else if(kind==='room'){
@@ -653,6 +661,7 @@ export class Interface{
       b.append(el('p','',kind==='bronze'?a.type==='麒麟'?'慈宁门前的麒麟有一对角，足下有分开的蹄瓣。':'天一门的獬豸头顶独角，足下有爪。':
         (a.gilded?'近看鎏金下露出铜色的起伏。':'看鬃毛上的螺旋与铸铜表面的斑驳。')+'面向宫门，东侧雄狮足下是绣球，西侧雌狮正抚着仰卧的幼狮。'),el('p','note','据公开资料建模。鬃纹、项饰和背面细节为推定。'))
     }
+    if(id===19&&(a.inside||kind==='room'))b.append(link('座屏与陈设 · 材质和出处','CREDITS.html#yangxin','source'))
     if(id===21&&(a.inside||kind==='room'))b.append(link('皇极殿明间 · 材质与来源','CREDITS.html#huangji','source'))
     if(id===3&&a.inside)b.append(link('金柱与宝座 · 制作依据','CREDITS.html#gold','source'))
     if(a.ref&&panoUrl(a.ref))b.append(link('全景故宫 · '+a.ref+' ↗',panoUrl(a.ref),'source'))
