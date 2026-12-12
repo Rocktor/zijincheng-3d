@@ -985,5 +985,87 @@ export function textures(inscription,tiles){
   glaze(M.hexWall,19,14)
   // Keep the seeded wear on existing materials unchanged.
   for(let i=50;i<signs.length;i++){paintBoard(ctx,i);glaze(layer(i),4,3)}
+  // West / east returns have different lengths. Paint the central
+  // half of a beam and one end separately so the outline can change
+  // width without stretching the two end rosettes over the entire bay.
+  {
+    const ink='#241d23',ash='#aec6af',bronze='#c59a59',paper='#e3c896',edge='#70644f'
+    const indigo='#455177',moss='#426961',ocher='#774331'
+    const edgeBands=()=>{
+      for(const s of [1,-1]){
+        ctx.save();ctx.translate(0,s===1?0:256);ctx.scale(1,s)
+        for(const [a,h,c] of [[0,15,ink],[4,3,paper],[8,5,moss],[15,3,bronze],[18,2,ink]])fill(c,0,a,256,h)
+        ctx.restore()
+      }
+    }
+    const outline=(x,y,R,n)=>{
+      const path=[]
+      for(let k=0;k<=n;k++)path.push(x+R*Math.sin(k*TAU/n),y+R*Math.cos(k*TAU/n))
+      line(ink,7,...path);line(ash,3,...path)
+    }
+    const curl=(X,Y,r,a,d)=>{
+      const p=[]
+      for(let j=0;j<=29;j++){
+        const t=j/29,u=t*TAU*1.187+a,h=r*(1-.899*t)
+        p.push(X+Math.cos(u)*h,Y+Math.sin(u)*h*d)
+      }
+      line(ink,9,...p);line(ash,3.3,...p)
+    }
+    ctx.save()
+    ctx.lineJoin=ctx.lineCap='round'
+    fade(['#303052','#525672','#3f4773','#393c59'],0,0,256,256)
+    for(const s of [-1,1]){
+      ctx.save();ctx.translate(0,128);ctx.scale(1,s)
+      for(const [k,c] of [[0,ink],[3,paper],[5,edge],[10,moss],[13,ash],[17,ink],[19,bronze],[22,ocher]]){
+        ctx.beginPath();ctx.moveTo(4+k,0);ctx.lineTo(28+k,93-k);ctx.lineTo(257,93-k);ctx.lineTo(257,-1);ctx.closePath()
+        ctx.fillStyle=c;ctx.fill()
+      }
+      ctx.restore()
+    }
+    ctx.save()
+    ctx.translate(133,139);ctx.scale(.764,.829)
+    paintedDragon(0,0,.939)
+    ctx.restore()
+    for(const [x,y,k] of [[50,105,.43],[72,70,.34],[112,150,.39],[144,95,.54],[191,174,.44],[192,77,.65],[228,155,.52],[74,169,.34]])cloud(x,y,k,'#dcce99',3)
+    disc(256,121,18,bronze,ink,3.3);disc(254,118,10,paper,edge,2.3)
+    for(const s of [-1,1])traverse([[255,121+s*23],[244,124+s*26,244,121+s*35,251,120+s*48]],paper,2.8)
+    fill('#72849d45');edgeBands()
+    glaze(M.xuanHeart,26,21)
+    fade(['#2e4b41','#567268','#49605b','#3c4947'],0,0,256,256)
+    for(const [x,w,c] of [[6,3,ink],[10,4,paper],[15,2,ink],[18,3,bronze],[95,4,paper],[101,4,ink],[108,2,ash]])fill(c,x,10,w,236)
+    ctx.save();ctx.translate(57,128);ctx.scale(.404,1)
+    outline(0,0,92,8)
+    disc(0,0,78,indigo,ink,5)
+    for(let t=0;t<8;t++){
+      ctx.rotate(TAU/8)
+      line(ink,5,0,-42,21,-61,0,-77,-21,-61,0,-42)
+      line(paper,3,0,-44,17,-61,0,-73,-17,-61,0,-44)
+      disc(0,-58,7,bronze,edge,3)
+    }
+    flowers(0,0,51,8,'#d6bb83',ink)
+    disc(0,0,14,moss,paper,4);disc(0,0,8,bronze)
+    ctx.restore()
+    for(const [j,a,c] of [[124,17,ink],[131,16,indigo],[139,12,ash],[144,5,bronze],[152,11,ink],[246,17,indigo],[249,4,paper]]){
+      line(c,a,j,21,j-19,128,j,235)
+    }
+    ctx.save();ctx.translate(193,128);ctx.scale(.483,1)
+    // Petals turn in alternate directions like the cut-out scrolls
+    // in the close frontal view. Their dark outlines remain at distance.
+    for(let j=0;j<8;j++){
+      ctx.save();ctx.rotate(j*TAU/8)
+      curl(0,-70,j%2?26:31,.516,j%2?-1:1)
+      ctx.restore()
+    }
+    outline(0,0,48,8)
+    for(let j=0;j<8;j++){
+      ctx.rotate(TAU/8)
+      disc(0,-29,14,paper,ink,4)
+    }
+    disc(0,0,21,indigo,ink,4);disc(0,0,13,bronze,ash,4)
+    ctx.restore()
+    fill('#515e7939');edgeBands()
+    ctx.restore()
+    glaze(M.xuanWing,23,18)
+  }
   return out
 }

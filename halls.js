@@ -363,10 +363,10 @@ export function hall(g,opt){
       scale:s,colour:tile,beasts:opt.below??beasts,lift:opt.lift})
     const y=eave+rise
     Y=y+3.34*s
-    const ix=innerX.map(t=>t*uw/sum(innerX)),iz=innerZ.map(t=>t*ud/sum(innerZ))
+    const ix=innerX.map(t=>t*uw/sum(innerX)),iz=plan?.ring?plan.lateral:innerZ.map(t=>t*ud/sum(innerZ))
     belt(g,ix,iz,Y,w2,d2,s,true,ornate)
     g.box(0,y-.24*s,0,uw-.2,2.65*s,ud-.2,C.white,M.brocade,1.7)
-    if(sign>=0&&front)plaque(g,sign,0,y+1.384*s,ud/2+(d2-ud)*.481,1.52*s,(sign===5?1.719:1.931)*s,.155)
+    if(sign>=0&&front)plaque(g,sign,0,y+1.384*s,ud/2+(d2-ud)*.481,1.52*s,(sign>=11&&sign<=13?2.893:sign===5?1.719:1.931)*s,.155)
   }else if(sign===6&&front){
     for(const v of sides)g.box(v*.357,b0-.273,.034,.045,.32,.046,C.post,M.wood)
     plaque(g,sign,0,b0-.966,.068,1.281,1.522,.077)

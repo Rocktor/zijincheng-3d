@@ -1,3 +1,4 @@
+import {gardenNorth} from './shunzhen.js'
 import {nature} from './nature.js'
 import {natureGate} from './nature-gate.js'
 import {mindGate} from './heart-gate.js'
@@ -107,34 +108,6 @@ function leaves(g,width,H,open=false,bronze=false,temple=false){
    }
  })
 }
-function tabletDoor(g,width,H,opening,W,vertical,open=false,bronze=false,sign=-1){
- const Z=W/2,r=(width-opening)*.5
- for(let a of sides){
-   g.box((r+opening)*.5*a,.03,0,r,H-.03,W,0xc03728,M.plaster,3.22)
-   g.box(a*opening*.5,.037,0,.189,H,.346,0x8a2f1f,M.wood)
-   g.box(a*opening*.5,0,Z-.128,.153,H,.29,0x873023,M.wood)
-   if(r>1.18)g.at((r+opening)*.5*a,.602,Z-.061,0,()=>panel(g,r-.251,H-.768))
- }
- g.box(0,vertical,0,opening+.04,H-vertical,W,0x98291b,M.wood,2)
- g.at(0,.045,.08,0,()=>leaves(g,opening-.123,vertical-.102,open,bronze))
- for(let i=-1.5;i<2;i++)g.rod([i*opening*.208,vertical+.181,Z-.27],[i*opening*.208,vertical+.181,Z+.173],.106,0xb04224,M.wood,6)
- g.box(0,H-.137,0,width+.214,.136,W+.198,green,M.enamel,1.2)
- g.box(0,H+.001,0,width+.28,.35,W+.218,green,M.beam,2.58)
- g.box(0,H+.194,0,width+.319,.094,W+.26,amber,M.enamel)
- if(g.level){
-   const n=Math.round(width/.41)
-   for(let s of sides)for(let j=0;j<=n;j++){
-     const x=width*(j/n-.5)
-     g.box(x,H+.321,s*Z,.118,.274,.465,green,M.enamel)
-     g.box(x,H+.541,s*(Z+.135),.33,.121,.427,0x317256,M.enamel)
-     if(g.level>1)g.box(x,H+.58,s*(Z+.273),.104,.134,.338,honey,M.enamel)
-   }
- }
- g.box(0,H+.598,0,width+.37,.174,W+.846,green,M.hexiBand,1.093)
- roof(g,{w:width+.97,d:W+1.51,h:min(1.41,W*.55+.47),y:H+.841,kind:'gable',beasts:3,ornament:.681,scale:.385,lift:.331})
- if(sign>=0)plaque(g,sign,0,H-.059,Z+.814,.644,.796,.089)
-}
-
 export function porches(world){
  studyHouse(world)
  nature(world)
@@ -298,19 +271,7 @@ function tianyi(g){
 }
 function gardenGates(world){
  world.add('天一门',0,-375.13,15.691,44,g=>g.at(0,0,-375.13,0,()=>tianyi(g)),{y:5.146,range:.69})
- world.add('顺贞门',0,-425.63,16.03,45,g=>g.at(0,0,-425.63,0,()=>{
-    tabletDoor(g,6.096,5.432,3.782,1.957,4.853,false,true,31)
-    for(let v of sides){
-      g.at(v*5.317,0,0,0,()=>tabletDoor(g,4.418,4.832,2.853,1.537,4.258))
-      g.at(v*12.081,0,0,0,()=>partition(g,9.341,4.09,.769))
-      g.at(v*7.958,0,5.328,v*PI/2,()=>{
-        tabletDoor(g,4.98,4.536,2.639,1.166,3.975,true)
-        for(const d of sides)g.at(d*3.91,0,0,0,()=>partition(g,2.904,3.873,.659))
-      })
-      g.at(v*5.752,0,10.071,0,()=>partition(g,4.923,3.88,.743))
-    }
-    g.at(0,0,10.083,0,()=>tabletDoor(g,6.347,4.987,3.632,1.45,4.334,true))
- }),{y:4.05,range:.66})
+ gardenNorth(world)
 }
 export function annexes(world){
  chapels(world)

@@ -1,6 +1,29 @@
 import {entry} from './atlas.js'
 // Keep all panorama IDs as strings. Long identifiers lose precision in JS Numbers.
+// Links only. These photographs provide an additional visual check where
+// the museum panorama does not show an individual elevation.
+export const photographs={
+ "午门北面": "https://commons.wikimedia.org/wiki/File:Lascar_Back_of_the_Meridian_Gate_-_Forbidden_City_(4498173400).jpg",
+ "午门南面": "https://commons.wikimedia.org/wiki/File:%E6%95%85%E5%AE%AB%E5%8D%88%E9%97%A8%E5%A4%96_-_panoramio.jpg",
+ "神武门北面": "https://commons.wikimedia.org/wiki/File:Forbidden_City_Beijing_Shenwumen_Gate.JPG",
+ "东华门正面": "https://commons.wikimedia.org/wiki/File:East_Glorious_Gate_(20220318163423).jpg",
+ "东华门券洞": "https://commons.wikimedia.org/wiki/File:East_Glorious_Gate_2015_December.jpg",
+ "东华门侧廊": "https://commons.wikimedia.org/wiki/File:East_Glorious_Gate_building_2015_December.jpg",
+ "西华门正面": "https://commons.wikimedia.org/wiki/File:West_Glorious_Gate_(20220213150635).jpg",
+ "西华门窗棂": "https://commons.wikimedia.org/wiki/File:Forbidden_City_(10563902646).jpg",
+ "东南角楼侧面": "https://commons.wikimedia.org/wiki/File:South_Eastern_Corner_Tower_20160911_(2).jpg",
+ "东南角楼转角": "https://commons.wikimedia.org/wiki/File:South_Eastern_Corner_Tower_20160911_(4).jpg",
+ "东南角楼入口": "https://commons.wikimedia.org/wiki/File:South_Eastern_Corner_Tower_20160911_(6).jpg",
+ "东南角楼城台": "https://commons.wikimedia.org/wiki/File:South-eastern_corner_tower_of_the_Forbidden_City.jpg",
+ "西南角楼檐面": "https://commons.wikimedia.org/wiki/File:Wachturm_der_Verbotenen_Stadt.jpg",
+ "西北角楼侧面": "https://commons.wikimedia.org/wiki/File:North-western_corner_tower_of_the_Forbidden_City_2.jpg",
+ "西北角楼城垣": "https://commons.wikimedia.org/wiki/File:Northwest_Turret_and_West_Tongzihe_River_of_the_Forbidden_City.jpg",
+ "东北角楼正面": "https://commons.wikimedia.org/wiki/File:BeijingWatchTower.jpg"
+}
+export const elevations={"0":["午门南面","午门北面"],"11":["神武门北面"],"12":["东华门正面","东华门券洞","东华门侧廊"],"13":["西华门正面","西华门窗棂"],"24":["东南角楼侧面","东南角楼转角","东南角楼入口","东南角楼城台"],"25":["西南角楼檐面"],"26":["西北角楼侧面","西北角楼城垣"],"27":["东北角楼正面"]}
 export const panorama={
+ "承光门": "63 2013438839891005440 3702 1943343854551945216",
+ "顺贞门": "63 2013786860835147776 3703 1943321235710660608",
  "阙右门": "47 43 2948 1942934258874892288",
  "午门城楼正楼": "47 42 2942 1942933175213539328",
  "太和殿广场": "20 4 2038 1943138133468823552",
@@ -73,7 +96,7 @@ export function panoUrl(name){
   return 'https://pano.dpm.org.cn/#/panorama?regionId='+regionId+'&secondAreaId='+secondAreaId+'&vpId='+vpId+'&sphPicId='+sphPicId
 }
 export function relation(id,inside=false){
-  const name=({0:'午门城楼正楼',1:'内金水桥',10:'钦安殿',39:'养性殿前院'})[id]||entry(id).name
+  const name=({0:'午门城楼正楼',1:'内金水桥',10:'钦安殿',11:'顺贞门',39:'养性殿前院'})[id]||entry(id).name
   const key=inside&&panorama[name+'内']?name+'内':name
   if(panorama[key])return [key,panoUrl(key)]
 }

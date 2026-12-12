@@ -82,7 +82,7 @@ function reveal(g,w,d,y,t,wing=false){
  })
  if(wing)strip(g,0,.402,d+.003,w,.271,.129,green,M.brocade)
 }
-function littleLight(g,l){
+export function littleLight(g,l){
  // Two square, convex courses, a very small finial and a stone support
  // with a cross-shaped section. Each face is a separate pane of glass.
  const block=(y,w,h,d,c=stone,m=L)=>strip(g,0,y,0,w,h,d,c,m)

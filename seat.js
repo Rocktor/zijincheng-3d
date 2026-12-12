@@ -334,6 +334,9 @@ async function load(gpu,world,region){
     img=new Image();img.src=URL.createObjectURL(blob)
     try{await img.decode()}finally{URL.revokeObjectURL(img.src)}
   }
+  install(gpu,world,region,img,false)
+}
+function install(gpu,world,region,img,primer){
   try{
     if(region===1&&!contours){
       const canvas=document.createElement('canvas')
@@ -354,7 +357,7 @@ async function load(gpu,world,region){
     if(region===5||region===6)loadBorder(gpu,world,img,region)
     gl.activeTexture(gl.TEXTURE15)
     if(gpu.seatMap)gl.deleteTexture(gpu.seatMap)
-    gpu.seatRegion=region;gpu.seatMap=gl.createTexture()
+    gpu.seatRegion=region;gpu.seatMap=gl.createTexture();gpu.seatPrimer=primer
     gl.bindTexture(gl.TEXTURE_2D,gpu.seatMap)
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img)
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
@@ -379,7 +382,12 @@ export function trackSeat(gpu,world,c,visible,redraw){
     return
   }
   if(gpu.seatTimer){clearTimeout(gpu.seatTimer);gpu.seatTimer=0}
-  if(gpu.seatTask||gpu.seatMap&&region===gpu.seatRegion||performance.now()<gpu.seatRetry)return
+  const inlay=window.palaceArrival?.inlay
+  if(!gpu.seatMap&&inlay&&inlay.id===c.lining?.id&&(region===2||region===3)){
+    delete window.palaceArrival.inlay
+    install(gpu,world,region,inlay.img,true)
+  }
+  if(gpu.seatTask||gpu.seatMap&&region===gpu.seatRegion&&!gpu.seatPrimer||performance.now()<gpu.seatRetry)return
   if(c.span>9&&navigator.connection?.saveData)return
   gpu.seatTask=load(gpu,world,region).catch(()=>{gpu.seatRetry=performance.now()+30000}).finally(()=>{
     gpu.seatTask=null;redraw()

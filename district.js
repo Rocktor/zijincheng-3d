@@ -6,7 +6,7 @@ import {roof,finial} from './roof.js'
 import {rail} from './stone.js'
 import {hall} from './halls.js'
 const PI=Math.PI
-const newFootprints=new Set([40593738,40593739,40593741,40593742,40593743,40593744,40592357,40593737,40629278,40631798,40542454,40478705,40795237,42509102,40629260,40795241,40795243])
+const newFootprints=new Set([40593738,40593739,40593741,40593742,40593743,40593744,40592357,40593737,40629278,40631798,40542454,40478705,40795237,42509102,40629260,40795241,40795243,42393617,42393622])
 
 // The opening mesh and runtime must apply identical exclusions. Otherwise
 // an old survey shell can close a doorway or obscure a relocated pavilion.
@@ -193,11 +193,19 @@ export function lands(world,p){
     if(x<a)wall(x,z,a,z+(a-x)*slope)
     if(X>b)wall(b,Z-(X-b)*slope,X,Z)
   }
-  for(const [x,z,X,Z,h,id] of p.walls)if(id!==41661995)edge(x,z,X,Z,h,.69)
-  for(const [loop] of p.enclosures){
+  for(const [x,z,X,Z,h,id] of p.walls)if(id!==41661995&&id!==42393620&&id!==42393624)edge(x,z,X,Z,h,.69)
+  for(const [loop,key] of p.enclosures){
+    // North garden. Keep only the segments beyond the new continuous wall.
+    if(key===639122654)continue
     for(let i=0;i<loop.length;i++){
       const [x,z]=loop[i],[X,Z]=loop[(i+1)%loop.length]
-      edge(x,z,X,Z,3.88,.53)
+      if(key===639122655||key===639122657){
+        const s=key===639122655?1:-1,b=-.505+s*29.96
+        const a=s*(x-b),c=s*(X-b)
+        if(a<0&&c<0)continue
+        const k=(Z-z)/(X-x||1)
+        edge(a<0?b:x,a<0?z+(b-x)*k:z,c<0?b:X,c<0?Z+(b-X)*k:Z,6.884,.776)
+      }else edge(x,z,X,Z,3.88,.53)
     }
   }
   for(const [i,[x,z,r]] of p.trees.entries()){

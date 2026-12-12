@@ -12,7 +12,7 @@
 
 「导览」共 51 处地点，包含中轴十二站、两翼宫院与城垣等三十九处旁访。可沿以下路线游览。
 
-- **匾额寻踪** 收录 42 块檐下匾额和 8 块殿内横匾。选择匾名可连续看上一匾、下一匾。详见[各张底图、作者与许可](CREDITS.html)。部分满蒙字形尚待校勘。
+- **匾额寻踪** 收录 45 块檐下匾额和 8 块殿内横匾。选择匾名可连续看上一匾、下一匾。详见[各张底图、作者与许可](CREDITS.html)。部分满蒙字形尚待校勘。
 - **殿内陈设** 收有八座宫殿的明间视角。**宫门瑞兽** 可切换六对铜狮及两处角兽。室内家具与动物细部为视觉推定。
 
 - **建筑细看** 按构件分组。「各处飞檐」可在 45 处檐角间切换。太和殿还有垂兽、大吻、勾头滴水、斗栱、套兽和彩椽。选「丹陛」查看铜鹤、铜龟、日晷等六件陈设。去皇极门前的九龙壁可以点击龙身逐条近看。
@@ -179,3 +179,13 @@
 - 复建两处院落的专用纹理，请按 tools/frame-art.mjs、gate-art.mjs、study-art.mjs 中的说明准备原始文件。初次部署无需重新生成这些素材。运行 node tools/catalog.mjs 和 node tools/survey.mjs 更新机位及资料，再执行 npm run build 和 npm test。
 
 自动测试会核验所有匾额的中心和八个边界采样点、门窗与方柱分段、铁缸内外壁、室内外导览、连续转向和步行碰撞。首帧和完整场景切换时保持镜头不变。室内近景按需读取当地陈设材质，移出殿内后再读高清外墙与天空。计时须分开记录首次看到可操作网格和精细模型就绪，公网还受网络延迟和设备性能影响。
+
+### 午门、三座城门、顺贞门和四座角楼
+
+- [午门北面的五道券洞](https://rocktor.github.io/zijincheng-3d/#wumen/vault)中，左右两条通道各[转过直角](https://rocktor.github.io/zijincheng-3d/#wumen/turn)，从雁翅楼内侧的[掖门](https://rocktor.github.io/zijincheng-3d/#wumen/yemen)进出。掖门每扇 72 颗钉，排列方向暂拟。券顶接合、门洞尺寸和门额文字未量测。
+- [神武门](https://rocktor.github.io/zijincheng-3d/#shenwu/gallery)南檐按柱脚轴线放样。七段合长 41.740 米，西侧两廊和主体进深合计 17.960 米。院刊实测表及平面见[核对录](survey.html#shenwu)。
+- [东华门](https://rocktor.github.io/zijincheng-3d/#donghua/gallery)山面据侧照处理柱廊。院方两份文字对进深间数的说法不同。[东华门门钉](https://rocktor.github.io/zijincheng-3d/#donghua/nails)每扇 72 颗，[西华门](https://rocktor.github.io/zijincheng-3d/#xihua/nails)每扇 81 颗。两座城楼分别设定尺寸，缺少实测的地方保留推定标记。
+- 从[顺贞门](https://rocktor.github.io/zijincheng-3d/#shunzhenmen/court)转入门内的小院，依次看[承光门](https://rocktor.github.io/zijincheng-3d/#shunzhenmen/chengguang)、[延和门](https://rocktor.github.io/zijincheng-3d/#shunzhenmen/yanhe)、[集福门](https://rocktor.github.io/zijincheng-3d/#shunzhenmen/jifu)。匾额布置与门扇开合参照院方全景，字形拟写，满文有待校勘。
+- [角楼抱厦](https://rocktor.github.io/zijincheng-3d/#setower/arms)按各自方位布置，朝内两间进深 3.98 米，朝外两间进深 1.60 米。可转到[西北角楼看斗栱](https://rocktor.github.io/zijincheng-3d/#nwtower/brackets)、[东北角楼看宝顶](https://rocktor.github.io/zijincheng-3d/#netower/peak)和[西南角楼看菱花](https://rocktor.github.io/zijincheng-3d/#swtower/linghua)。中部边长取 8.73 米。柱径、斗栱、宝顶及柱身倾斜据西北角楼修缮记录拟合，其他三座沿用同一参考。各楼内部梁架尚待核对。
+
+北门柱网数据在 north-grid.js，城台和掖门分别在 city-gate.js 和 meridian.js。角楼柱列、窗棂、斗栱和屋顶分列在 tower-base.js 和 tower.js。tools/folio.mjs 负责合并和压缩首批字形与远景材质，解压内容与源文件逐字节比对。首次打开只读取当前视角的一个入口文件。近看门钉、匾额等部位时，打包程序沿取景区域裁切墙体与地坪，并保留真实模型上的门钉排列。

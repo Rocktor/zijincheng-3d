@@ -75,7 +75,7 @@ function upload(gpu,img){
   gl.generateMipmap(gl.TEXTURE_2D)
   gl.activeTexture(gl.TEXTURE0)
 }
-async function load(gpu,world,tier){
+async function readImage(tier){
   const blob=await resource('./assets/post-'+(tier===1?'study':'relief')+'.webp',r=>r.blob())
   let img
   try{img=await createImageBitmap(blob,{premultiplyAlpha:'none',colorSpaceConversion:'none'})}
@@ -83,6 +83,27 @@ async function load(gpu,world,tier){
     img=new Image();img.src=URL.createObjectURL(blob)
     try{await img.decode()}finally{URL.revokeObjectURL(img.src)}
   }
+  return img
+}
+// A close-up of a gilded post already has its relief in the first mesh.
+// Decode it alongside the worker so that the full view can keep it. Never
+// hold up camera handoff or replace a mesh while it is being assembled.
+export function prefetchPowder(){
+  let image
+  const ready=readImage(1).then(img=>image=img).catch(()=>null)
+  return gpu=>{
+    if(!image){ready.then(img=>img?.close?.());return}
+    try{
+      if(gpu.gl&&!gpu.gl.isContextLost()){
+        profile=miniMap(image)
+        upload(gpu,image)
+        gpu.postTier=1
+      }
+    }catch{}finally{image.close?.();image=null}
+  }
+}
+async function load(gpu,world,tier){
+  const img=await readImage(tier)
   try{
     if(!profile){
       profile=miniMap(img)

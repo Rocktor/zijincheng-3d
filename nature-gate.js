@@ -81,10 +81,10 @@ function nail(g,x,y,z,r,n){
    }
  }
 }
-function hardware(g,l,w,h){
+function hardware(g,l,w,h,wrapped=true){
  const n=l>1?12:l?7:5,dy=(h-.342)/8,dx=w/9
  for(let i=0;i<studs;i++)for(let j=0;j<studs;j++)nail(g,(i-4)*dx,.171+j*dy,.003,.037,n)
- if(!l)return
+ if(!l||!wrapped)return
  for(let v of sides){
    const y=v>0?h-.171:.171
    const length=4*dx
@@ -99,15 +99,15 @@ function hardware(g,l,w,h){
    }
  }
 }
-function gateLeaf(g,w,h,main){
+export function gateLeaf(g,w,h,main,owner=48){
  for(let v of sides){
    const x=v*w*.25
    b(g,x,.028,0,w*.5-.004,h-.02,.19,0xb93926)
-   for(let k of [.307,.81])b(g,x,h*k,-.133,w*.5-.031,.104,.089,brick)
+   if(owner!==45)for(let k of [.307,.81])b(g,x,h*k,-.133,w*.5-.031,.104,.089,brick)
    {
-     g.piece('门钉与包叶',x,.018+h*.5,.094,Math.hypot(w/4,h/2)+.146,0,(m,l)=>m.at(0,-h*.5,0,0,()=>hardware(m,l,w*.5,h-.03)),1.529,1.984,48)
+     g.piece('门钉与包叶',x,.018+h*.5,.094,Math.hypot(w/4,h/2)+.146,0,(m,l)=>m.at(0,-h*.5,0,0,()=>hardware(m,l,w*.5,h-.03,owner!==45)),1.529,1.984,owner)
      if(g.level)for(let j=1;j<5;j++)b(g,x+w*.5*(j/5-.5),.053,.095,.004,h-.074,.003,0x95291d)
-     g.piece('铜门钹',v*w*.057,h*.452,.095,.334,0,(m,l)=>pull(m,l),.39,7.418,48)
+     g.piece('铜门钹',v*w*.057,h*.452,.095,.334,0,(m,l)=>pull(m,l),.39,7.418,owner)
    }
  }
  b(g,0,.023,.094,.009,h-.046,.005,mulberry)

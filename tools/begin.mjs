@@ -9,5 +9,6 @@ const inside=indoor.includes(idx),variant=Object.prototype.hasOwnProperty.call(v
 const pack=variant[0]==='@'?variant.slice(1):id+(variant||(inside&&hashes[id+'i']?'i':''))
 const listeners=new AbortController()
 const data=fetch('./assets/entry'+pack+'.bin?v='+hashes[pack],{priority:'high',cache:'force-cache',signal:listeners.signal}).then(r=>r.ok?r:null).catch(()=>null)
+document.body.dataset.approach=inside?'inside':new URL(location.href).searchParams.get('weather')||'day'
 window.palaceOpening={id,idx,num,inside,listeners,data}
 })()

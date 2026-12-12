@@ -1,7 +1,7 @@
 import {entry,places,route,numbers,sourceLink} from './atlas.js'
 import {rainStops} from './dragon.js'
-import {signs} from './tablet.js'
-import {relation,panoUrl} from './viewsources.js'
+import {signs,tabletKey} from './tablet.js'
+import {relation,panoUrl,photographs} from './viewsources.js'
 import {looks,postStudies,courtStudies,vessels,subject,detailIndex,boards,animals,roomsInTour,views,rainStopIndex,rainView,roofStops,ridgeView,roofIndex} from './shots.js'
 import {procession,notes} from './figures.js'
 import {exhibits,exhibitAt} from './exhibits.js'
@@ -565,7 +565,7 @@ export class Interface{
       b.append(block)
     }
     if(plaques){
-      const items=rows=>rows.map(t=>[t.id,t.inside?'motto':'plaque',t.inside?entry(t.id).name+' · '+signs[t.i]:t.id===10?'钦安殿':entry(t.id).name])
+      const items=rows=>rows.map(t=>[t.id,tabletKey(t),t.i>=51?signs[t.i]:t.inside?entry(t.id).name+' · '+signs[t.i]:t.id===10?'钦安殿':entry(t.id).name])
       grid('中轴线',items(boards.filter(t=>!t.inside&&t.id<12)))
       grid('殿内横匾',items(boards.filter(t=>t.inside)))
       grid('两翼与宫门',items(boards.filter(t=>!t.inside&&t.id>=12)))
@@ -612,7 +612,7 @@ export class Interface{
       const r=boards.filter(v=>!!v.inside===!!a.inside),n=r.indexOf(a)
       const step=d=>{
         const b=r[(n+d+r.length)%r.length]
-        this.go(b.id,detailIndex(b.id,slug))
+        this.go(b.id,detailIndex(b.id,tabletKey(b)))
       }
       row.append(button('上一匾',()=>step(-1)),button('匾目',()=>this.album()),button('下一匾',()=>step(1)))
       if(a.inside)add('进殿','inside')
@@ -648,10 +648,10 @@ export class Interface{
     const p=entry(id),{a,kind,slug,title}=q
     const b=this.panel(title,p.name+' · '+p.zone)
     if(kind==='plaque'){
-      const status=a.i===50?'按全景中的两列与印位排布，借用養性殿、養心門实拍字形补绘。右列末字尚待核对。':
+      const status=a.i>=51?'按承光门全景中可辨的字距和笔形补绘。右列为轮廓示意，不能据以释读。':a.i===50?'按全景中的两列与印位排布，借用養性殿、養心門实拍字形补绘。右列末字尚待核对。':
         [20,21,22,23,26,46,47,49].includes(a.i)?'满、蒙文中的部分笔画按版面推定，暂不能作为文字底本。':
         [0,2,3,5,6,7,8,10,11,13,18,19,27,31,33,34,35,36,37,38,39,40,41,42,43].includes(a.i)?'根据实景照片提取并整理字形轮廓。':'按照片结合书体字形补绘，细笔和边饰仍待校对。'
-      b.append(el('p','',a.inside?'殿内横匾「'+title+'」，从右向左读。':(id===10?'钦安殿':p.name)+'的外檐匾额。转向侧面，可以看到匾框的层次和题字高出匾心的厚度。'),
+      b.append(el('p','',a.inside?'殿内横匾「'+title+'」，从右向左读。':(a.i>=51?title:id===10?'钦安殿':p.name)+'的外檐匾额。转向侧面，可以看到匾框的层次和题字高出匾心的厚度。'),
         el('p','note',status+' 木框、彩饰和悬挂角度依据照片推定。'),link('底图、作者与改编说明','CREDITS.html#letters','source'))
     }else if(kind==='room'){
       b.append(el('p','',p.story),el('p','note','此视角呈现明间。柱距、家具比例与光线参考全景估计，屏后及两侧室内未完整重建。'))
@@ -665,6 +665,7 @@ export class Interface{
     if(id===21&&(a.inside||kind==='room'))b.append(link('皇极殿明间 · 材质与来源','CREDITS.html#huangji','source'))
     if(id===3&&a.inside)b.append(link('金柱与宝座 · 制作依据','CREDITS.html#gold','source'))
     if(a.ref&&panoUrl(a.ref))b.append(link('全景故宫 · '+a.ref+' ↗',panoUrl(a.ref),'source'))
+    else if(a.ref&&photographs[a.ref])b.append(link('实拍参考 · '+a.ref+' ↗',photographs[a.ref],'source'))
     else this.realLink(b,id,kind==='room'||a.inside)
     b.append(comparison(p),link('故宫博物院 · 建筑资料',sourceLink(p),'source'))
     const row=el('div','row')

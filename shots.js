@@ -2,7 +2,7 @@ import {positions as dragons,WX,WZ,wallAngle} from './screen.js'
 import {outletShot} from './dragon.js'
 import {clamp} from './geometry.js'
 import {anchors} from './anchors.js'
-import {signs} from './tablet.js'
+import {signs,tabletKey} from './tablet.js'
 import {entry} from './atlas.js'
 import {exhibits} from './exhibits.js'
 import {camera} from './scene.js'
@@ -25,7 +25,7 @@ const main=[
 ]
 const specials={
   0:[
-    ['门前',0,16.7,468.52,0,-.077,80,2.427,0,116],
+    ['门前',0,14.65,468.52,0,-.169,76,1.117,0,110],
     ['门洞',0,3.29,475.3,.095,-.073,11.81,1.817,1.6,11.8],
     ['雁翅',-51.63,17.53,511,.527,.326,64.5,1.52,0,68]],
   1:[
@@ -101,7 +101,61 @@ export const animals=anchors.filter(a=>a.kind==='guardian'||a.kind==='auspice')
 export const roomsInTour=[3,...anchors.filter(a=>a.kind==='hall').map(a=>a.id)]
 // Keep frames from older versions in the same order. Named close-ups
 // are appended and use the research source associated with that view.
+// Gate coordinates measured in the local frame of the bastion. The
+// positive depth axis points away from the city for all three gates.
+function wallDetails(){
+ const a=[]
+ for(const id of [11,12,13]){
+   const {x,z,yaw,name}=entry(id),C=Math.cos(yaw),S=Math.sin(yaw)
+   const at=(u,v,w,phi,pitch,span,lens,width)=>[x+C*u+S*w,v,z-S*u+C*w,yaw+phi,pitch,span,lens,0,width]
+   const front=id===11?'神武门北面':name+'正面'
+   a.push([id,'nails','门钉',at(-9.31,2.686,11.937,.077,-.114,7.517,.994,6.51),front,
+     id===12?'从门缝分开数，每扇横排八颗、竖列九颗，共七十二颗。东西华门从远处看相像，门钉的数目却不同。':'一扇朱门纵横各九颗门钉。向上看，券门朝城外的一面收成方口，压一根平直的横木。'])
+   a.push([id,'vault','内券',at(0,3.738,-12.941,PI+.033,-.099,11.643,1.245,22.37),id===11?'顺贞门':id===12?'东华门券洞':front,
+     id===11?'站在北横街，三道拱券朝向顺贞门。中券更高，两旁各挂一盏灯。城台内侧顶部有一道平直的砖墙。':'朝内是三道砖券。顺着中央券洞看出去，尽头是一道方形门框。东西华门形制相同，门扇开合为游览时的设定。'])
+   a.push([id,'gallery','山面',at(id===11?21.17:id===12?18.32:19.144,id===11?15.83:15.221,0,PI/2-.191,.094,id===11?15.5:13.89,1.227,id===11?23.26:21.07),id===11?front:'东华门侧廊',
+     id===11?'两山开双扇板门。楼身只进深一间，外面另有一圈廊子。沿着台边的石阶可通向城墙。':'从东华门山面照片可数出六根檐柱。沿柱间依次看，两端透空，里面三段是窗、门、窗。'+(id===13?'西华门的山面参照东华门推定。':'')])
+ }
+ return a
+}
+function cornerViews(){
+ const studies=[]
+ for(const id of [24,25,26,27]){
+   const {x,z,yaw}=entry(id)
+   const ref=['东南角楼侧面','西南角楼檐面','西北角楼侧面','东北角楼正面'][id-24]
+   const outside=yaw-PI/4,inside=outside+PI
+   const eye=(a,u,y,d,turn,pitch,span,lens,width)=>[
+     x+Math.cos(a)*u+Math.sin(a)*d,y,z-Math.sin(a)*u+Math.cos(a)*d,a+turn,pitch,span,lens,0,width]
+   studies.push([id,'arms','抱厦',eye(inside,0,17.832,6.956,-.269,-.185,22.36,.971,25.28),id===24?'东南角楼入口':ref,
+     '现在看的是朝城内的一面。中间抱厦接出 3.98 米，门前有踏跺。转到城外，另一面只接出 1.60 米。抱厦的开门状态参照东南角楼开放时的照片。'])
+   studies.push([id,'peak','宝顶',eye(outside,0,25.016,.074,.439,.077,8.346,1.473,13.747),ref,
+     '上层四面各露出一块朱红山花。两条正脊十字相交，四端是吻兽，中央的鎏金宝顶最高。西北角楼修缮记录给出宝顶高 1.90 米，下部直径 1.10 米。'])
+   studies.push([id,'linghua','菱花',eye(outside,-1.044,13.551,5.975,-.273,-.117,4.912,1.192,5.235),id===24?'东南角楼转角':ref,
+     '三路棂条相交，在交点结出花心。上面是彩画额枋，下面是窗槛。窗棂疏密和金饰颜色参照东南角楼近照。'])
+   studies.push([id,'brackets','斗栱',eye(inside,.314,15.523,8.558,.291,-.323,4.948,1.363,7.317),id===24?'东南角楼入口':ref,
+     '下层抱厦的正面，两根大柱之间有六攒平身科斗栱。沿檐口转到侧面，长抱厦有四攒，短抱厦只有一攒。计数依据西北角楼修缮记录。'])
+ }
+ return studies
+}
 export const looks=[
+ ...cornerViews(),
+ [0,'yemen','掖门',[40.26,3.05,490.242,-PI/2+.067,-.085,9.55,1.19,0,10.86],
+   '午门南面','从南边看，左右各有一道门藏在雁翅楼内侧。每扇七十二颗门钉，暂按横八纵九排布。由此向内，通道转向北面。'],
+ [0,'vault','五门',[0,11.583,454.895,PI,.074,48.726,1.027,0,137.647],
+   '午门北面','从内金水桥向南回望。北面五个券洞一字排开，中央三门直通南面，两端窄券各通一座掖门。'],
+ [0,'turn','转角',[49.076,2.583,490.29,PI-.86,-.209,6.257,.717,0,6.59],
+   '午门北面','从东边的北口向南看，甬道在此向右转。洞顶交会的曲面和石砌墙脚是根据通道几何推演的，现场细部还待核实。'],
+ ...wallDetails(),
+ [45,'pegs','门簪',[-.505,4.366,-430.563,PI-.203,-.198,4.988,1.374,0,6.313],
+   '顺贞门','正中一座琉璃门稍高。顺着匾额往下，有四枚六角门簪。两边的红墙上，细金线和卷枝折向角隅。'],
+ [45,'lamps','方灯',[2.769,1.595,-431.061,PI+.277,.033,4.26,1.525,0,3.543],
+   '顺贞门','北横街一面，三座门旁共立四盏方灯。玻璃外有细格，灯顶两层，下面是浅色的石座。'],
+ [45,'passage','承光门',[-.24,2.72,-419.057,PI-.051,-.148,7.621,.679,0,11.03],
+   '承光门','站在小院内向南看，承光门正对顺贞门。门洞两旁有金线框出的长方格，左右矮墙有黄绿琉璃角花。院方词条说此门关闭，沙盘采用全景拍摄时的开启状态。'],
+ [45,'flank','两翼',[13.517,2.046,-422.844,-PI/2+.023,-.049,7.688,1.573,0,10.683],
+   '承光门','院东的延和门背后是叠石，西面的集福门外有一面红墙。两侧各有小门楼，头顶是黄琉璃瓦。'],
+ [45,'court','小院',[-.34,2.187,-422.37,-.027,.751,19.72,1.278,0,35.512],
+   '承光门','从御花园向北看，承光门在近处，顺贞门在对面。转角矮墙分别接向东边的延和门和西边的集福门。全景拍摄时，院内三道门都开着。'],
  [39,'hood','抱厦方柱',[292.09,3.062,-286.707,.06,-.077,9.951,1.125,0,16.551],
   '养性殿前院','五根前柱分出四间，明间正对蓝底殿额。由正中向西数，窄间外还有较宽的一间。西边的风屏折过一个直角，和正殿相接。'],
  [39,'sash','玻璃门',[292.72,2.958,-290.25,.003,-.074,4.917,.927,0,5.034],
@@ -267,7 +321,7 @@ function added(id){
      const span=Math.max((shaped?2.839:inside?2.62:2.338)*h,w*(inside?1.044:1.581))
      const lens=i===34?1.243:i===19?1.255:inside?Math.min(1.084,(i===43?2.174:4.519)/span):1.432
      const shot=['匾额',x,y,z,a.yaw+(i===43?.0:.018),i===43?-.337:-a.angle-.01,span,lens,0,w*(shaped?2.733:inside?1.39:2.098),
-       {slug:inside?'motto':'plaque',kind:'plaque',a,title:signs[i]}]
+       {slug:tabletKey(a),kind:'plaque',a,title:signs[i]}]
      list.push(shot)
    }else if(kind==='hall'){
      list.push(['殿内',x,y+(a.cy-3.793)*a.S,z+a.offset*a.S,0,-.135,a.span*a.S,a.distance/a.span,0,a.minW*a.S,
@@ -321,6 +375,11 @@ export function views(id){
   if(id===28)general.splice(0,7,-215,5,476.19,-1.126,.435,76,1.53)
   const high=[x,h*.44,z,yaw+.49,.814,wide*1.54,1.55,0,w*1.772]
   const face=[x,h*.472,z,yaw,.008,Math.max(h*1.91,w*.83),1.29,0,w*1.119]
+  if(id>=24&&id<=27){
+    general.splice(0,9,x,15.686,z,yaw-.263,.25,40.14,1.436,0,40.066)
+    face.splice(0,9,x,18.241,z,yaw,-.121,29.512,1.333,0,33.017)
+    high.splice(0,9,x,17.752,z,yaw+.589,1.107,34.969,1.384,0,38.441)
+  }
   if(id>=16&&id<=23){face[4]=.097;face[6]=.825}
   if(id===22||id===19){face[4]=.16;face[6]=.633}
   if(id===19){
@@ -345,7 +404,7 @@ export function views(id){
       42:[-.284,.287,28.2,1.428,42.3,.038,27.2,1.226],
       43:[-.378,.659,20.09,1.268,23.2,.022,16.17,.514],
       44:[-.206,.154,17.551,1.105,19.02,-.061,14.27,1.042],
-      45:[-.348,.578,21.637,1.022,24.89,-.142,12.71,.679],
+      45:[-.248,.163,16.915,1.039,28.462,-.078,13.697,.938],
       46:[-.257,.362,21.429,1.28,27.11,-.021,20.37,1.18],
       47:[-.301,.262,11.46,1.197,16.276,-.025,9.719,1.247],
       48:[-.432,.464,24.292,1.374,28.99,.021,22.11,1.036],
@@ -359,7 +418,11 @@ export function views(id){
     if(id===48)face.splice(0,9,292.56,4.913,-259.258,0,-.053,16.772,.892,0,24.513)
     if(id===40){face[2]+=3.133;face[6]=.517}
     if(id===43){face[2]+=3.178;face[6]=.28;face[5]=11.753;face[8]=12.33}
-    if(id===45){face[1]+=1.03;face[2]+=1.212;face[6]=.576;face[5]=12.381;face[8]=14.29}
+    if(id===45){
+      general[2]=-430.204
+      face.splice(0,9,x,3.747,-430.262,PI,-.093,13.559,1.024,0,25.987)
+      high.splice(0,9,x,3.305,-422.411,PI-.372,1.017,29.236,1.089,0,41.03)
+    }
     if(id===44){general[2]+=2.57;general[6]=.855}
     if(id===47){general[1]=2.896;face[1]=2.976;general[2]+=1.316}
     if(id>=49){face[2]+=4.581;face[6]=.783}
@@ -415,10 +478,10 @@ export function crest(world,id){
   if(marks.length<2)return null
   const n=marks.length-1,a=marks[0],b=marks[n],p=marks[Math.ceil(n/2)]
   const dx=b[0]-a[0],dz=b[2]-a[2],r=Math.hypot(dx,dz)
-  const yaw=-PI-Math.atan2(dz,dx)+(id===19?2.924:.284),scale=r/n/.55
+  const yaw=-PI-Math.atan2(dz,dx)+(id===19||id===45?2.924:.284),scale=r/n/.55
   const target=[p[0]-.071*dx/r*scale,p[1]-.091*scale,p[2]-.071*dz/r*scale]
   const width=r+2.431*scale,span=width*.615
-  const shot=['檐角',...target,yaw,id===19?.106:-.014,span,2.84,.92*scale,width]
+  const shot=['檐角',...target,yaw,id===19||id===45?.106:-.014,span,2.84,.92*scale,width]
   const row={marks,scale,shot,yaw}
   crestCache.set(host,row)
   return row

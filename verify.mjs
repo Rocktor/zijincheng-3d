@@ -9,7 +9,7 @@ import {build} from './model.js'
 import {camera,raycast} from './scene.js'
 import {entry,places,city,route,sourceLink} from './atlas.js'
 import {axisData,framePlan,innerGrid} from './frames.js'
-import {panorama,panoUrl} from './viewsources.js'
+import {panorama,panoUrl,photographs} from './viewsources.js'
 import {aim,views,subject,jumpTo,vessels,looks,registry,stabilize,roofStops,roofIndex,crest,rainStopIndex} from './shots.js'
 import {M} from './geometry.js'
 import {Pedestrian,landings} from './walk.js'
@@ -53,12 +53,17 @@ import {createHash} from 'node:crypto'
      if(index>=fresh||index>=m)throw Error('Invalid position reference '+f)
    }
    assert.equal(fresh,m,f)
+   const ink=({'entry45.bin':63,'entry45c.bin':185,'entry45y.bin':186,'entry45f.bin':187})[f]
+   if(ink){
+     assert.ok(d.length>end+2048,'First frame text missing from '+f)
+     assert.equal(d.readUInt16LE(14),ink,'Mismatched gate plaque '+f)
+   }
    if(d.length>end)assert.equal(d.subarray(end+8,end+12).toString(),'WEBP',f)
    total+=n
    paths.add(f)
  }
  for(const p of [...places,city])assert.ok(paths.has('entry'+p.id+'.bin'),p.name)
- for(const id of ['3i','3d','3c','3f','21i','21h','38p','38l','2j','2k','19i','19u','19t','47j','47k','47w','47e','47v'])assert.ok(paths.has('entry'+id+'.bin'),id)
+ for(const id of ['3i','3d','3c','3f','21i','21h','38p','38l','2j','2k','19i','19u','19t','47j','47k','47w','47e','47v','45c','45y','45f','0n','11n','12n','13n'])assert.ok(paths.has('entry'+id+'.bin'),id)
  console.log('Verified opening scenes',packs.length,'vertices',total)
 }
 import {vatSection} from './vessels.js'
@@ -131,6 +136,52 @@ for(const axis of ['x','z']){
 }
 assert.ok(Math.abs(taihe.w-60.11)+Math.abs(taihe.d-33.33)<1e-8)
 assert.ok(Math.abs(taihe.height+3*floorH-35.05)<1e-9)
+import {nailGrid} from './city-gate.js'
+import {feet11,post11} from './north-grid.js'
+import {fiveMouths} from './meridian.js'
+import {northGarden} from './shunzhen.js'
+assert.equal(fiveMouths.length,5)
+assert.equal(fiveMouths.filter(r=>r[4]).length,2)
+assert.equal(northGarden.gates.length,3)
+assert.equal(northGarden.lamps.length,4)
+assert.equal(northGarden.portals.length,3)
+for(const [id,count,face,side] of [[11,20,'WDDDW','P'],[12,24,'WWDWW','WPW'],[13,24,'WWDWW','WPW']]){
+ const {n,m}=axisData[id],f=framePlan(id,n,m)
+ assert.equal(f.ring,true)
+ assert.equal(f.front,face)
+ assert.equal(f.sides,side)
+ assert.equal(f.posts.filter(p=>p.role==='eave').length,count)
+ assert.equal(f.posts.filter(p=>p.role==='eave'&&Math.abs(p.x-f.W/2)<1e-5).length,side.length+3)
+ assert.equal(f.ix.length,6)
+ assert.equal(f.iz.length,side.length+1)
+ assert.equal(new Set(f.posts.map(p=>[p.x.toFixed(3),p.z.toFixed(3)].join('/'))).size,f.posts.length)
+}
+assert.notDeepEqual(axisData[12].n,axisData[13].n)
+assert.notDeepEqual(axisData[12].m,axisData[13].m)
+for(const id of [0,'yemen',11,12,13]){
+ const nx=id===12||id==='yemen'?8:9
+ const pts=nailGrid(id,2.282,5.392)
+ assert.equal(pts.length,9*nx)
+ assert.equal(new Set(pts.map(a=>a[0])).size,nx)
+ assert.equal(new Set(pts.map(a=>a[1])).size,9)
+ assert.equal(new Set(pts.map(a=>a.join(','))).size,pts.length)
+}
+// Independently check four base rows. The south row is local z < 0.
+// The measured faces have different lengths, even on a symmetric roof.
+const measured11=(row,f)=>{
+ const P=Array.from({length:row.length+1},(_,i)=>f(i))
+ for(let [i,d] of row.entries())assert.ok(Math.abs(P[i+1]-P[i]-d)<1e-7)
+}
+measured11([2.85,6.50,6.65,9.74,6.63,6.49,2.88],i=>-post11(7-i,0).x)
+measured11(feet11.north,i=>-post11(7-i,3).x)
+measured11([2.82,12.25,2.89],j=>post11(7,j).z)
+measured11(feet11.east,j=>post11(0,j).z)
+for(const slug of ['plaque','chengguang','yanhe','jifu']){
+ const stop=jumpTo(45,slug),q=subject(45,stop)
+ assert.equal(q.kind,'plaque')
+ assert.equal(q.slug,slug)
+ assert.equal(q.a.i,({plaque:31,chengguang:51,yanhe:52,jifu:53})[slug])
+}
 for(const [id,outer,omit] of [[4,20,0],[5,10,6],[7,10,2],[8,0,0],[9,10,0]]){
  const plan=framePlan(id,axisData[id].n,axisData[id].m),inside=innerGrid(plan)
  assert.equal(plan.posts.filter(p=>p.role==='eave').length,outer,'Eave columns '+id)
@@ -156,7 +207,7 @@ for(const id of vessels){
  for(const k of ['vat','rim'])assert.equal(subject(id,jumpTo(id,k)).slug,k)
 }
 for(const [id,slug,,c,ref] of looks){
- assert.ok(panoUrl(ref),ref)
+ assert.ok(panoUrl(ref)||photographs[ref]?.startsWith('https://commons.wikimedia.org/wiki/File:'),ref)
  assert.equal(c.length,9)
  assert.equal(subject(id,jumpTo(id,slug)).slug,slug)
 }
@@ -196,6 +247,63 @@ for(const [i,p] of places.entries()){
   if(i>0&&i<12)assert.ok(route[i-1].z>p.z)
 }
 const world=build(data)
+import {towerDepths,towerPlan,sets12} from './tower-base.js'
+// Test actual winding, corners, bearings and heights. A rotated copy
+// without the change of handedness fails two long-arm checks here.
+for(const id of [24,25,26,27]){
+ const t=entry(id),d=towerDepths(id)
+ assert.deepEqual(d,[t.z,t.x,-t.z,-t.x].map(v=>v>0?1.6:3.98))
+ const posts=towerPlan(id)
+ assert.equal(new Set(posts.map(a=>a.join('/'))).size,20)
+ for(const tier of [0,1,2]){
+   const r=towerPlan(id,[1.865,1.103,1.014][tier],tier===2)
+   let projecting=0,valleys=0
+   for(let j=0;j<r.length;j++){
+     const [x,z]=r[j],[u,v]=r[(j+1)%r.length],[a,b]=r[(j+2)%r.length]
+     const turn=(u-x)*(b-v)-(v-z)*(a-u)
+     assert.ok(Math.abs(turn)>.01)
+     turn<0?projecting++:valleys++
+   }
+   assert.deepEqual([projecting,valleys],tier===2?[4,0]:[12,8])
+ }
+ for(let j=0;j<4;j++){
+   const [a,b,c]=posts.slice(5*j,5*j+3)
+   assert.ok(Math.abs(Math.hypot(a[0]-b[0],a[1]-b[1])-1.565)<.0001)
+   assert.ok(Math.abs(Math.hypot(c[0]-b[0],c[1]-b[1])-d[j])<.0001)
+   assert.equal(sets12(d[j],5*j+2,0),6)
+   assert.equal(sets12(d[j],5*j+2,1),4)
+   assert.equal(sets12(d[j],5*j+1,0),d[j]>3?4:1)
+ }
+ const obj=world.items.find(o=>o.id===id&&o.name==='紫禁城角楼')
+ for(let l=0;l<=3;l++)assert.ok(world.mesh(obj,l).bounds.every(Number.isFinite),'non-finite tower surface '+[id,l])
+ const m=world.mesh(obj,1),p=m.data
+ assert.ok(Math.abs(m.bounds[4]-27.50)<.001,'corner tower finial')
+ assert.equal(m.markers.length,4,'rider and three beasts')
+ const bases=[],r=9.9+1.22+.106
+ for(let i=0;i<p.length;i+=7)if(Math.abs(p[i+1]-r)<.00001)bases.push([p[i]-t.x,p[i+2]-t.z])
+ for(const [x,z] of posts){
+   const hit=bases.filter(([u,v])=>Math.abs(Math.hypot(u-x,v-z)-.24)<.00005)
+   assert.equal(hit.length,30,'base of turret post '+[id,x,z])
+ }
+}
+
+// Check the stone column bases in the actual drawn meshes at both levels.
+for(const lod of [1,2]){
+ const obj=world.items.find(a=>a.name==='神武门城楼')
+ const p=world.mesh(obj,lod).data,h=9.9+axisData[11].plinth+.02*.3325*1.15
+ const feet=new Set()
+ for(let i=0;i<p.length;i+=7)if(Math.abs(p[i+1]-h)<.00002)feet.add(p[i]+','+p[i+2])
+ const pts=[...feet].map(s=>s.split(',').map(Number)),n=lod===1?9:20
+ assert.equal(pts.length,n*20)
+ for(let i=0;i<8;i++)for(let j=0;j<4;j++){
+   if(i&&i<7&&j&&j<3)continue
+   const {x,z}=post11(i,j)
+   const ring=pts.filter(([a,b])=>Math.hypot(a+x,b+468.37+z)<.61)
+   assert.equal(ring.length,n,'column base '+[i,j])
+   for(const [a,b] of ring)assert.ok(Math.abs(Math.hypot(a+x,b+468.37+z)-1.53*.3325)<.0001)
+ }
+}
+
 const checked=new WeakSet()
 const fn=v=>Number.isFinite(v)
 function validMesh(m){
@@ -232,7 +340,9 @@ for(const p of [city,...places]){
     for(let m of v)validMesh(m)
     const hit=raycast(c,v,c.cx,c.cy)
     if(choices[j][10]?.kind==='plaque')assert.ok(hit.part.startsWith('匾额 · '),context+' '+hit.part)
+    if([0,11,12,13,45].includes(p.id)&&j===roofIndex(p.id))assert.equal(hit.part,'檐角走兽',context)
     const spot=choices[j][10]
+    if(spot?.slug==='turn'||spot?.slug==='yemen')assert.ok(hit.distance>c.dist*.69,context+' wall in front of camera')
     if(spot?.kind==='plaque'){
       const a=spot.a,failed=[]
       for(const u of [-.422,0,.422])for(const vSign of [-.432,0,.432]){
@@ -310,7 +420,17 @@ for(const p of [city,...places]){
       for(let k=0;k<wet.data.length;k+=7)assert.ok(Number.isFinite(wet.data[k]+wet.data[k+1]+wet.data[k+2]))
       if(j===11)assert.equal(hit.part,'排水螭首',context)
     }
-    const expectedOwner=p.id===20&&spot?.slug==='backgate'?38:p.id
+    // The court gates stand open. The centre ray goes into the garden,
+    // and the beam over that same opening must still belong to Shunzhen.
+    const opening=p.id===45&&['passage','flank'].includes(spot?.slug)
+    if(opening){
+      const port=spot.slug==='passage'
+      const [X,Y]=c.project(...(port?[-.24,3.86,-418.689]:[13.41,3.19,-422.84]))
+      assert.equal(raycast(c,v,X,Y).part,'承光门与两翼',context+' lintel')
+      assert.equal(hit.part,port?'钦安殿':'堆秀山与御景亭',context+' open door')
+      assert.ok(hit.distance>c.dist*1.5)
+    }
+    const expectedOwner=opening?10:p.id===20&&spot?.slug==='backgate'?38:p.id
     if(p.id>=0&&!shared.includes(choices[j][0]))assert.equal(hit.id,expectedOwner,context+' '+hit.part)
     if(p.id===3&&j===3){
       const a=v.find(m=>m.geo.name==='太和殿')
@@ -343,6 +463,39 @@ for(const [id,j] of [[3,0],[3,3],[1,2],[0,0],[-1,0],[3,22],[3,24],[11,2],[5,5],[
 }
 assert.ok(stabilize({x:999,y:-1,z:999,yaw:0,pitch:-2,span:0,lens:.6}).span>=1.75)
 const walker=new Pedestrian(world)
+// Test both directions of the hidden openings in addition to the
+// default axis walk. Each of the two doors should stop the visitor.
+{
+ const place=(x,z,yaw=0)=>Object.assign(walker,{x,z,yaw,metres:0,y:.04})
+ for(const [x] of fiveMouths){
+   place(x,449)
+   walker.step(0,-41.242)
+   assert.ok(Math.abs(walker.z-490.242)<.001,'north mouth '+x)
+   if(Math.abs(x)<20)continue
+   const v=Math.sign(x)
+   walker.step(-v*15,0)
+   assert.ok(v*walker.x>41.80&&v*walker.x<42.06)
+   place(v*32,490.242)
+   walker.step(v*21,0)
+   assert.ok(v*walker.x>40.8&&v*walker.x<41.10)
+   place(v*32,522.01)
+   walker.step(v*33,0)
+   assert.ok(v*walker.x<40.3,'former hole in wing')
+ }
+ for(const id of [11,12,13])for(const dx of [-9.31,0,9.31]){
+   const {x,z,yaw}=entry(id),u=Math.cos(yaw),v=Math.sin(yaw)
+   place(x+u*dx+v*19,z-v*dx+u*19,yaw)
+   walker.step(0,38)
+   assert.ok(dx?walker.metres>6.7&&walker.metres<7:Math.abs(walker.metres-38)<1e-6,'portal '+[id,dx])
+ }
+ place(-.24,-412)
+ walker.step(0,22)
+ assert.ok(walker.z< -429&&walker.z> -430)
+ place(-18.94,-422.921)
+ walker.step(37,0)
+ assert.ok(walker.x>17.99,'lateral gates open in the photographed view')
+}
+
 assert.equal(landings.length,route.length)
 for(const p of route){
   assert.ok(walker.start(p.id),p.name)

@@ -34,8 +34,9 @@ function meshes(o){
   }
   return mesh
 }
-function silhouette(o,detail){
+function silhouette(o,detail,showStuds=false){
   const g=new Mesh(+detail)
+  g.openingStuds=showStuds
   // Distant profiles retain their stepped and scalloped outlines. Bound
   // circumferential tessellation, especially for the repeated bronze pieces.
   g.lathe=(x,y,z,profile,col,mat,count,ratio,k)=>Mesh.prototype.lathe.call(g,x,y,z,profile,col,mat,min(6,count||6),ratio,k)
@@ -246,6 +247,43 @@ function nearCenter(data,focus,radius){
   }
   return dst.subarray(0,n)
 }
+// Clip large floor and wall triangles on the four sides of a
+// close-up. Rejecting a whole triangle with one far vertex made a hole
+// at a threshold. Keep the raw packed byte fields out of arithmetic.
+function cropSetting(data,focus,radius){
+  const src=nearCenter(data,focus,radius)
+  const out=new Float32Array(src.length*5),bits=new Uint32Array(out.buffer)
+  const raw=new Uint32Array(src.buffer,src.byteOffset,src.length)
+  let n=0
+  const vertex=p=>{
+    for(let k=0;k<5;k++)out[n+k]=p[k]
+    bits[n+5]=raw[p[5]+5];bits[n+6]=raw[p[5]+6]
+    n+=7
+  }
+  const plane=(ring,axis,side)=>{
+    const boundary=focus[axis]+side*radius
+    const r=[]
+    for(let i=0;i<ring.length;i++){
+      const u=ring[i],v=ring[(i+1)%ring.length]
+      const a=side*(u[axis]-boundary),b=side*(v[axis]-boundary)
+      if(a<=0)r.push(u)
+      if(a*b<0){
+        const t=a/(a-b),z=[]
+        for(let k=0;k<5;k++)z.push(u[k]+(v[k]-u[k])*t)
+        z.push(t<.5?u[5]:v[5]);r.push(z)
+      }
+    }
+    return r
+  }
+  for(let j=0;j<src.length;j+=21){
+    let ring=[j,j+7,j+14].map(p=>[src[p],src[p+1],src[p+2],src[p+3],src[p+4],p])
+    for(const axis of [0,2])for(const side of [-1,1])ring=plane(ring,axis,side)
+    for(let k=2;k<ring.length;k++){
+      vertex(ring[0]);vertex(ring[k-1]);vertex(ring[k])
+    }
+  }
+  return out.subarray(0,n)
+}
 // Spatially cluster the original castings only for entry. Farther from
 // the target, use larger cells. Compact vertex streams are critical to
 // retaining the eyes, mane, and split hooves in the small entry meshes.
@@ -316,6 +354,40 @@ function statues(id,rows,members,ids,known){
 function subjects(id,rows,members,ids){
   const known={}
   if(id===20&&ids.backgate)known[ids.backgate]='@38'
+  if(id===0||id>=11&&id<=13){
+    const idx=ids[id===0?'yemen':'nails'],focus=rows[idx].slice(1,4)
+    const parts=[]
+    for(const o of members){
+      const mesh=silhouette(o,false,true)
+      parts.push(cropSetting(mesh.data,focus,15.914))
+    }
+    for(const o of outer)parts.push(cropSetting(meshes(o).data,focus,33))
+    save(id+'n',encode(parts,focus,false,0,false,512))
+    known[idx]='n'
+    if(id===0)known[ids.turn]='n'
+  }
+  if(id===45){
+    // Each gate facing the little court carries its own inscription.
+    // Give direct links the correct gilt lettering on the first frame.
+    for(const [suffix,slug] of [['c','chengguang'],['y','yanhe'],['f','jifu']]){
+      const idx=ids[slug],row=rows[idx],focus=row.slice(1,4)
+      const idBoard=row[10].a.i,ink=layer(idBoard)
+      const parts=[]
+      for(const o of outer)parts.push(cropSetting(meshes(o).data,focus,30))
+      let found=false
+      for(const o of members){
+        const mesh=meshes(o)
+        parts.push(cropSetting(mesh.data,focus,14.577))
+        for(const part of mesh.pieces)if(part.tablet?.i===idBoard){
+          parts.push(meshes(part).data)
+          found=true
+        }
+      }
+      if(!found||!paint[ink])throw Error('Missing inscription '+slug)
+      save(id+suffix,encode(parts,focus,false,ink,false,512))
+      known[idx]=suffix
+    }
+  }
   statues(id,rows,members,ids,known)
   if(id===47&&ids.fold)known[ids.fold]=known[ids.male]
   if(id===3)Object.assign(known,{24:'d',[ids.eastgold]:'d',[ids.scales]:'c',[ids.talon]:'c',[ids.plinth]:'f'})
@@ -382,7 +454,7 @@ for(const p of landmarks){
       pieces.push(section(mesh.data,true),section(meshes(o).data,false))
     }else pieces.push(mesh.data)
     for(const part of mesh.pieces){
-      if(part.tablet&&!part.tablet.inside)card=layer(part.tablet.i)
+      if(part.tablet&&!part.tablet.inside&&(id!==45||part.tablet.i===31))card=layer(part.tablet.i)
       if(part.auspice){pieces.push(casting(part,false));continue}
       if(part.tablet||part.guardian||part.vessel||/门钉与包叶|铜门钹|题字|养心门九花|养心门花鸟|养心门方灯|云纹铜香炉|立式日晷|养性殿日晷|琉璃蟠龙|透雕栏板|团花|鎏金香炉|鎏金铜亭|矮栏|八方白石栏|铜缸铁围栏/.test(part.name)||mesh.pieces.length<8&&!/御路|石雕/.test(part.name))
         pieces.push(meshes(part).data)
@@ -433,11 +505,12 @@ for(const p of landmarks){
 const routes={},picks={}
 for(const [slug,[id,name,base,views,links,variants,indoor]] of Object.entries(manifest)){
   routes[id]=[name,base,views]
+  if(id===45)routes[id].push({[links.chengguang]:'承光门',[links.yanhe]:'延和门',[links.jifu]:'集福门'})
   picks[slug]=[id,links,variants,indoor]
 }
 const loader=read(home+'begin.mjs','utf8').replace('__ROUTING__',JSON.stringify({routes:picks,hashes}))
 const metadata=roundAll({routes,skin:sha(skin),sky:sha(sky)})
-const script=read(home+'first.mjs','utf8').replace('__CONTENT__',JSON.stringify(metadata))
+const script=read(home+'first.mjs','utf8').replace('__CONTENT__',JSON.stringify(metadata)).replace('__FOLIO__',sha(read('assets/folio.bin')))
 const args=['--yes','esbuild@0.25.12','--format=iife','--target=es2020','--minify','--charset=utf8','--log-level=warning']
 const packed=run(process.platform==='win32'?'npx.cmd':'npx',args,{input:script,encoding:'utf8',maxBuffer:2048000})
 const early=run(process.platform==='win32'?'npx.cmd':'npx',args,{input:loader,encoding:'utf8'}).trim()

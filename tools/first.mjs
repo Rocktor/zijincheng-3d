@@ -8,7 +8,9 @@ const {min,max,ceil,round,cos,sin,asin,hypot,PI,exp}=Math
 const clamp=(v,lo,hi)=>min(hi,max(lo,v))
 const {id,idx,num,inside,listeners,data:opening}=window.palaceOpening
 delete window.palaceOpening
-const [name,base,views]=routes[id]
+const [place,base,views,titles]=routes[id]
+const name=titles?.[idx]||place
+$('subject').textContent=name
 const exact=id===-1||!num||!!views[idx]
 const weather=new URL(location.href).searchParams.get('weather')
 const snow=weather==='snow'||weather==='flurry'||!weather&&id===6&&idx===4,wet=weather==='rain'||weather==='drizzle',dusk=weather==='evening'
@@ -88,6 +90,7 @@ function finish(){
   const focused=box.contains(document.activeElement)
   if(focused)$('view')?.focus({preventScroll:true})
   setTimeout(dispose,345)
+  window.palaceArrival?.inlay?.img.close()
   delete window.palaceArrival
 }
 function abort(error){
@@ -198,7 +201,8 @@ async function mesh(){
   if(!(count>0&&count<=65536&&size>0&&size<2000000&&size%3===0&&end<=bytes.byteLength))throw Error('三维数据不完整')
   const pos=new Float32Array(bytes,0,3),scale=dv.getUint16(12,true),card=dv.getUint16(14,true)
   const extra=bytes.slice(end)
-  const picture=extra.byteLength?createImageBitmap(new Blob([extra],{type:'image/webp'})):null
+  const blob=extra.byteLength?new Blob([extra],{type:'image/webp'}):null
+  const picture=blob?createImageBitmap(blob):null
   const data=new Uint8Array(size*16),words=new Int16Array(data.buffer)
   const table=new Int16Array(count*3),src=new Uint8Array(bytes)
   let offset=24
@@ -219,7 +223,7 @@ async function mesh(){
   }
   offset+=2*size
   for(let k=6;k<16;k++)for(let i=0;i<size;i++)data[i*16+k]=src[offset++]
-  return {pos,scale,card,size,data,picture:await picture}
+  return {pos,scale,card,size,data,picture:await picture,blob}
 }
 async function texture(name,tag){
   try{
@@ -543,6 +547,16 @@ function raster({data,size,pos:origin,scale,card,picture},sheet,horizon){
   }
 }
 
+async function folio(){
+  if(typeof Worker==='undefined'||typeof OffscreenCanvas==='undefined')return null
+  // The first scene's bytes are already in memory. Give the shared
+  // lettering a head start while the main renderer is still in flight.
+  const token=new AbortController(),timer=setTimeout(()=>token.abort(),9500)
+  try{
+    const res=await fetch('./assets/folio.bin?v=__FOLIO__',{signal:token.signal,cache:'force-cache'})
+    return res.ok?await res.arrayBuffer():null
+  }catch{return null}finally{clearTimeout(timer)}
+}
 async function prepare(){
   if(!('DecompressionStream' in window))return abort()
   const requests=Promise.all([mesh(),texture('swatch',skin),texture('horizon',sky)])
@@ -558,14 +572,28 @@ async function prepare(){
   el.dataset.renderer=gl?'WebGL 2':'Depth rasterizer'
   if(done||!document.body.classList.contains('loading'))return
   performance.mark('entry-arrived')
+  const ink=folio()
+  // Keep the 400px square at the top left of the two room atlases
+  // (primers.mjs). It can feed the same seat sampler until its full
+  // image is decoded, without another request or a blank colour pass.
+  const primer=inside&&(id===19||id===21)&&chunks[0].picture?.width===512&&chunks[0].blob
+  if(primer)setTimeout(async()=>{
+    if(done)return
+    try{
+      const img=await createImageBitmap(primer,0,0,400,400)
+      if(!done&&window.palaceArrival)window.palaceArrival.inlay={id,img}
+      else img.close()
+    }catch{}
+  },480)
   render=init(...chunks)
-  $('subject').textContent=name
+  status.textContent='正在载入高清细节'
   el.setAttribute('aria-label',name+' 三维预览，可拖动旋转、双指或滚轮缩放')
   box.hidden=false
   draw()
   if(!frame||done)return
   controls()
   window.palaceArrival={
+    folio:ink,
     get busy(){return points.size>0},
     // Return a fresh copy only when the visitor has adjusted this exact view.
     // For a still-loading monument detail, preserve gestures on the parent view.

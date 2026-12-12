@@ -1,3 +1,4 @@
+import {emulated,visibility,dimensions,idsVertex,idsFragment} from './coverage.js'
 import {viewTest,shadowTest} from './visibility.js'
 import {resource} from './resource.js'
 import {engraving,carvingSize,styles} from './relief.js'
@@ -675,7 +676,7 @@ void main(){
     }
     brass=.74;
   }
-  bool signMip=m>=32.&&m<=64.||m>=116.&&m<=128.||m>=133.&&m<=135.||m==183.;
+  bool signMip=m>=32.&&m<=64.||m>=116.&&m<=128.||m>=133.&&m<=135.||m==183.||(m>=185.&&m<=187.);
   bool board=m>=129.&&m<=132.;
   if(signMip||board){
     vec2 st=vec2(world.x-.717*world.z,world.y+.57*world.z+.19*world.x);
@@ -735,7 +736,7 @@ void main(){
   vec3 bounce=mix(vec3(.336,.248,.215),vec3(.279,.158,.114),dusk);
   vec3 ambiance=mix(bounce,upColor,sky);
   if(m>=79.&&m<84.)ambiance+=vec3(.315,.353,.399);
-  bool polychrome=m==7.||m==23.||m==11.||m==24.||m>=71.&&m<78.||m==164.||m==6.&&tint.b>tint.r;
+  bool polychrome=m==7.||m==23.||m==11.||m==24.||m>=71.&&m<78.||m==164.||m==188.||m==189.||m==6.&&tint.b>tint.r;
   if(polychrome){
     float woodAge=noise(vec2(world.x+world.z*.746,world.y)*2.89);
     float smallGrain=noise(vec2(world.x+world.z*.661,world.y)*77.);
@@ -1293,6 +1294,7 @@ export class GPU{
     this.reflected=program(gl,mainVS,reflectedFS)
     this.leafDepth=program(gl,leafDepthVS,leafDepthFS)
     this.depth=program(gl,shadowVS,shadowFS)
+    if(emulated(gl))try{this.occlude=program(gl,idsVertex(mainVS),idsFragment)}catch{}
     this.sky=program(gl,skyVS,skyFS)
     this.finish=program(gl,skyVS,finishFS)
     const tex=gl.createTexture()
@@ -1457,6 +1459,7 @@ export class GPU{
     gl.viewport(0,0,out.w,out.h)
     gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL)
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+    const selected=!invert&&this.occlude?visibility(this,cam,visible,out):null
     const pass=invert?this.reflected:this.main
     this.uniforms(pass,cam,invert)
     const u=pass.u
@@ -1505,7 +1508,13 @@ export class GPU{
         }
       }
       if(isCarved!==!!m.geo.spout){isCarved=!isCarved;gl.uniform1f(u.carved,isCarved?1:0)}
-      this.draw(m,true)
+      const draw=selected?.get(m)
+      if(!draw)this.draw(m,true)
+      else if(draw.n){
+        gl.bindVertexArray(m.vao)
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,this.selectBuf)
+        gl.drawElements(gl.TRIANGLES,draw.n,gl.UNSIGNED_INT,draw.first*4)
+      }
     }
     this.uniforms(this.sky,cam,invert);gl.uniform1f(this.sky.u.overview,clamp((span*Math.min(1,cam.aspect*1.57)-240)/411,0,1))
     gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3)
@@ -1584,15 +1593,19 @@ export class GPU{
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER,null)
   }
+  async prepareCoverage(cam,visible){
+    const [w,h]=dimensions(this.low,cam.w,cam.h)
+    this.near=Math.max(.075,cam.dist*.00425)
+    this.rollFade=smoothstepJS(.017,.046,cam.span/cam.h)
+    try{await visibility(this,cam,visible,this.target('output',w,h,6),true)}
+    catch{this.occlude=null}
+  }
   render(world,cam,visible){
     const {w,h,span,dist}=cam,gl=this.gl
     world.evict(m=>{
       if(m.buffer){gl.deleteBuffer(m.buffer);gl.deleteVertexArray(m.vao)}
     },this.memory)
-    const ratio=devicePixelRatio||1
-    // Allocate once per viewport. Never clear or resize the canvas on pointer release.
-    const factor=Math.min(ratio*1.28,Math.sqrt((this.low?940000:1880000)/(w*h)),1.85)
-    const W=Math.max(1,Math.round(w*factor)),H=Math.max(1,Math.round(h*factor))
+    const [W,H]=dimensions(this.low,w,h)
     if(this.canvas.width!==W||this.canvas.height!==H){this.canvas.width=W;this.canvas.height=H}
     this.near=Math.max(.075,cam.dist*.00425)
     const angle=this.dusk?1.13:.659,alt=this.dusk?.307:.558

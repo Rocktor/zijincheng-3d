@@ -4,7 +4,8 @@
 // D = lattice door, W = sill window, B = solid wall, S = suspended shutter,
 // P = double board door, R = return/passage, Q = square lattice window.
 import {C,M,TAU,sides,clamp} from './geometry.js'
-import {stair} from './stone.js'
+import {head11,shenPost} from './north-grid.js'
+import {stair,rail} from './stone.js'
 
 const widths=(...half)=>[...half,...half.slice(0,-1).reverse()]
 const sum=a=>a.reduce((s,v)=>s+v,0)
@@ -19,7 +20,23 @@ const {min,max,abs,PI}=Math
 
 // These spans are on the exterior column axes. The clear face of
 // Zhonghe consists of three bays INSIDE this five-interval colonnade.
+// Shenwu's plates and column bases use separate measured schedules.
+// The Hua elevations are photo fits. Six columns can be counted on the
+// east gatehouse side: open porch, W, P, W, open porch. See survey.html.
+const {n:shenX,m:shenZ}=head11
+const huaX=widths(2.391,5.972,6.125,7.536),huaZ=widths(2.705,3.731,4.23)
+const westX=widths(2.314,6.193,6.174,8.791),westZ=widths(2.699,3.762,4.141)
+const cityHall=(n,m,upper,height,eave,rise,scale)=>({
+  w:sum(n),d:sum(m),n,m,upper,height,eave,rise,scale,
+  radius:.307,plinth:1.034,edge:2.795,
+  crownW:upper[0]+5.287,crownD:upper[1]+5.524,double:true,
+  below:5,beasts:7,ornament:1.911
+})
+const eastHall=cityHall(huaX,huaZ,[sum(huaX.slice(1,-1)),sum(huaZ.slice(1,-1))],19.41,8.793,1.934,.815)
 export const axisData={
+  11:{...cityHall(shenX,shenZ,[sum(shenX.slice(1,-1)),shenZ[1]],21.1,10.143,2.139,.901),radius:.3325},
+  12:eastHall,
+  13:cityHall(westX,westZ,[sum(westX.slice(1,-1)),sum(westZ.slice(1,-1))],19.41,8.792,1.935,.815),
   20:{w:37.21,d:20.13,n:fit(37.21,widths(91,97,113,127)),m:fit(20.13,widths(3.372,4.051,5.44)),
      upper:[31.642,13.387],crownW:38.75,crownD:20.25,roofW:44.841,roofD:26.17,
      eave:7.653,scale:.803,radius:.322,height:19.34,rise:1.68,plinth:.127,edge:2.91},
@@ -44,6 +61,9 @@ export const axisData={
      edge:3.09,eave:7.424,scale:.783,plinth:.237,radius:.329}
 }
 const schedule={
+  11:{front:'WDDDW',back:'WDDDW',sides:'P',porch:'ring',skirt:'gate'},
+  12:{front:'WWDWW',back:'WWDWW',sides:'WPW',porch:'ring',skirt:'gate'},
+  13:{front:'WWDWW',back:'WWDWW',sides:'WPW',porch:'ring',skirt:'gate'},
   20:{front:'WDDDDDW',back:'WWWDWWW',sides:'solid',porch:'both',skirt:'cining'},
   201:{front:'WWPWW',back:'BBBBB',sides:'solid',porch:'none',skirt:'cining'},
   202:{front:'WPW',back:'BPB',sides:'solid',porch:'none',skirt:'cining'},
@@ -115,6 +135,8 @@ export function innerGrid(plan){
 }
 export function leafCount(key,type,i,n){
  if(type==='B')return 0
+ if(key===11&&type==='D'&&i===2)return 6
+ if(key>=11&&key<=13&&type==='W'&&n===3)return 2
  if('RP'.includes(type))return 2
  if(type==='Q')return 2
  if(type==='S')return key===22?3:4
@@ -305,9 +327,9 @@ function blueTablets(g,F,y,h,r,s){
 function bay(g,key,type,i,n,x,y,z,w,h,r,s,skirt,back=false){
  if(key===22&&!back&&type!=='B')return grating(g,x,y,z,w,h,s,type==='P')
  const leaves=leafCount(key,type,i,n)
- const ci=skirt==='cining'
+ const ci=skirt==='cining',tower=skirt==='gate'
  const glass=key===8||key===9, D=max(.1,w-1.47*r),level=g.level
- const m=ci?M.shuang:type==='Q'?M.fangyan:type==='S'?M.slats:glass?M.linghuaGlass:M.linghua
+ const m=tower?M.linghuaPaper:ci?M.shuang:type==='Q'?M.fangyan:type==='S'?M.slats:glass?M.linghuaGlass:M.linghua
  if(type==='B'){
    brick(g,x,y,z,w+.004,h+.07*s,.9*s)
    return
@@ -349,24 +371,24 @@ function bay(g,key,type,i,n,x,y,z,w,h,r,s,skirt,back=false){
    }
    return
  }
- const gilt=ci||skirt==='gold'
+ const gilt=ci||skirt==='gold'||tower
  const pine=(key===3||key===8)?0xb53a25:0x992d21
  // Close the bay including the return that sits immediately behind the jamb.
  if(win){
-   g.box(x,y,z,w,bottom,.51*s,hung?0xc55b42:0xa9acb2,hung?M.plaster:M.bond,hung?2.8:1.78)
+   g.box(x,y,z,w,bottom,.51*s,tower?0x973629:hung?0xc55b42:0xa9acb2,tower||hung?M.plaster:M.bond,hung?2.8:1.78)
    if(key===21){
      patch(g,x,y+.028,z+.263*s,w,bottom-.124*s,M.hexWall,0xd5c9ac,w/1.022,(bottom-.124*s)/.89)
      tuck(g,x,y+.046*s,z+.269*s,w,.066*s,.071*s,0x9a7432,M.enamel)
    }
-   tuck(g,x,Y-.087*s,z,w,.112*s,.571*s,hung?leaf:0xc2b9a5,hung?wood:M.stone)
+   tuck(g,x,Y-.087*s,z,w,.112*s,.571*s,tower||hung?leaf:0xc2b9a5,tower||hung?wood:M.stone)
  }
  g.box(x,Y,z-.082*s,w,H+.049*s,.137*s,deeper,wood,1.473)
  const plane=z+.031*s
  g.box(x,y+top,z-.066*s,w,h-top+.16*s,.146*s,red,wood,1.79)
  const tr=h-top-.086*s,N=key===201||key===202?4:key===4?3:Math.max(2,Math.round(leaves*.667))
- patch(g,x,y+top+.071*s,plane,L-.141*s,tr*.828,ci?M.shuang:M.linghua,ci?0xf2dfcf:0xc7ab94,max(1,L/1.46/s),.54)
+ patch(g,x,y+top+.071*s,plane,L-.141*s,tr*.828,ci?M.shuang:M.linghua,tower?0x7a5945:ci?0xf2dfcf:0xc7ab94,max(1,L/1.46/s),.54)
  tuck(g,x,y+top,plane,L+.23*s,.113*s,.212*s,pine)
- if(level)for(let j=1;j<N;j++)tuck(g,x+L*(j/N-.5),y+top+.079*s,plane,.081*s,tr,.141*s,pine)
+ if(level)for(let j=1;j<N;j++)tuck(g,x+L*(tower&&type==='D'&&N===3?(j===1?-.249:.249):j/N-.5),y+top+.079*s,plane,.081*s,tr,.141*s,pine)
  const pitch=L/leaves
  const l0=win?0:H*.354
  const halo=(gilt?0xffe39a:0xbb845b)
@@ -416,7 +438,7 @@ function bay(g,key,type,i,n,x,y,z,w,h,r,s,skirt,back=false){
 function apron(g,plan,floor,s){
  const {key,W,D,w,X}=plan
  const xEdge=key===8?.944:1.26,zEdge=key===8?.98:1.32
- const w0=W+2*xEdge,d0=D+2*zEdge
+ const w0=key===11?43.68:W+2*xEdge,d0=key===11?20.025:D+2*zEdge
  g.box(0,.001,0,w0,floor-.002,d0,0xe6d5be,M.marble,2.55)
  if(g.level){
    for(const [u,k,t,c] of [[.011,.18,.045,0xb3a695],[.17,.105,.021,0xe0d6c8],[.77,.09,.049,0xbaa995],[.85,.15,.099,C.stone]])
@@ -426,7 +448,21 @@ function apron(g,plan,floor,s){
    g.quad([-W/2,floor+.004,D/2],[W/2,floor+.004,D/2],[W/2,floor+.004,-D/2],[-W/2,floor+.004,-D/2],0xafa7a4,M.floor,[0,0,W/.877,D/.877],.989,[0,1,0])
  }
  const flight=(v,y,z,w,run,opts)=>stair(g,0,y,v*z,w,y-.019,run,{rot:v>0?0:PI,s:.593,...opts})
- if(key===4){
+ if(key>=11&&key<=13){
+   // The parapet belongs to the curtain wall below. This is a second,
+   // independent marble enclosure raised above the walk, with four flights.
+   const strip=(a,b)=>rail(g,[a[0],floor,a[1]],[b[0],floor,b[1]],{s:.859,gap:2.332})
+   const rx=w0/2-.213,rz=d0/2-.213
+   for(const v of sides){
+     const fw=key===11?4.24:plan.columns[2]-.764,sw=key===11?3.941:plan.lateral[1]-.483
+     flight(v,floor,d0/2,fw,2.078,{step:.144,s:.651})
+     stair(g,v*w0/2,floor,0,sw,floor-.019,2.182,{rot:-v*PI/2,s:.691,step:.148})
+     for(const t of sides){
+       strip([v*rx,t*rz],[v*(fw*.5+.109),t*rz])
+       strip([v*rx,t*(sw*.5+.11)],[v*rx,t*(rz-.236)])
+     }
+   }
+ }else if(key===4){
    for(let v of sides){
      const center=6.866
      flight(v,floor,d0/2,w0-.38,2.25,{center,step:.171,lanes:[-3.716,3.716],reliefs:[[1,v<0]],owner:4})
@@ -491,6 +527,11 @@ export function elevation(g,F,y,h,r,s,post,col){
            g.box(dir*(D/2-zFront)*.5,y,w/2-F.xx[0],D-d-.871*s,h,.398*s,0x812016,wood,2.01)
          }
        }
+     }else if(key===11){
+       // The double door is confined to the middle of a masonry return.
+       const slot=3.298,depth=F.d,side=(depth-slot)/2
+       for(const a of sides)brick(g,a*(side+slot)*.5,y,w*.5,side+.01,h+.211*s,1.014)
+       bay(g,key,'P',0,1,0,y,w*.5+.111,slot,h+.128*s,r,s,skirt,true)
      }else run(F.sides,iz,w/2)
    })
  }
@@ -507,14 +548,15 @@ export function elevation(g,F,y,h,r,s,post,col){
        }
      })
    }
-   if(ring)g.box(v*w*.5,y+h-.012,0,.366*s,2.934*s,w,0x843225,wood,1.87)
+   if(ring)g.box(v*w*.5,y+h-.012,0,.366*s,2.934*s,F.d,0x843225,wood,1.87)
  }
  if(key===21)blueTablets(g,F,y,h,r,s)
  for(const {x,z,role} of F.posts){
    const e=role==='eave'
-   if(key===22&&e)squared(g,x,z,y,h,r,s,0x963226)
+   if(key===11)shenPost(g,x,z,role,y,g.level,post,col)
+   else if(key===22&&e)squared(g,x,z,y,h,r,s,0x963226)
    else post(g,x,z,y,h+(e?.29:.496)*s,r*(e?1:1.056),g.level,col)
-   if(e&&g.level&&(z>0&&z>zFront+.092||key===20&&z<zBack-.092)){
+   if(e&&g.level&&(z>0&&z>zFront+.092||(key===20||ring)&&z<zBack-.092)){
      const dist=D/2-zFront
      const y0=y+h+.372*s
      g.box(x,y0,(z>0?1:-1)*(D/2+zFront)/2,.526*s,.553*s,dist,C.white,M.brocade,1.45,true)

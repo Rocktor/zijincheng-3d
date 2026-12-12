@@ -82,6 +82,21 @@ with sync_playwright() as p:
     }""")
     b.close()
 srv.shutdown()
+# Rebuild just the new inscriptions when adding more than one external
+# board at a stop. Do not disturb hand-processed plates of other rooms.
+parser=argparse.ArgumentParser()
+parser.add_argument('--tablets',type=int,nargs='+')
+args=parser.parse_args()
+if args.tablets:
+    file=base/'swatches.json'
+    old=json.loads(file.read_text())
+    for key in map(str,args.tablets):
+        blob=base64.b64decode(data['cards'][key])
+        assert blob[8:12]==b'WEBP'
+        old[key]=data['cards'][key]
+        print(key,len(blob))
+    file.write_text(json.dumps(old,separators=(',',':'))+'\n')
+    raise SystemExit(0)
 for key,name in [('far','distance'),('sheet','swatch'),('sky','horizon')]:
     d=base64.b64decode(data[key]);assert d[8:12]==b'WEBP'
     (dist/'assets'/(name+'.webp')).write_bytes(d)

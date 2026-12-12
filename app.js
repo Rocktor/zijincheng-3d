@@ -1,6 +1,6 @@
 import {trackSeat} from './seat.js'
-import {trackPowder} from './powder.js'
-import {signs} from './tablet.js'
+import {trackPowder,prefetchPowder} from './powder.js'
+import {signs,tabletKey} from './tablet.js'
 import {work,initialArt,smallMaps,upgrade} from './supply.js'
 import {resource} from './resource.js'
 import {rainView,rainStopIndex,crest,roofIndex,ridgeView} from './shots.js'
@@ -259,9 +259,12 @@ function pick(x,y,detail){
   }
   if(!walker.active&&hit.id>=0){
     const title=hit.part
-    const slug=title.startsWith('匾额 · ')?(boards.find(a=>a.id===hit.id&&a.inside&&title.endsWith(signs[a.i]))?'motto':'plaque'):
+    const slug=title.startsWith('匾额 · ')?tabletKey(boards.find(a=>a.id===hit.id&&title.endsWith(signs[a.i]))||{}):
+      hit.id>=24&&hit.id<=27&&title==='三交六椀菱花'?'linghua':
+      hit.id>=24&&hit.id<=27&&(title==='平身科斗栱'||title==='柱头科斗栱')?'brackets':
+      title==='城门铺首与门钉'?(hit.id===0?(Math.abs(hit.point[0])>30?'yemen':null):'nails'):
       title.endsWith('雌狮')?'lion':title.endsWith('雄狮')?'male':/麒麟|獬豸/.test(title)?'bronze':
-      /铜缸|铁缸/.test(title)?'vat':({'养心门九花':'blooms','养心门方灯':'lamp','云纹铜香炉':'smoke','立式日晷':'dial','鎏金香炉':'burner','鎏金铜亭':'shrine','琉璃团花':'flower','端面团花':'flower','八方白石栏':'vat'})[title]||null
+      /铜缸|铁缸/.test(title)?'vat':({'养心门九花':'blooms','养心门方灯':'lamp','北横街方灯':'lamps','顺贞门鎏金角花':'pegs','云纹铜香炉':'smoke','立式日晷':'dial','鎏金香炉':'burner','鎏金铜亭':'shrine','琉璃团花':'flower','端面团花':'flower','八方白石栏':'vat'})[title]||null
     if(slug){
       const i=detailIndex(hit.id,slug),same=ui.id===hit.id
       if(i>=0&&(!same||ui.idx!==i)&&!(same&&slug==='vat'&&subject(ui.id,ui.idx)?.kind==='vessel'))return go(hit.id,i)
@@ -347,10 +350,12 @@ function failure(e){
 }
 async function start(){
   const planReq=resource('./plan.json',r=>r.json())
-  const materialReq=initialArt(import.meta.url,reference()[0])
+  const [firstId,firstView]=reference()
+  const materialReq=initialArt(import.meta.url,firstId)
   const gl=location.search.includes('compat=1')?null:canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:true,powerPreference:'high-performance'})
   let primary=true
   const mapReq=gl?smallMaps().catch(()=>{primary=false;return surfaces().catch(()=>null)}):null
+  const post=gl&&firstId===3&&firstView!=='walk'&&camera(aim(3,firstView,...size()),...size()).courtInterior?prefetchPowder():null
   if(gl)warmPrograms(gl)
   $('progress').textContent='正在绘制建筑纹样'
   const [footprints,art,imgs]=await Promise.all([planReq,materialReq,mapReq])
@@ -368,6 +373,7 @@ async function start(){
     const {Raster}=await import('./raster.js')
     gpu=new Raster(canvas,assets)
   }
+  post?.(gpu)
   performance.mark("high-shader")
   walker=new Pedestrian(world)
   const api={go,queue,pan,rotate,zoom,pov:()=>walker.active,walkStep,live:ready,pick,north,focus,pause,footprint,capture,setWeather,mode,
@@ -420,6 +426,7 @@ async function start(){
     view.snow=gpu.snow&&gpu.strong
     await world.prewarm(view,!!gpu.software)
     performance.mark('high-shapes')
+    if(gpu.occlude&&!visibleEntry.busy)await gpu.prepareCoverage(view,world.visible(view))
   }
   if(gpu.gl&&fullMaps){
     gpu.installMaps(fullMaps)

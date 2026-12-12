@@ -94,6 +94,3 @@ for(const [id,name,digest,w,quad,[X,Y,A,B]] of items){
 }
 writeFileSync(join(process.argv[3],'../framechips.js'),
   '// Generated from the two CC BY-SA 3.0 border maps. See CREDITS.html#frames\nexport const borders='+JSON.stringify(masks)+'\n')
-
-
-

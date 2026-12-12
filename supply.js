@@ -1,3 +1,4 @@
+import {unpack} from './folio.js'
 // Transfer heavy canvas painting and height fields from one short-lived
 // module worker. It runs the same cached bundle as the main app. A blocked
 // worker or a browser without OffscreenCanvas uses the ordinary path.
@@ -26,8 +27,8 @@ function canvas(w,h){
 function pixels(ctx){return new Uint8Array(ctx.getImageData(0,0,SZ,SZ).data.buffer)}
 // These individual low mips keep all location-specific lettering and the
 // dragon screen visible when far away, without fetching two large images.
-async function distant(){
-  const img=await createImageBitmap(await rawImage('distance',true))
+async function distant(blob){
+  const img=await createImageBitmap(blob||await rawImage('distance',true))
   const ctx=canvas(SZ,SZ),s=img.width
   const group=(start,n)=>Array.from({length:n},(_,j)=>{
     const i=(start===M.letter?0:5)+j
@@ -50,17 +51,28 @@ async function north(){
     img.close();return layers
   }catch{return inscription()}
 }
+async function paintSource(payload){
+  if(payload){
+    try{
+      const raw=await new Response(new Blob([payload]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+      const {book,font,distance}=unpack(raw)
+      const kai=new FontFace('Kai',font)
+      return await Promise.all([book,distant(new Blob([distance],{type:'image/webp'})),kai.load()])
+    }catch{}
+  }
+  const text=resource(letterFile,r=>r.arrayBuffer())
+  const kai=new FontFace('Kai','url("'+url('kai.ttf')+'")')
+  return Promise.all([text,distant(),kai.load()])
+}
 export async function work(){
   try{
     if(typeof OffscreenCanvas==='undefined'||typeof FontFace==='undefined'||!self.fonts)throw Error('缺少后台绘制环境')
-    const text=resource(letterFile,r=>r.arrayBuffer())
-    const kai=new FontFace('Kai','url("'+url('kai.ttf')+'")')
-    const jobs=Promise.all([text,distant(),kai.load()])
+    const jobs=new Promise(r=>self.onmessage=event=>r(paintSource(event.data)))
     const carved=Array.from({length:styles},(_,i)=>{
       const {height,pixels,size,rows}=engraving(i)
       return {height,pixels,size,rows}
     })
-    const [book,[stone,tiles]]=await jobs
+    const [book,[stone,tiles],kai]=await jobs
     self.fonts.add(kai);decodeLetters(book)
     const maps=textures(stone,tiles)
     const transfers=new Set([book,...maps.map(v=>v.buffer),...carved.flatMap(v=>[v.height.buffer,v.pixels.buffer])])
@@ -73,6 +85,10 @@ async function paint(workerURL){
     try{
       worker=new Worker(workerURL,{type:'module',name:'palace-surfaces'})
       const {book,maps,carved}=await new Promise((resolve,reject)=>{
+        const sender=worker
+        Promise.resolve(window.palaceArrival?.folio).then(bytes=>{
+          if(worker===sender)sender.postMessage(bytes||null,bytes?[bytes]:[])
+        }).catch(reject)
         worker.onmessage=e=>e.data?.error?reject(Error(e.data.error)):resolve(e.data)
         worker.onerror=e=>{e.preventDefault();reject(Error(e.message||'Worker unavailable'))}
         timer=setTimeout(()=>reject(Error('Worker unavailable')),18000)
