@@ -432,6 +432,12 @@ function finalize(){
  set(46,row('澄瑞亭',[[.044,.032,.471,.247],[.073,.346,.367,.248],[.075,.662,.365,.291]]),trace(chengrui,.513,.037,.429,.931))
  set(47,row('浮碧亭',[[.113,.043,.376,.271],[.104,.355,.353,.265],[.112,.662,.346,.285]]),trace(fubi,.513,.038,.418,.94))
  set(48,row('德洽六宮',[[.756,.114,.185,.751],[.536,.159,.176,.706],[.289,.181,.186,.624],[.074,.116,.175,.751]]))
+ // Ningshoumen. The light ground and position above the central leaf
+ // are visible from the court. Supply the upper strokes from the nearby
+ // Ningshougong study and keep the tail classified as provisional.
+ set(49,character('寧',.066,.045,.348,.255),character('壽',.079,.365,.311,.267),narrow(.082,.679,.314,.277),
+   sample(22,.503,0,.497,.684,.562,.039,.375,.604),
+   sample(6,.555,.689,.445,.311,.661,.655,.262,.296))
  set(45,lit(18,.349,.069,.315,.235),single(13,1,.353,.352,.302,.289),gate(.366,.701,.278,.251))
 }
 
@@ -542,4 +548,3 @@ if(process.env.PROOF)await proof(list)
 const out=encode(list)
 writeFileSync(join(dest,'calligraphy.bin'),out)
 console.log('Tablets',list.length,'bytes',out.byteLength)
-

@@ -30,6 +30,9 @@ function link(title,href,cls=''){
   e.href=href;e.target='_blank';e.rel='noopener noreferrer'
   return e
 }
+function comparison(p){
+ return link('建筑核对录 · 依据与未核项','survey.html#'+p.slug,'source')
+}
 let noticeID
 export function notice(s,time=2240){
   clearTimeout(noticeID)
@@ -627,7 +630,7 @@ export class Interface{
       row.append(button('各处',()=>this.album('vessel')))
     }else if(kind==='study'){
       if(id===3&&a.inside){this.goldMenu(j);$('hint').textContent='拖动旋转 · 点名称看实景出处';return}
-      const short={terrace:'月台',burner:'香炉',shrine:'铜亭',stone:'御路',screen:'影壁',flower:'团花',east:'山墙',rear:'柱列'}
+      const short={golden:'四柱',leaves:'座屏',octagon:'藻井',socket:'石座',south:'柱联',backgate:'回望',phoenix:'龙凤',bay:'槛窗',fire:'火鬃',wind:'风窗',shutter:'次间',paper:'菱花',flues:'烟囱',wall:'矮墙',terrace:'月台',burner:'香炉',shrine:'铜亭',stone:'御路',screen:'影壁',flower:'团花',east:'山墙',rear:'柱列'}
       for(const [owner,k,t] of looks)if(owner===id)add(short[k]||t,k)
       if(vessels.includes(id))add('门海','vat')
       row.append(button('各处',()=>this.album('vessel')))
@@ -638,9 +641,9 @@ export class Interface{
     const p=entry(id),{a,kind,slug,title}=q
     const b=this.panel(title,p.name+' · '+p.zone)
     if(kind==='plaque'){
-      const status=[20,21,22,23,26,46,47].includes(a.i)?'满、蒙文中的部分笔画按版面推定，暂不能作为文字底本。':
+      const status=[20,21,22,23,26,46,47,49].includes(a.i)?'满、蒙文中的部分笔画按版面推定，暂不能作为文字底本。':
         [0,2,3,5,6,7,8,10,11,13,18,27,31,33,34,35,36,37,38,39,40,42,43].includes(a.i)?'根据实景照片提取并整理字形轮廓。':'按照片结合书体字形补绘，细笔和边饰仍待校对。'
-      b.append(el('p','',a.inside?'殿内横匾「'+title+'」，从右向左读。':(id===10?'钦安殿':p.name)+'的外檐匾额。转向侧面，可以看到匾框的层次和金字高出匾心的厚度。'),
+      b.append(el('p','',a.inside?'殿内横匾「'+title+'」，从右向左读。':(id===10?'钦安殿':p.name)+'的外檐匾额。转向侧面，可以看到匾框的层次和题字高出匾心的厚度。'),
         el('p','note',status+' 木框、彩饰和悬挂角度依据照片推定。'),link('底图、作者与改编说明','CREDITS.html#letters','source'))
     }else if(kind==='room'){
       b.append(el('p','',p.story),el('p','note','此视角呈现明间。柱距、家具比例与光线参考全景估计，屏后及两侧室内未完整重建。'))
@@ -650,10 +653,11 @@ export class Interface{
       b.append(el('p','',kind==='bronze'?a.type==='麒麟'?'慈宁门前的麒麟有一对角，足下有分开的蹄瓣。':'天一门的獬豸头顶独角，足下有爪。':
         (a.gilded?'近看鎏金下露出铜色的起伏。':'看鬃毛上的螺旋与铸铜表面的斑驳。')+'面向宫门，东侧雄狮足下是绣球，西侧雌狮正抚着仰卧的幼狮。'),el('p','note','据公开资料建模。鬃纹、项饰和背面细节为推定。'))
     }
+    if(id===21&&(a.inside||kind==='room'))b.append(link('皇极殿明间 · 材质与来源','CREDITS.html#huangji','source'))
     if(id===3&&a.inside)b.append(link('金柱与宝座 · 制作依据','CREDITS.html#gold','source'))
     if(a.ref&&panoUrl(a.ref))b.append(link('全景故宫 · '+a.ref+' ↗',panoUrl(a.ref),'source'))
     else this.realLink(b,id,kind==='room'||a.inside)
-    b.append(link('故宫博物院 · 建筑资料',sourceLink(p),'source'))
+    b.append(comparison(p),link('故宫博物院 · 建筑资料',sourceLink(p),'source'))
     const row=el('div','row')
     if(id===3&&kind==='study'&&a.inside)row.append(button('看龙首',()=>this.go(3,24),'outline'),button('回明间',()=>this.go(3,23),'action'))
     else row.append(button('回到建筑',()=>this.go(id),'outline'),button('同类导览',()=>this.album(kind==='study'?'vessel':kind==='bronze'?'lion':kind),'action'))
@@ -694,6 +698,7 @@ export class Interface{
     group('宫门与别院',[37,38,39,40,41,42,43,47,48])
     group('御花园内外',[44,45,46,49,50])
     group('四角与城墙',[24,25,26,27,12,13,28])
+    b.append(link('建筑核对录 · 查阅全部地点','survey.html','source'))
     const row=el('div','row');row.append(button('返回中轴导览',()=>this.guide(),'outline'));b.append(row)
   }
   details(id=this.id){
@@ -704,7 +709,8 @@ export class Interface{
       b.append(el('p','',p.story),el('p','','影壁烧造于乾隆三十七年。壁身长约 29.4 米，九条蟠龙从云水中凸起，最高处离壁面约二十厘米。选择“逐龙”依次看各自的鳞片、爪和火焰宝珠。'),
         el('p','note','龙纹以实物分段照片为底，按轮廓估算浮雕起伏。局部深度、拼缝、须弥座与屋顶尺度有推定。'),
         link('故宫博物院 · 九龙壁',sourceLink(p),'source'))
-      b.append(link('原图与浮雕改编 · Francesco Bini · CC BY-SA 4.0','CREDITS.html#dragons','source'))
+      this.realLink(b,id)
+      b.append(comparison(p),link('原图与浮雕改编 · Francesco Bini · CC BY-SA 4.0','CREDITS.html#dragons','source'))
       const row=el('div','row')
       row.append(button('皇极门',()=>this.go(36),'outline'),button('逐龙近看',()=>this.go(35,2),'action'))
       b.append(row);return
@@ -757,6 +763,7 @@ export class Interface{
       const note=i===24?'直径与数量据故宫博物院资料。龙首、宝珠、鳞片与柱脚据实景重绘，绕柱圈数、背面纹样、爪位和沥粉厚度为推定。':i<23?'台基总高依据故宫博物院公开资料。各段坡度和浮雕布局参照实景重新绘制。':'室内仅表现太和殿明间及周边。金柱数量和直径依据故宫博物院资料，横匾参照照片描摹，楹联按释文排写，陈设与照明为示意。'
       body.append(el('p','',description),el('p','note',note),link('故宫博物院 · 太和殿',sourceLink(p),'source'))
       const row=el('div','row')
+      body.append(comparison(p))
       if(i>=23)body.append(link('金柱与宝座 · 制作依据','CREDITS.html#gold','source'),link('全景故宫 · 太和殿宝座 ↗',panoUrl('太和殿宝座'),'source'))
       row.append(button('建筑细看',()=>this.craft(),'outline'),button('看'+views(3)[i===26?21:i+1][0],()=>this.go(3,i===26?21:i+1),'action'))
       body.append(row);return
@@ -810,7 +817,7 @@ export class Interface{
     if(id===11){
       body.append(link('故宫博物院 · 院名匾额改用郭沫若题字','https://www.dpm.org.cn/classify_detail/157426.html','source'),attribution())
     }
-    body.append(link('故宫博物院 · 建筑资料',sourceLink(p),'source'))
+    body.append(comparison(p),link('故宫博物院 · 建筑资料',sourceLink(p),'source'))
     body.lastElementChild.insertAdjacentHTML('beforeend',icon('external'))
     const row=el('div','row')
     if([0,3,5,11,14,24,25,26,27].includes(id)){

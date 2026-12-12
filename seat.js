@@ -54,6 +54,7 @@ function fillet(g,y,z,w,h,grade){
 }
 // A sinuous head with two independently swept horns. At viewing
 // distance the silhouette remains, with fine chasing added on approach.
+export {mask as goldMask}
 function mask(g,l,x,y,z,scale,angle){
   g.at(x,y,z,angle,()=>{
     const {sweep,bead,thread}=sculpt(g,scale,l,G)
@@ -324,8 +325,8 @@ export function throne(g,l){
   }
 }
 
-async function load(gpu,world){
-  const blob=await resource('./assets/carved-seat.webp',r=>r.blob())
+async function load(gpu,world,region){
+  const blob=await resource(region===2?'./assets/huangji.webp':'./assets/carved-seat.webp',r=>r.blob())
   let img
   try{img=await createImageBitmap(blob,{premultiplyAlpha:'none',colorSpaceConversion:'none'})}
   catch{
@@ -333,7 +334,7 @@ async function load(gpu,world){
     try{await img.decode()}finally{URL.revokeObjectURL(img.src)}
   }
   try{
-    if(!contours){
+    if(region===1&&!contours){
       const canvas=document.createElement('canvas')
       canvas.width=CW;canvas.height=CH
       const ctx=canvas.getContext('2d',{willReadFrequently:true})
@@ -349,7 +350,9 @@ async function load(gpu,world){
     const gl=gpu.gl
     if(gl.isContextLost())return
     gl.activeTexture(gl.TEXTURE15)
-    gpu.seatMap=gl.createTexture()
+    if(region!==gpu.nextSeat)return
+    if(gpu.seatMap)gl.deleteTexture(gpu.seatMap)
+    gpu.seatRegion=region;gpu.seatMap=gl.createTexture()
     gl.bindTexture(gl.TEXTURE_2D,gpu.seatMap)
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img)
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
@@ -363,16 +366,17 @@ async function load(gpu,world){
 export function trackSeat(gpu,world,c,visible,redraw){
   const gl=gpu.gl
   if(!gl)return
-  if(!c.courtInterior||!visible.some(m=>m.geo.name==='金漆宝座'||m.geo.name==='蟠龙藻井'||m.geo.name==='宝座前陈设'||m.geo.tablet?.inside)){
+  const region=gpu.nextSeat=c.lining?.id===21?2:c.courtInterior?1:0
+  if(!region||region===1&&!visible.some(m=>m.geo.name==='金漆宝座'||m.geo.name==='蟠龙藻井'||m.geo.name==='宝座前陈设'||m.geo.tablet?.inside)){
     if(gpu.seatMap&&!gpu.seatTimer)gpu.seatTimer=setTimeout(()=>{
       gl.deleteTexture(gpu.seatMap);gpu.seatMap=null;gpu.seatTimer=0
     },41000)
     return
   }
   if(gpu.seatTimer){clearTimeout(gpu.seatTimer);gpu.seatTimer=0}
-  if(gpu.seatTask||gpu.seatMap||performance.now()<gpu.seatRetry)return
+  if(gpu.seatTask||gpu.seatMap&&region===gpu.seatRegion||performance.now()<gpu.seatRetry)return
   if(c.span>9&&navigator.connection?.saveData)return
-  gpu.seatTask=load(gpu,world).catch(()=>{gpu.seatRetry=performance.now()+30000}).finally(()=>{
+  gpu.seatTask=load(gpu,world,region).catch(()=>{gpu.seatRetry=performance.now()+30000}).finally(()=>{
     gpu.seatTask=null;redraw()
   })
 }

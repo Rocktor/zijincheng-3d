@@ -230,7 +230,7 @@ void main(){
     vec3 across=normalize(vec3(T.x,0.,T.z)+vec3(.000000001,0.,0.));
     float style=floor(.5*uv.x+.02);
     vec2 st=vec2(uv.x-2.*style,uv.y);
-    vec4 cut=style>2.5?textureGrad(rampMap,st,du,dv):textureGrad(carvedMap,vec3(st,style),du,dv);
+    vec4 cut=style>1.5?textureGrad(rampMap,st,du,dv):textureGrad(carvedMap,vec3(st,style),du,dv);
     vec2 slope=clamp((cut.rg-vec2(.50196))*5.795,vec2(-2.85),vec2(2.85));
     float cavity=clamp(cut.a*1.172,.47,1.14);
     vec2 p=vec2(world.x+world.z*.64,world.y+world.z*1.13);
@@ -255,10 +255,11 @@ void main(){
     }
   }else if(m==172.){
     vec2 du=dFdx(uv),dv=dFdy(uv);
-    vec2 px=vec2(1./1280.,0.),py=vec2(0.,1./1944.);
-    float detail=seatReady*(1.-smoothstep(.0076,.023,max(length(du),length(dv))));
-    bool carpet=uv.x>.649&&uv.y>.471&&uv.y<.711;
-    bool monogram=uv.x>.649&&uv.x<.776&&uv.y>.778&&uv.y<.861;
+    bool east=world.x>200.;
+    vec2 px=vec2(east?1./1024.:1./1280.,0.),py=vec2(0.,east?1./1024.:1./1944.);
+    float detail=abs(seatReady-(east?2.:1.))<.2?(1.-smoothstep(.0076,.023,max(length(du),length(dv)))):0.;
+    bool carpet=!east&&uv.x>.649&&uv.y>.471&&uv.y<.711;
+    bool monogram=!east&&uv.x>.649&&uv.x<.776&&uv.y>.778&&uv.y<.861;
     vec3 under=carpet?vec3(.676,.196,.105):monogram?vec3(1.,.75,.259):vec3(.472,.242,.126)+tex*.122;
     base=under;
     if(detail>.001){
@@ -269,6 +270,7 @@ void main(){
       vec3 gain=uv.y<.471?vec3(1.224,1.197,1.052):uv.x>.79&&uv.y<.844||uv.y>.884?vec3(1.181,1.412,1.56):vec3(1.287,1.306,1.148);
       if(carpet)gain=vec3(1.169,1.203,1.296);
       if(monogram)gain=vec3(1.412,1.433,1.384);
+      if(east)gain=uv.y<.26?vec3(.914,.856,.853):vec3(1.135,1.079,1.066);
       base=mix(under,tone*gain,detail);
       base*=.936+.108*noise(world.xy*87.61);
     }
@@ -488,6 +490,8 @@ void main(){
   }
   bool guardian=m>=109.&&m<=115.;
   bool giltLion=m==110.||m==114.||(m==113.||m==115.)&&tint.r>tint.g*1.13;
+  bool ciBeast=guardian&&giltLion&&abs(abs(world.x+223.44)-3.743)<.97&&abs(world.z+56.946)<1.221;
+  bool ningLion=guardian&&giltLion&&abs(abs(world.x-292.62)-3.902)<1.06&&abs(world.z+119.441)<1.22;
   if(guardian){
     vec2 st=vec2(world.x-.717*world.z,world.y+.523*world.z+.271*world.x);
     float r=noise(st*3.11)*.33+noise(st*9.3)*.39+noise(st*33.4)*.28;
@@ -525,6 +529,68 @@ void main(){
     }
     base=alloy*(1.-.221*pits);
     rough=giltLion?.218+.242*scale:.343+.317*scale;
+    if(ciBeast){
+      // Lost gilding shows as the darker oxidised metal on the chest,
+      // lower jaw and recesses. The relief of the scales catches light.
+      vec3 q=(world-vec3(-223.44,.338,-56.946))/.947;
+      q.x=abs(q.x)-3.743;
+      vec2 island=q.xy+q.z*vec2(.45,-.62);
+      float px=max(length(dFdx(island)),length(dFdy(island)));
+      float fine=1.-smoothstep(.002,.022,px);
+      float islets=.49*noise(island*5.43)+.34*noise(island*14.61)+.17*noise(island*52.3);
+      float top=1.-smoothstep(.49,1.1,length((q-vec3(-.032,1.761,.586))*vec3(3.51,5.74,3.37)));
+      float face=1.-smoothstep(.53,1.11,length((q-vec3(-.056,1.487,.882))*vec3(3.713,6.25,6.352)));
+      float foot=1.-smoothstep(.074,.187,q.y);
+      float crown=smoothstep(1.822,2.137,q.y);
+      float high=max(max(top,face),.729*max(crown,foot));
+      float wear=clamp((tint.r-.327)*2.53,.0,1.);
+      float ridge=.421*high+.39*wear+.158*max(.0,n.y)+.092*smoothstep(.32,.47,abs(q.x))-.174*crown;
+      float g=smoothstep(.441,.823,ridge+.873*(islets-.47)+.279*r+.167*grit*fine);
+      vec3 bronze=mix(vec3(.149,.119,.098),vec3(.432,.341,.263),smoothstep(.12,.844,islets+.16*n.y));
+      bronze=mix(bronze,vec3(.171,.289,.238),smoothstep(.702,.839,islets-.16*n.y));
+      vec3 glint=mix(vec3(.513,.298,.107),vec3(.935,.747,.415),.155+.223*high+.366*wear+.166*rainTracks);
+      base=mix(bronze,glint,g)*(1.-.372*pits*fine)*(.934+.153*grit*fine);
+      if(tint.r<.152)base*=.32;
+      rough=.456-.259*g+.042*rainTracks;
+    }
+    if(ningLion){
+      // Actual wear is concentrated on the forehead, the flat folds of
+      // both ears, the nostrils, claws and high points of the mane.
+      // Evaluate in statue space. Nothing follows the eye or changes
+      // over time. Smooth small relief noise at long viewing distances.
+      float side=world.x<292.62?-1.:1.;
+      vec3 q=(world-vec3(292.62+side*3.902,.702,-119.441))/.818;
+      q.x*=side;
+      vec2 island=vec2(q.x+.564*q.z,q.y-.314*q.z);
+      float px=max(length(dFdx(island)),length(dFdy(island)));
+      float small=1.-smoothstep(.003,.047,px);
+      float det=mix(.49,grit,small)-.49;
+      float erosion=.31*noise(island*4.3)+.45*noise(island*14.3)+.22*noise(island*51.)+.183*det;
+      float top=1.-smoothstep(.61,1.2,length((q-vec3(-.038,2.113,.749))*vec3(2.55,4.11,3.58)));
+      float ear=1.-smoothstep(.6,1.1,length((vec3(abs(q.x),q.y,q.z)-vec3(.528,2.11,.628))*vec3(4.235,4.187,4.104)));
+      float pad=smoothstep(.74,.96,q.z)*(1.-smoothstep(.095,.235,abs(q.y-1.793)));
+      float toe=(1.-smoothstep(.13,.51,q.y))*smoothstep(.688,1.,q.z);
+      float paw=smoothstep(.186,.452,abs(q.x))*(1.-smoothstep(.146,.274,q.y))*smoothstep(.676,.8,q.z);
+      float glint=max(max(max(top*1.24,ear*1.19),pad),max(toe*.683,paw));
+      float ridges=(tint.r-.695)*1.49;
+      float age=.12+.32*max(.0,n.y)+ridges*.335+.552*glint+.18*max(.0,n.z)*glint;
+      float leaf=smoothstep(.589,.769,age+(erosion-.414)*.982+.168*rainTracks-.09*pits);
+      float brow=smoothstep(.65,.86,max(ear,top));
+      leaf=max(leaf,brow*.901);
+      if(m==113.)leaf=max(leaf,.67);
+      if(m==115.)leaf*=.44;
+      vec3 metal=mix(vec3(.163,.153,.135),vec3(.406,.335,.242),smoothstep(.32,.73,erosion+.2*n.y));
+      metal=mix(metal,vec3(.185,.236,.214),smoothstep(.631,.825,r+.13*rainTracks));
+      metal*=.82+.21*rainTracks+.175*det;
+      vec3 leafCol=mix(vec3(.672,.431,.216),vec3(1.,.831,.463),clamp(glint*.824+.28*r+.38*ridges,0.,1.));
+      base=mix(metal,leafCol,leaf)*clamp(.497+.838*tint.r,.173,1.16);
+      if(tint.r<.32)base*=.52;
+      if(m==114.||m==113.)base*=.563+.761*tex.r;
+      if(m==115.)base=mix(base,alloy,.264);
+      float scar=smoothstep(.786,.923,noise(island*vec2(153.,6.67)))*small;
+      base*=1.-.207*scar-.293*pits*small;
+      rough=.473-.264*leaf+.104*scar;
+    }
     brass=.74;
   }
   bool signMip=m>=32.&&m<=64.||m>=116.&&m<=128.||m>=133.&&m<=135.;
@@ -547,7 +613,7 @@ void main(){
       if(m!=131.)base+=vec3(.021,.025,.031)*p;
     }
   }
-  if(m==153.||m>=156.&&m<=163.){
+  if(m==153.||m>=156.&&m<=163.||m==181.||m==182.){
     vec2 dir=vec2(.00390625,0.);
     vec2 du=dFdx(uv),dv=dFdy(uv);
     float f=max(length(du),length(dv));
@@ -597,7 +663,8 @@ void main(){
       (abs(world.z+226.94)<14.55&&world.y>7.374)||
       (abs(world.z+264.06)<10.86&&world.y>7.023)||
       (abs(world.z+296.06)<12.754&&world.y>6.756));
-    if(older){
+    bool eastCourt=abs(world.x-292.62)<24.51&&(abs(world.z+131.42)<8.68||abs(world.z+195.)<14.71||abs(world.z+226.33)<10.217);
+    if(older||eastCourt){
       float bleached=clamp(.715+.536*scuff+.155*(woodAge-.5),.51,.916);
       float tone=luma(base);
       vec3 lime=vec3(.911,.883,.771)*tone+vec3(.072,.104,.085);
@@ -606,6 +673,13 @@ void main(){
       ambiance*=.84;
     }
   }
+  // The red and gilt door panels on the sunlit southern side are
+  // abraded. Keep their high-frequency drawing below the grille.
+  if(abs(world.x-292.62)<23.7&&abs(world.z+187.715)<.51&&m==153.){
+    float wear=noise(vec2(world.x,world.y)*6.22);
+    base=mix(base,vec3(.414,.287,.211),.236)*(.637+.167*wear);
+  }
+  if(abs(world.x-292.62)<22.4&&abs(world.z+222.2)<.534&&(m==6.||m==156.))ambiance*=1.476;
   vec3 solar=mix(vec3(1.13,.905,.675),vec3(1.591,.884,.402),dusk);
   // Less skylight reaches recessed doors and deep soffits than the outer court.
   float ambientCover=(m==8.||m==9.||m==10.||m==16.||m==29.||m==153.||m>=156.&&m<=160.||m==162.||m==163.)?.535:
@@ -631,7 +705,7 @@ void main(){
       if(abs(world.z+226.94)<7.731&&abs(world.x)<18.464)origin=vec3(0.,3.201,-226.94);
       if(abs(world.z+264.06)<7.083&&abs(world.x)<7.071)origin=vec3(0.,3.198,-264.06);
     }else if(abs(world.z+188.57)<6.077&&abs(world.x+109.18)<18.05)origin=vec3(-109.18,1.421,-188.57);
-    else if(abs(world.x-292.45)<18.299&&abs(world.z+195.)<7.066)origin=vec3(292.45,2.207,-195.);
+    else if(abs(world.x-292.62)<19.25&&abs(world.z+195.)<7.231)origin=vec3(292.62,2.151,-195.);
     else if(abs(world.x+151.14)<8.533&&abs(world.z+290.93)<4.435)origin=vec3(-151.14,1.153,-290.93);
     if(origin.y>.1&&world.y>origin.y&&world.y<origin.y+(origin.x<0.?5.894:7.636)){
       P=world-origin;
@@ -755,6 +829,7 @@ void main(){
     float warm=pow(max(0.,dot(d,normalize(vec3(-.42,.54,.864)))),24.);
     vec3 metal=giltLion?vec3(1.,.713,.335):vec3(.75,.789,.78);
     float lum=smoothstep(.071,.367,tint.r);
+    if(ningLion||ciBeast){metal=mix(vec3(.689,.727,.76),vec3(1.,.851,.564),smoothstep(.353,.745,base.r));lum*=.81+.234*base.r;}
     c+=lum*metal*((.009+F*.052)*sky+(.282*warm+.024*max(0.,d.y))*pow(1.-rough,1.4));
     c+=lum*metal*.012*max(0.,n.y);
     c+=lum*metal*max(0.,d.y)*smoothstep(.18,.33,d.y)*.026*pow(1.-rough,2.);
@@ -865,14 +940,33 @@ void main(){
   if(m==170.){
     vec2 du=dFdx(uv),dv=dFdy(uv);
     vec3 axis=normalize(vec3(N.x,0.,N.z));
-    vec3 tang=vec3(axis.z,0.,-axis.x)*(world.x<0.?1.:-1.);
+    bool oriental=world.x>200.;
+    float f=world.x<(oriental?292.62:0.)?1.:-1.;
+    vec3 tang=vec3(axis.z,0.,-axis.x)*f;
     vec2 q=uv*vec2(3.142,10.450);
     vec2 place=vec2(world.x+.76*world.z-.035*world.y,world.y-.038*world.z);
     float texel=max(length(du*vec2(3.142,10.45)),length(dv*vec2(3.142,10.45)));
     float close=1.-smoothstep(.0028,.016,texel);
     float h=.32,lap=0.;
     vec2 slope=vec2(.0);
-    if(postReady>.5){
+    if(oriental&&seatReady>1.5){
+      // Three cylindrical sectors. Interpolate across the seams with
+      // a soft turn on the hidden side of the column. The map records
+      // the raking relief of the right hand column in the source.
+      float t=(uv.x-.5)*3.+.5;
+      float s=1.-abs(fract(t*.5)*2.-1.);
+      float d=fract(t*.5)<.5?1.:-1.;
+      vec2 at=(vec2(819.,10.)+vec2(195.*s,1002.*uv.y))/1024.;
+      vec2 stride=vec2(.571*d,.978),u=vec2(.00098,.0),v=u.yx;
+      vec2 dx=du*stride,dy=dv*stride;
+      h=textureGrad(seatMap,at,dx,dy).r;
+      float E=textureGrad(seatMap,at+u,dx,dy).r;
+      float W=textureGrad(seatMap,at-u,dx,dy).r;
+      float S=textureGrad(seatMap,at+v,dx,dy).r;
+      float A=textureGrad(seatMap,at-v,dx,dy).r;
+      slope=vec2(d*(W-E),S-A)*.763;
+      lap=clamp(4.*h-E-W-A-S,-.45,.45);
+    }else if(!oriental&&postReady>.5){
       vec2 a=1./vec2(textureSize(postMap,0));
       vec2 u=vec2(a.x,0.),v=vec2(0.,a.y);
       h=textureGrad(postMap,uv,du,dv).r;
@@ -897,13 +991,12 @@ void main(){
     float wrist=abs(fract(q.y*2.3+patchwork*.044)-.5);
     float band=smoothstep(.485,.5,wrist)*(.249+.751*close);
     vec2 daub=vec2(fleck,noise(place*71.)-.5)*vec2(.077,.074);
-    vec2 relief=slope*(postReady>1.5?1.017:.558)+daub;
+    vec2 relief=slope*(oriental?.974:postReady>1.5?1.017:.558)+daub;
     vec3 normal=normalize(axis+tang*relief.x+vec3(.0,relief.y,0.));
-    float f=world.x<0.?1.:-1.;
     vec3 L1=normalize(vec3(.604*f,-.32,.887));
     vec3 L2=normalize(vec3(.738*f,.134,-.768));
     float lightA=dot(normal,L1),lightB=dot(normal,L2);
-    float y=clamp((world.y-8.6)/10.45,.0,1.);
+    float y=oriental?clamp((world.y-2.442)/5.96,.0,1.):clamp((world.y-8.6)/10.45,.0,1.);
     float reach=.879-.292*y+.102*(1.-smoothstep(.05,.78,y));
     vec3 gold=mix(vec3(.736,.469,.259),vec3(.897,.633,.268),clamp(.165+.488*leaf+.252*patchwork,0.,1.));
     float ground=.948+.386*(patchwork-.5)+.19*(diffuseAge-.5)+.061*fleck2+.145*fleck-.092*line-.103*band;
@@ -926,7 +1019,8 @@ void main(){
     vec3 irisColor=mix(vec3(.082,.051,.027),vec3(.651,.474,.272),smoothstep( .012-aa,.014+aa,length(iris-vec2(.004,-.002))));
     float spark=1.-smoothstep(.003,.006+aa,length(iris-vec2(.008,-.012)));
     c=mix(c,(irisColor+.106*spark)*(.31+bowl*.55)*(1.-.273*storm-.203*dusk),
-        (1.-smoothstep(.031-aa,.033+aa,rad))*(1.-smoothstep(.04,.116,texel)));
+        (oriental?0.:1.)*(1.-smoothstep(.031-aa,.033+aa,rad))*(1.-smoothstep(.04,.116,texel)));
+    if(oriental)c*=mix(vec3(1.114,1.066,.975),vec3(.719,.63,.585),y);
   }
   // Soft highlight shoulder, slight aerial perspective.
   c=sqrt(max(c,vec3(.0001)));
@@ -1092,6 +1186,7 @@ export class GPU{
     const carvings=gl.createTexture()
     // Bind a complete one-pixel placeholder while away from the rear stair.
     gl.activeTexture(gl.TEXTURE12)
+    this.ramps=[]
     this.rampTex=gl.createTexture()
     gl.bindTexture(gl.TEXTURE_2D,this.rampTex)
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,null)
@@ -1251,7 +1346,7 @@ export class GPU{
     if(!invert){
       gl.uniform3fv(u.coverRegion,this.region)
       gl.uniform1i(u.coverMap,10);gl.uniform1i(u.carvedMap,11);gl.uniform1i(u.rampMap,12)
-      gl.uniform1i(u.seatMap,this.seatMap?15:3);gl.uniform1f(u.seatReady,this.seatMap?1:0)
+      gl.uniform1i(u.seatMap,this.seatMap?15:3);gl.uniform1f(u.seatReady,this.seatMap?this.seatRegion:0)
       gl.uniform1i(u.postMap,this.postTier?14:3);gl.uniform1f(u.postReady,this.postTier||0)
       gl.uniform1i(u.wallMap,this.wallReady?13:3);gl.uniform1f(u.wallLoaded,this.wallReady?1:0)
     }
@@ -1268,6 +1363,25 @@ export class GPU{
     for(const m of visible){
       if(passes&&m.bounds&&!passes(m.bounds))continue
       if(invert&&(!m.geo.cast||Math.hypot(m.geo.x-cam.x,m.geo.z-cam.z)>168+m.geo.r))continue
+      // Two very different stones share a texture unit. They are
+      // bound only in the draw calls which actually sample each relief.
+      if(m.geo.name==='龙凤御路石'||m.geo.name==='九龙大石雕'){
+        const style=m.geo.name==='龙凤御路石'?2:3
+        if(this.boundRamp!==style){
+          gl.activeTexture(gl.TEXTURE12)
+          let tex=this.ramps[style]
+          if(!tex){
+            const {size,rows,pixels}=engraving(style)
+            tex=this.ramps[style]=gl.createTexture()
+            gl.bindTexture(gl.TEXTURE_2D,tex)
+            gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,size,rows,0,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
+            for(const edge of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,edge,gl.CLAMP_TO_EDGE)
+            gl.generateMipmap(gl.TEXTURE_2D)
+          }else gl.bindTexture(gl.TEXTURE_2D,tex)
+          gl.activeTexture(gl.TEXTURE0)
+          this.boundRamp=style
+        }
+      }
       if(isCarved!==!!m.geo.spout){isCarved=!isCarved;gl.uniform1f(u.carved,isCarved?1:0)}
       this.draw(m,true)
     }
@@ -1350,15 +1464,6 @@ export class GPU{
   }
   render(world,cam,visible){
     const {w,h,span,dist}=cam,gl=this.gl
-    if(!this.rampReady&&visible.some(m=>m.geo.name==='九龙大石雕')){
-      const {size,rows,pixels}=engraving(3)
-      gl.activeTexture(gl.TEXTURE12)
-      gl.bindTexture(gl.TEXTURE_2D,this.rampTex)
-      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,size,rows,0,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
-      gl.generateMipmap(gl.TEXTURE_2D)
-      this.rampReady=true
-      gl.activeTexture(gl.TEXTURE0)
-    }
     world.evict(m=>{
       if(m.buffer){gl.deleteBuffer(m.buffer);gl.deleteVertexArray(m.vao)}
     },this.memory)

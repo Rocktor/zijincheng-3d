@@ -25,6 +25,38 @@ import {signs} from './materials.js'
 import {installControls,Steering} from './controls.js'
 const get=name=>readFileSync(name,'utf8')
 const html=get('index.html'),letters=new Set(get('tools/characters.txt'))
+// The first view must be a decodable indexed 3D model. Read every
+// reference, not just the first triangle or the screenshot of one route.
+import {gunzipSync} from 'node:zlib'
+import {createHash} from 'node:crypto'
+{
+ const packs=readdirSync('assets').filter(s=>/^entry-?\d+[a-z]?\.bin$/.test(s))
+ const paths=new Set()
+ let total=0
+ for(const f of packs){
+   const z=readFileSync('assets/'+f)
+   const hash=createHash('sha256').update(z).digest('hex').slice(0,12)
+   assert.ok(html.includes(hash),'Orphan or stale opening mesh '+f)
+   const d=gunzipSync(z),n=d.readUInt32LE(16),m=d.readUInt32LE(20)
+   const span=24+6*m,end=span+12*n
+   assert.ok(n%3===0&&n>=3&&n<=2000000&&m>0&&m<=65536&&d.length>=end,f)
+   assert.ok(d.readUInt16LE(12)>0&&[0,4,8].every(i=>Number.isFinite(d.readFloatLE(i))),f)
+   let index=0,fresh=0
+   for(let i=0;i<n;i++){
+     const v=d[span+i]|d[span+i+n]<<8
+     index=(index+((v>>>1)^-(v&1)))&65535
+     if(index===fresh)fresh++
+     if(index>=fresh||index>=m)throw Error('Invalid position reference '+f)
+   }
+   assert.equal(fresh,m,f)
+   if(d.length>end)assert.equal(d.subarray(end+8,end+12).toString(),'WEBP',f)
+   total+=n
+   paths.add(f)
+ }
+ for(const p of [...places,city])assert.ok(paths.has('entry'+p.id+'.bin'),p.name)
+ for(const id of ['3i','3d','3c','3f','21i','21h','38p','38l','2j','2k'])assert.ok(paths.has('entry'+id+'.bin'),id)
+ console.log('Verified opening scenes',packs.length,'vertices',total)
+}
 const book=readFileSync('assets/calligraphy.bin')
 assert.equal(decodeLetters(book.buffer.slice(book.byteOffset,book.byteOffset+book.byteLength)),signs.filter(Boolean).length)
 const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1])
@@ -34,7 +66,7 @@ for(const link of html.matchAll(/(?:href|src)="\.\/([^"]+)"/g))assert.ok(existsS
 for(const file of readdirSync('.').filter(s=>s.endsWith('.js'))){
   for(const link of get(''+file).matchAll(/from '\.\/(.*?)'/g))assert.ok(existsSync(''+link[1]),file)
 }
-for(const asset of ['ashlar','ashlar-n','flags','flags-n','brick','brick-n','plaster','plaster-n','sky','evening','post-study','post-relief','carved-seat','hall-preview']){
+for(const asset of ['ashlar','ashlar-n','flags','flags-n','brick','brick-n','plaster','plaster-n','sky','evening','post-study','post-relief','carved-seat','huangji','hall-preview']){
   const file=readFileSync('assets/'+asset+'.webp')
   assert.equal(file.subarray(8,12).toString(),'WEBP')
 }
@@ -77,7 +109,12 @@ for(const [id,outer,omit] of [[4,20,0],[5,10,6],[7,10,2],[8,0,0],[9,10,0]]){
  }
  if(id===5)assert.ok(!plan.ring&&plan.sides==='solid')
 }
+const notes=get('survey.html')
+assert.equal(notes.split('<article id="').length-1,places.length)
+for(const {slug} of places)assert.ok(notes.includes('<article id="'+slug+'"'))
+assert.ok(get('CREDITS.html').includes('id="huangji"'))
 for(const [name,r] of Object.entries(panorama)){
+ assert.ok(notes.includes(panoUrl(name).replaceAll('&','&amp;')),name)
  assert.match(r,/^\d+ \d+ \d+ \d+$/)
  assert.ok(panoUrl(name).endsWith(r.split(' ')[3]))
 }
@@ -164,8 +201,10 @@ for(const p of [city,...places]){
     if(choices[j][10]?.kind==='plaque')assert.ok(hit.part.startsWith('匾额 · '),context+' '+hit.part)
     const spot=choices[j][10]
     if(spot?.kind==='vessel')assert.match(hit.part,/铜缸|铁缸/,context+' '+hit.part)
+    if(spot?.slug==='vat')assert.ok(hit.distance>c.dist*.5,context+' vessel camera clipped')
+    if(p.id===20&&j===1)assert.equal(hit.part,'慈宁宫',context)
     if(spot?.kind==='study'){
-      const q={stone:'云龙御路石',flower:'琉璃团花',screen:'琉璃团花',shrine:'鎏金铜亭',burner:'鎏金香炉',
+      const q={phoenix:'龙凤御路石',fire:'铜鎏金麒麟',paper:'慈宁宫',backgate:'慈宁门',stone:'云龙御路石',flower:'琉璃团花',screen:'琉璃团花',shrine:'鎏金铜亭',burner:'鎏金香炉',
         posts:'沥粉贴金云龙柱',plinth:'沥粉贴金云龙柱',scales:'沥粉贴金云龙柱',eastgold:'沥粉贴金云龙柱',talon:'沥粉贴金云龙柱',
         crane:'仙鹤与海水山石',runner:'宝座前陈设',votive:'蓝地珐琅器与曲腿高几',chair:'金漆宝座',
         elephant:'宝象与嵌饰高几',luduan:'甪端香熏与方几',tower:'盘龙香亭',dais:'金漆宝座'}[spot.slug]
@@ -207,6 +246,7 @@ for(const p of [city,...places]){
     }
     if(rainStops.includes(p.id)&&j===rainStopIndex(p.id)){
       assert.equal(hit.part,'排水螭首',context)
+      assert.ok(hit.distance>c.dist*.56,context+' spout camera clipped')
       const ribbon=streams(c,v,true)
       assert.ok(ribbon.data.length>0&&ribbon.data.length%21===0,context+' stream')
     }
@@ -217,7 +257,8 @@ for(const p of [city,...places]){
       for(let k=0;k<wet.data.length;k+=7)assert.ok(Number.isFinite(wet.data[k]+wet.data[k+1]+wet.data[k+2]))
       if(j===11)assert.equal(hit.part,'排水螭首',context)
     }
-    if(p.id>=0&&!shared.includes(choices[j][0]))assert.equal(hit.id,p.id,context+' '+hit.part)
+    const expectedOwner=p.id===20&&spot?.slug==='backgate'?38:p.id
+    if(p.id>=0&&!shared.includes(choices[j][0]))assert.equal(hit.id,expectedOwner,context+' '+hit.part)
     if(p.id===3&&j===3){
       const a=v.find(m=>m.geo.name==='太和殿')
       assert.equal(a.markers.length,procession.length)

@@ -1,0 +1,13 @@
+// This line is executed near the start of the HTML response, before
+// the camera tables, shaders or images are on the wire.
+(()=>{
+const {routes,hashes}=__ROUTING__
+const [slug,num]=location.hash.slice(1).split('/')
+const [id,links,variants,indoor]=Object.prototype.hasOwnProperty.call(routes,slug)?routes[slug]:routes.taihe
+const idx=Object.prototype.hasOwnProperty.call(links,num)?links[num]:+num||0
+const inside=indoor.includes(idx),variant=Object.prototype.hasOwnProperty.call(variants,idx)?variants[idx]:''
+const pack=variant[0]==='@'?variant.slice(1):id+(variant||(inside&&hashes[id+'i']?'i':''))
+const listeners=new AbortController()
+const data=fetch('./assets/entry'+pack+'.bin?v='+hashes[pack],{priority:'high',cache:'force-cache',signal:listeners.signal}).then(r=>r.ok?r:null).catch(()=>null)
+window.palaceOpening={id,idx,num,inside,listeners,data}
+})()

@@ -1,3 +1,5 @@
+import {cx,ciCourt,pathTop,pathWidth,front,qilinX,plinthRails,gateWing} from './west.js'
+import {deepGate,stairCourt,ningCourt} from './deepgate.js'
 import {C,M,TAU,sides,lerp,norm,sub,cross} from './geometry.js'
 import {hall,plaque,belt} from './halls.js'
 import {deck,stair,rail} from './stone.js'
@@ -67,24 +69,25 @@ function wing(g,width,height,depth,base=1.11){
  for(let v of sides)g.at(0,base+.047,v*(depth*.5-.073),v<0?PI:0,()=>panel(g,width-.178,height-base-.18))
  roof(g,{w:width+.66,d:depth+.956,h:1.03,y:height,scale:.361,lift:.198,beasts:3})
 }
-function raisedPath(g,w,H,zStart,zEnd,yEnd=H){
+function raisedPath(g,w,H,zStart,zEnd,yEnd=H,railing=true){
  const run=zStart-zEnd
  const h=min(H,yEnd)-.065
  g.box(0,.062,zStart-run*.5,w,h,run,0xcbb99f,M.stone,2.63)
  const p=(s,k)=>[w*.499*s,H+(yEnd-H)*k,zStart-run*k]
- g.quad(p(-1,0),p(1,0),p(1,1),p(-1,1),0xd2c3af,M.pave,[0,0,2.23,run*.3],1,[0,1,0])
+ g.quad(p(-1,0),p(1,0),p(1,1),p(-1,1),0xd2c3af,M.pave,[0,0,w*.366,run*.3],1,[0,1,0])
  for(let v of sides){
    const p0=p(v,0),p1=p(v,1)
    g.quad(p0,p1,[p1[0],h-.1,p1[2]],[p0[0],h-.1,p0[2]],C.stone,M.marble,[0,0,run*.49,.18],1,[v,0,0])
-   rail(g,p0,p1,{s:.784})
+   if(railing)rail(g,p0,p1,{s:.784})
  }
 }
 // A double return moulding is cast around each red, nail-studded leaf.
 // Opposite door leaves have their own hinges. Only the reveal is shared.
-function leaves(g,width,H,open=false,bronze=false){
+function leaves(g,width,H,open=false,bronze=false,temple=false){
  for(let v of sides)g.at(v*width*.5,0,0,open?v*1.457:0,()=>{
    const w=width*.4975,x=-v*w*.5
-   g.box(x,.016,0,w,H-.032,.157,0x9d281b,M.wood,2.25)
+   const distant=temple&&g.level<2
+   g.box(x,.016,0,w,H-.032,.157,distant?C.white:0x9d281b,distant?M.studded:M.wood,distant?0:2.25)
    if(!g.level)return
    for(const u of sides){
      g.box(x,.046,u*.086,w,.175,.033,bronze?0x9e7336:0x7a3026,M.bronze)
@@ -92,10 +95,10 @@ function leaves(g,width,H,open=false,bronze=false){
      for(let i=1;i<5;i++)g.box(x+w*(i/5-.5),.183,u*.078,.008,H-.296,.007,0x762518,M.wood)
      const X=x-v*w*.329
      g.piece('门钹',X,H*.435,.099*u,.423,u<0?PI:0,(m,l)=>ring(m,l,v),.52,5)
-     if(!open&&u<0&&!g.macro)continue
+     if(distant||temple&&u<0||!open&&u<0&&!g.macro)continue
      for(let row=0;row<9;row++)for(let j=0;j<9;j++){
        let a=x+v*(j-4)*w*.109,b=H*(.102+row*.103)
-       g.oval(a,b,u*.092,.04,.04,.037,0xd5a350,M.gilded,g.level===2?7:4)
+       g.oval(a,b,u*.092,.04,.04,.037,0xd5a350,M.gilded,temple?5:g.level===2?7:4)
      }
    }
  })
@@ -221,8 +224,8 @@ function gateDeck(g,w,d,h,stairs,run,center,back=false){
 }
 function chapels(world){
  for(const [id,name,x,z,W,D,H,sign] of [
-   [37,'宁寿门',293.35,-131.42,28.22,12.042,1.52,-1],
-   [38,'慈宁门',-223.44,-68.13,24.338,11.535,1.504,33],
+   [37,'宁寿门',292.62,-131.42,28.22,12.042,1.52,-1],
+   [38,'慈宁门',cx,-68.13,24.338,11.535,pathTop,33],
    [41,'武英门',-221.69,336.81,30.63,14.05,1.295,44],
    [42,'文华门',186.48,336.12,29.1,13.84,1.318,45],
    [48,'养性门',292.56,-262.04,20.33,10.89,1.067,-1]]){
@@ -230,19 +233,35 @@ function chapels(world){
    const eave=large?7.38:yx?5.961:6.79
    const dw=W+3.068,dd=D+3.58,stairs=ning?12.27:ci?11.55:yx?8.562:9.13,run=H*2.393
    world.add(name,x,z,W*.763,id,g=>g.at(x,H,z,0,()=>{
+     if(ci){
+       hall(g,{w:W,d:D,eave:6.936,height:12.37,plinth:.076,n:[4.629,4.677,5.726,4.677,4.629],m:[3.459,4.617,3.459],
+         edge:2.582,scale:.698,radius:.289,kind:'gable',screen:deepGate(38,leaves),beasts:7,ornament:1.332})
+       return
+     }
+     if(ning){
+       hall(g,{w:W,d:D,eave:7.117,height:13.184,plinth:.061,n:[5.185,5.716,6.418,5.716,5.185],m:[3.679,4.684,3.679],
+          edge:2.39,scale:.702,radius:.282,kind:'gable',screen:deepGate(37,leaves),gilding:37,beasts:7,ornament:1.502})
+       return
+     }
      hall(g,{w:W,d:D,eave,height:large?14.135:yx?11.33:12.71,n:5,m:3,edge:large?2.276:1.992,scale:yx?.579:large?.707:.647,kind:'gable',mode:'gate',beasts:5,ceremonial:true,fullGates:true,sign,ornament:1.23})
    }),{y:6.9,range:.75})
    world.add(name+'前阶',x,z,dw+3,id,g=>g.at(x,0,z,0,()=>{
-     gateDeck(g,dw,dd,H,stairs,run,stairs*.305,large||yx)
+     if(ning||ci)stairCourt(g,dw,dd,H,run,ning?ningCourt:ciCourt)
+     else gateDeck(g,dw,dd,H,stairs,run,stairs*.305,large||yx)
      for(let v of sides){
-       if(ning||ci)g.at(v*(W*.5+3.525),0,D*.363,-v*.618,()=>wing(g,8.74,5.52,1.131))
-       if(ning||yx)lion(g,v*(stairs*.5+(ning?1.59:1.29)),.069,dd*.5+run-.166,v,ning?.672:.598,true)
+       if(ci)gateWing(g,v)
+       if(ning)g.at(v*(W*.5+3.525),0,D*.363,-v*.618,()=>wing(g,8.74,5.52,1.131))
+       if(ning)lion(g,v*3.902,.064,dd*.5+run+.531,v,.818,true,'ning')
+       if(yx)lion(g,v*(stairs*.5+1.29),.069,dd*.5+run-.166,v,.598,true)
        if(large)g.at(v*(W*.5+4.55),0,0,0,()=>partition(g,9.072,4.64,1.16))
-       if(ci)auspice(g,v*(stairs*.5+.974),.071,dd*.5+run-.338,v,'麒麟',.841)
+       if(ci)auspice(g,v*qilinX,.074,dd*.5+run+.031,v,'麒麟',.947)
      }
-     if(ning||ci){
-       const start=-dd*.5+.05,end=ning?-36.114:-25.128
-       raisedPath(g,stairs,H-.007,start,end,1.932)
+     if(ning)raisedPath(g,ningCourt.pass,H-.007,-dd*.5+.05,-39.515,1.932)
+     if(ci){
+       plinthRails(g,dd,run)
+       raisedPath(g,pathWidth,H-.008,-dd*.5+.046,front-z-.019,H-.008,false)
+       for(let v of sides)for(let target of [-78.284,-90.41])
+         stair(g,v*pathWidth/2,H-.01,target-z,3.78,H-.082,2.337,{rot:-v*PI/2,step:.157,s:.59})
      }
    }),{y:3.36,range:.729})
  }

@@ -131,7 +131,7 @@ function frame(){
   }
   steer()
   cam=camera(state,...size())
-  cam.snow=gpu.snow&&gpu.strong
+  cam.snow=gpu.snow&&gpu.strong;cam.wet=gpu.wet
   visible=world.visible(cam,false,!!gpu.software)
   gpu.trackScreen?.(cam,visible,queue)
   trackMaps?.(cam,visible)

@@ -1,3 +1,5 @@
+import {westPalace,cx} from './west.js'
+import {nx,eastPrecinct} from './precinct.js'
 import {burner,shrine,vacantBase,squareGuard,screenWalls,octagon} from './furnishings.js'
 import {axisData} from './frames.js'
 import {C,M,TAU,sides,clamp,rng,lerp} from './geometry.js'
@@ -318,10 +320,8 @@ function ceremonialTerrace(world,id,x,z,width,depth,h){
     for(let dir of sides){
       rail(g,[dir*width*.5,h,t],[dir*width*.5,h,-t])
       rail(g,[dir*4.41,h,t],[dir*(width*.5-3.67),h,t])
-      if(id===20||id===21)for(let a of [6.56,11.13])ding(g,a*dir,h,t-1.66,.85)
-      if(id===20||id===21)stair(g,(width*.5-2.036)*dir,h,t,3.21,h-.05,3.91,{rails:true,s:.83})
     }
-    if(id===21||id===23)sunClock(g,width*.39,h,0)
+    if(id===23)sunClock(g,width*.39,h,0)
     stair(g,0,h,t,8.81,h-.05,4.04,{rails:true,s:.88,center:2.91})
   }))
 }
@@ -332,17 +332,17 @@ export function morePalaces(world){
     world.add('穿廊',x,z,16,id,g=>g.at(x,0,z,PI/2,()=>row(g,13.87,8.7,7.21,{open:true})),{detail:1})
   }
   wenyuan(world)
-  for(let [id,name,x,z,w,d] of [[20,'慈宁宫',-223.36,-117.01,37.21,20.13],[21,'皇极殿',292.45,-195,43.88,21.11],
-    [22,'宁寿宫',293.77,-226.33,42.17,14.45],[23,'奉先殿',181.96,-161.74,46.41,24.41]]){
+  for(let [id,name,x,z,w,d] of [[20,'慈宁宫',cx,-117.01,37.21,20.13],[21,'皇极殿',nx,-195,43.88,21.11],
+    [22,'宁寿宫',nx,-226.33,42.17,14.45],[23,'奉先殿',181.96,-161.74,46.41,24.41]]){
     outbuilding(world,id,name,x,z,w,d,0,{n:id===20||id===22?7:9,m:id===22?3:id===23?4:5,double:id!==22,rise:1.87,
       eave:7.47,edge:2.32,kind:id===20||id===22?'gable':'hip',height:id===22?15.25:19.32,beasts:7,ornament:2.24,step:1.93})
-    if(id!==22)ceremonialTerrace(world,id,x,z+d*.5+7.51,id===23?40:w*.881,12,1.93)
+    if(id===23)ceremonialTerrace(world,id,x,z+d*.5+7.51,40,12,1.93)
   }
-  world.add('宁寿宫连台',293,-211.87,28,22,g=>deckAt(g,293,-211.87,42.04,11.13,1.91))
+  westPalace(world)
+  eastPrecinct(world)
   outbuilding(world,23,'奉先殿后殿',182.14,-191.72,46.62,14.04,0,{n:9,m:2,kind:'hip',height:15.19,step:1.93,sign:-1})
   world.add('奉先殿穿堂',182.11,-179.17,18,23,g=>g.at(182.11,0,-179.17,PI/2,()=>{
     deck(g,12,19,1.91)
     g.at(0,1.91,0,0,()=>row(g,12.7,18.95,11.47))
   }))
 }
-function deckAt(g,x,z,w,d,h){g.at(x,0,z,0,()=>deck(g,w,d,h))}

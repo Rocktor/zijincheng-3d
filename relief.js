@@ -304,6 +304,66 @@ function nineDragonField(){
   }
   return F
 }
+// A long-tailed bird opposite the coiled dragon. Layout inferred from
+// the visible edge and the catalogue's dragon-and-phoenix identification.
+// Separate terraces on the carved plumes leave a shadow in each channel.
+function flyingPhoenix(F){
+ const {spot,stroke,spiral}=F
+ const lines=(path,r,h)=>stroke(path,r,h)
+ const plumage=(x,y,u,v,tx,ty,w,h,split=.38)=>{
+   const point=(s,d=0,r=3,e=h)=>{
+     const a=(1-s)*(u-x)+s*(tx-u),b=(1-s)*(v-y)+s*(ty-v),p=1/(Math.hypot(a,b)||1)
+     const z=1-s
+     return [x*z*z+2*z*s*u+tx*s*s-b*p*d,y*z*z+2*z*s*v+ty*s*s+a*p*d,r,e]
+   }
+   lines([point(0,0,w*.38),point(.29,0,w*.896),point(.55,0,w),point(.818,0,w*.51),point(1,0,.7)],w,h)
+   lines([point(.08,0,2.4,h+3),point(.42,0,2.7,h+3),point(.87,0,.93,h+1)],1.7,h+3)
+   for(let i=0;i<6;i++){
+     const a=.169+i*.084
+     for(const v of sides){
+       const d=w*v*(a>.55?.55:.7)
+       lines([point(a,0,1.35,h+1.7),point(a+.061,d*split,2.2,h+1),point(a+.089,d,1.17,h*.811)],2,h)
+     }
+   }
+ }
+ // Five curved tail feathers with pairs of raised eyes.
+ for(let i=0;i<5;i++){
+   const x=564+i*65,y=721+Math.cos(i*1.5)*58
+   const b=684+i*11
+   lines([[b,453,12],[768+i*24,548+i*7,11],[x-26,681+i,17],[x,y,19],[x+36,y+27,3]],10,26)
+   lines([[b,453,3],[762+i*24,548+i*7,3],[x-27,681+i,4],[x,y,4],[x+36,y+27,.6]],3,29)
+   spot(x,y,18,32,.731)
+   spiral(x+2,y,13,2.4,1,1,36)
+ }
+ for(let j=0;j<9;j++){
+   plumage(713,374,885-4*j,374-24*j,927-j*15,288-j*26,11+j*.344,24+j*.86)
+   plumage(671,378,551-j*3,445+j*7,494+j*8,450+j*18,11,21+j*.873)
+ }
+ for(let j=0;j<8;j++){
+   plumage(693,374,751+j*7,383,854-14*j,315-j*18,11.75,32)
+   plumage(671,378,581,419,551+j*11,473+j*14,10,29)
+ }
+ lines([[725,499,26,29],[715,456,47,41],[676,394,57,45],[645,345,39,38],[653,285,26,37],[686,250,24,36],[668,208,18,36],[626,209,17,36]],42,39)
+ for(let i=0;i<6;i++) for(let j=-2;j<3;j++){
+   const x=655+i*11+17*j,y=345+18*i-j*8
+   lines([[x-11,y,4],[x,y+6,3.4],[x+9,y-3,3.1]],3,47-2*Math.abs(j))
+ }
+ for(let i=0;i<6;i++)plumage(648,224+i*8,671+i*13,163+i*6,747+i*11,114+i*19,7,32)
+ spot(626,206,31,43,.871)
+ lines([[616,209,18],[592,212,11],[568,221,1]],12,43)
+ lines([[605,222,9],[588,222,5],[579,229,.8]],6,39)
+ lines([[605,195,6],[624,185,8],[657,193,1]],6,44)
+ spot(617,204,11,49,.898)
+ spot(615,202,4,54)
+ for(let i=0;i<4;i++)plumage(629,227,686,271+i*9,624-i*9,303+i*10,6,35)
+ for(let j of sides){
+   const x=623+61*j,y=556-j*15
+   lines([[676,421,14],[646+43*j,493,10],[x,y,8]],11,35)
+   for(let i=0;i<3;i++)lines([[x,y,7],[x-24+i*28,y+21,6],[x-36+i*31,y+39,2],[x-24+i*31,y+41,.5]],4,34)
+ }
+ spot(500,217,24,35)
+ for(let k=0;k<7;k++)plumage(500,208,482+(k-3)*12,177,515+(k-3)*17,133+Math.abs(k-3)*10,6,21)
+}
 const designs=[]
 export const carvingSize=896,styles=2
 export function engraving(style=0){
@@ -319,7 +379,10 @@ export function engraving(style=0){
       }
     }
     sea(F);frame(F)
-    if(style===1){
+    if(style===2){
+      cloudDragon(F,284,422,.491,.824,1,.038)
+      flyingPhoenix(F)
+    }else if(style===1){
       cloudDragon(F,272,422,.491,.744,1,.16)
       cloudDragon(F,728,422,.491,.744,-1,-.16)
     }else cloudDragon(F,500,454,.997,1,1,0)

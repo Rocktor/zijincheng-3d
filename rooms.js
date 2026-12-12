@@ -1,3 +1,5 @@
+import {huangjiSeat,huangjiBack,huangjiWell} from './east-throne.js'
+import {goldPost} from './powder.js'
 // The public panoramas establish sight lines and relative placement, not
 // survey dimensions. These are the central bays, within each hall's own
 // columns and shell. At distant LOD the closed exterior is sufficient.
@@ -20,8 +22,8 @@ export const rooms={
   7:[37,6.138,-1.623,4.631,1.206,.108,3.345,8.636,9.847,11.168],
   8:[40,4.712,-1.973,3.183,1.245,.086,3.415,6.728,8.348,10.72],
   19:[42,5.592,-2.030,3.519,1.098,.068,3.522,7.617,8.78,12.77],
-  21:[43,6.123,-1.696,4.718,1.273,.092,3.646,7.36,10.083,10.738],
-  40:[48,5.546,-2.108,3.118,.932,.056,3.336,6.697,9.223,8.85]
+  21:[43,6.517,-3.333,4.317,1.223,.079,3.417,8.472,11.069,11.3],
+  40:[48,5.546,-2.108,3.118,.932,.056,3.336,5.592,8.451,8.85]
 }
 const faces=['中和殿','保和殿','乾清宫','交泰殿','养心殿','皇极殿','长春宫']
 const nameOf=i=>faces[[4,5,7,8,19,21,40].indexOf(i)]
@@ -272,6 +274,7 @@ function inkPainting(g,w,h,i){
 }
 
 function throneGroup(g,l,id){
+ if(id===21)return huangjiSeat(g,l)
  const qian=id===7,huang=id===21,zhong=id===4,bao=id===5
  const Z=qian?-2.246:zhong?-1.542:-1.659
  let y=zhong?.196:dais(g,l,id)
@@ -457,6 +460,12 @@ function cabinets(g,l,id){
 function chamber(g,l,i,W,D,plan,S){
  const darkened=i===4||i===40,H=7.679
  const half=W/2,depth=D/2
+ // Continuous paper backing behind the independent rails and lights.
+ // Keep the six inner faces solid even when the exterior is not resident.
+ for(const v of sides){
+   g.box(v*(half-.243),-.011,0,.069,H-.001,D-.407,0x471f15,B,1.663,true)
+   g.box(0,-.011,v*(depth-.204),W-.369,H-.001,.063,0x4e2316,B,1.719,true)
+ }
  g.box(0,-.045,0,W-.37,.064,D-.281,0x70615e,M.floor,.902)
  // Deep painted soffit with an offset lattice. A real ceiling closes
  // the room so that weather and light do not pass through the rafters.
@@ -503,21 +512,21 @@ function chamber(g,l,i,W,D,plan,S){
    for(let v of sides)for(let d of sides)
      columns.push({x:v*(i===19?5.486:4.19),z:d*(i===19?3.323:3.96),front:d>0})
  }
- for(const {x,z} of columns){
-   const col=darkened?0x641e19:i===21?0xbc7d23:0xae251e
-   g.post(x,.107,z,.405,H-.824,col,i===21?M.gold:B,l?16:10)
+ for(const {x,z,central} of columns){
+   if(i!==21||!central)g.post(x,.107,z,.405,H-.824,darkened?0x641e19:0xae251e,B,l?16:10)
    g.lathe(x,0,z,[[0,.577],[.204,.579],[.241,.503],[.279,.429],[.359,.418]],0x9e9385,M.stone,10)
    g.box(x,6.881,z,.864,.457,.866,0xc4ab82,M.hexiPost)
    if(l>0)g.box(x,7.33,z,1.106,.227,1.084,0xd2b377,M.hexiBand)
  }
  if(i===8||i===19)well(g,l,i)
- if(i!==4)rearWall(g,i)
+ if(i===21)huangjiBack(g,l)
+ else if(i!==4)rearWall(g,i)
  else{
    // A low beam across the open rear lattice.
    g.box(0,4.329,-3.656,7.027,.304,.244,0x853824,B)
    g.box(0,4.605,-3.677,7.024,.046,.27,light,G)
  }
- if(i!==8&&i!==19&&i!==40){
+ if(i!==8&&i!==19&&i!==40&&i!==21){
    carpet(g,0,.027,depth*.519,9.26,depth*.893,M.hallRug,i===7?0x9a7662:0xeac697)
  }
  function texts(index,x,y,z,w,h){
@@ -538,7 +547,7 @@ function chamber(g,l,i,W,D,plan,S){
  else if(i===7){texts(2,5.178,1.482,.572,.883,5.402);texts(3,4.133,1.622,-2.82,.681,4.015)}
  else if(i===8)texts(4,4.443,1.216,-1.822,.695,4.082)
  else if(i===19)texts(5,2.338,1.503,-2.121,.459,2.648)
- else if(i===21)texts(6,4.318,1.239,-1.448,.726,4.976)
+ else if(i===21)texts(6,4.318,1.052,-1.448,.674,4.883)
 }
 function well(g,l,i){
  const s=i===8?1:1.2,R=2.469*s,n=8
@@ -588,12 +597,25 @@ export function room(g,key,W,D,head,floor,plan){
  const r=hypot(W*.5,D*.5,head*.5)
  const names=nameOf(key)
  g.at(0,floor+.042,0,0,()=>{
+   const first=g.pieces.length
    const q=local(g,names+' · 明间',3.793,0,r/S,S,(m,l)=>chamber(m,l,key,W/S,D/S,plan,S),1.91,10.821)
    q.hall={key,S,cy,z:-1.068,distance,span,minW,sw:W,sd:D,head:head-floor}
    if([8,19,40].includes(key))local(g,names+' · 陈设',1.772,-.143,8.672,S,(m,l)=>cabinets(m,l,key),1.243,11)
    else local(g,names+' · 御座',2.103,-1.049,6.522,S,(m,l)=>throneGroup(m,l,key),1.616,11)
+   if(key===21){
+     // The four central gilded posts stand on the column grid. Other
+     // internal supports remain red. The plinth is part of chamber().
+     for(const {x,z,front,central} of innerGrid(plan))if(central){
+       g.piece('皇极殿 · 沥粉贴金柱',x,3.565*S,z,3.727*S,0,(m,l)=>
+         m.at(0,-3.565*S,0,0,()=>goldPost(m,l,Math.sign(x),front?0:1,[.407*S,6.968*S,.283*S])),.924*S,0)
+       g.pieces.at(-1).post=true
+     }
+     const w=local(g,'皇极殿 · 八角藻井',6.941,0,4.143,S,huangjiWell,1.071,5)
+     w.enclosed=true
+   }
    plume(g,key,S)
    plaque(g,number,0,S*y,S*z,w*S,h*S,slope)
+   for(let j=first;j<g.pieces.length;j++)g.pieces[j].inner=q.hall
  })
 }
 function plume(g,key,S){

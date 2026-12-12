@@ -8,11 +8,11 @@ import {sculpt} from './ceramic.js'
 export const signs=['午門','','太和門','太和殿','中和殿','保和殿','乾清門','乾清宮','交泰殿','坤寧宮','欽安殿','神武門',
   '東華門','西華門','體仁閣','弘義閣','武英殿','文華殿','文淵閣','養心殿','慈寧宮','皇極殿','寧壽宮','奉先殿',
   '昭德門','貞度門','景運門','隆宗門','協和門','熙和門','坤寧門','順貞門','天一門','慈寧門','養性殿','位育齋',
-  '建極綏猷','正大光明','允執厥中','皇建有極','無為','養心門','中正仁和','仁德大隆','武英門','文華門','澄瑞亭','浮碧亭','德洽六宮']
+  '建極綏猷','正大光明','允執厥中','皇建有極','無為','養心門','中正仁和','仁德大隆','武英門','文華門','澄瑞亭','浮碧亭','德洽六宮','寧壽門']
 const {sin,cos,PI,abs,sqrt,hypot,min,max}=Math
 const gilt=0xffd069,amber=0xc58338,rose=0xb72921,midnight=0x13234b
 const forms=new Map()
-export const layer=i=>i<=32?M.sign+i:i>45?M.gardenText+i-46:M.extra+i-33
+export const layer=i=>i===49?M.sign+1:i<=32?M.sign+i:i>45?M.gardenText+i-46:M.extra+i-33
 export function decodeLetters(buffer){
  const data=new DataView(buffer)
  let n=0
@@ -37,17 +37,18 @@ export function decodeLetters(buffer){
  return count
 }
 export const letters=()=>resource('./assets/calligraphy.bin',async res=>decodeLetters(await res.arrayBuffer()))
-const pierced=i=>[19,21,22,23,34,35].includes(i)
+const pierced=i=>[19,21,22,23,34,35,49].includes(i)
 const isPanel=i=>i>=36&&i<=43&&i!==41||i===48
 const topSeal=i=>[10,21,22,32,34,36,39].includes(i)
 export function pigment(i){
+ if(i===49)return [0xa7aec6,0x514327,0x65331b]
  if(i===48)return [0x21191a,0xd8a05a,0x713320]
  if(i===19)return [0x513731,0xe1b16a,0x73382b]
  if(i===9)return [0xc9b89f,0x4d3019,0x976842]
  if(i===37)return [0x171d1f,0xf0d69b,0x4d271e]
  if(i===42)return [0xba693c,0x221311,0x712e20]
  if(i===40)return [0xe4c896,0x211e19,0x965038]
- if(i===43)return [0xb78a59,0x271912,0x764328]
+ if(i===43)return [0xb98d5f,0x221b1a,0x764328]
  if(i===22)return [0x657e96,0xe9b558,0xa45035]
  if(isPanel(i))return [i===38?0xc89648:0xffbf42,0x251a15,0x8d3120]
  const b=[0x1c4081,0x1c3270,0x172e76,0x143a8f,0x284682,0x1a3271]
@@ -204,7 +205,7 @@ function moulding(g,l,w,h,i){
 // Carved openwork. The frame here is deliberately pierced, with a
 // scrolling ground behind the swimming bodies, turned heads and claws.
 function cloudFrame(g,l,w,h,id){
- const Z=min(w,h),walnut=id===19,giltOld=id===22||walnut
+ const Z=min(w,h),walnut=id===19,giltOld=id===22||id===49||walnut
  const inner=giltOld?0x544234:0x834217,light=walnut?0xad6e46:giltOld?0xb3986f:0xf6be57
  const gold=walnut?0x83432a:giltOld?0x997b58:0xd8953c
  const [W,H]=[w*.5,h*.5]
@@ -328,6 +329,22 @@ function panel(g,l,i,w,h){
    g.at(0,h*.5-d*.641,.0006,0,()=>square(g,d,min(.007,.01*Z),i,l))
  }
  const dark=0x742421
+ if(i===43){
+   // The Ren De Da Long tablet has two narrow vermilion rules on
+   // ochre. The round dark fixtures sit just below the lower rule.
+   const rimTone=0xb4916f
+   rim(-.003,.02,-.003,.007,0xa42b1d,M.vermilion)
+   rim(.02,.076,.007,.008,rimTone,M.board)
+   rim(.076,.112,.008,.012,0xad3320,M.vermilion)
+   rim(.112,.152,.012,.009,rimTone,M.board)
+   rim(.152,.172,.009,.006,0x7b6953,M.board)
+   rim(.172,.172,.006,rear,0x563724,M.vermilion)
+   for(const v of sides){
+     g.rod([v*w*.358,h*.571,-.086*Z],[v*w*.358,h*.826,-.11*Z],.014*Z,0x695139,M.bronze,7)
+     g.oval(v*w*.368,-h*.581,.06*Z,.079*Z,.06*Z,.043*Z,0x482b24,M.bronze,11)
+   }
+   return
+ }
  if(inside){
    const red=i===37?0x644329:i===40?0xa6593a:0xb63d25
    const lip=i===40?0xefe1b6:i===37?0xbba982:0xe6ae5b

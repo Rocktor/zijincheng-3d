@@ -8,9 +8,11 @@
 
 打开后先到太和殿。左上方的「飞檐细看」从屋脊上方看仙人和十只走兽，点名称放大，左右箭头沿着屋脊移动。底部「石龙」对准殿前御路，继续选「殿内」「金柱」「宝座」「藻井」可看殿内陈设。点左下角标题可读当前构件的介绍。
 
+[建筑核对录](survey.html)可以按地点或构件查到各处文献形制、全景可见、比例推定和未核范围。核对录是独立页面，游览时不预载全景或文献。
+
 「导览」共 51 处地点，包含中轴十二站、两翼宫院与城垣等三十九处旁访。可沿以下路线游览。
 
-- **匾额寻踪** 收录 40 块檐下匾额和 8 块殿内横匾。选择匾名可连续看上一匾、下一匾。详见[各张底图、作者与许可](CREDITS.html)。部分满蒙字形尚待校勘。
+- **匾额寻踪** 收录 41 块檐下匾额和 8 块殿内横匾。选择匾名可连续看上一匾、下一匾。详见[各张底图、作者与许可](CREDITS.html)。部分满蒙字形尚待校勘。
 - **殿内陈设** 收有八座宫殿的明间视角。**宫门瑞兽** 可切换六对铜狮及两处角兽。室内家具与动物细部为视觉推定。
 
 - **建筑细看** 按构件分组。「各处飞檐」可在 45 处檐角间切换。太和殿还有垂兽、大吻、勾头滴水、斗栱、套兽和彩椽。选「丹陛」查看铜鹤、铜龟、日晷等六件陈设。去皇极门前的九龙壁可以点击龙身逐条近看。
@@ -37,6 +39,11 @@
 | #taihemen/lion | 太和门铜狮 |
 | #huangjimen/vat | 皇极门前铜缸 |
 | #taihe/1 | 从御道仰看太和殿 |
+| #ciningmen/phoenix、#ciningmen/fire | 龙凤御路石与铜麒麟 |
+| #cining/yard、#cining/paper | 甬道与四椀菱花 |
+| #ningshoumen/steps、#ningshoumen/wind | 三出阶和方格风窗 |
+| #huangji/inside、#huangji/leaves、#huangji/octagon | 明间、七扇座屏、八角藻井 |
+| #ningshou/shutter、#ningshou/flues | 直棂吊搭窗及后院烟囱 |
 | #taihe/2 | 匾额与斗栱 |
 | #taihe/3 | 脊兽 |
 | #taihe/4 | 丹陛 |
@@ -100,7 +107,11 @@
 
 | 模块 | 用途 |
 | --- | --- |
-| tools/arrival.mjs、first.mjs、compact.mjs | 从同一个三维场景烘焙小体积入口包，首帧渲染与手势 |
+| tools/begin.mjs、arrival.mjs、first.mjs、compact.mjs、primers.mjs | 从同一个三维场景烘焙小体积入口包，首帧渲染与手势 |
+| tools/survey.mjs、survey.html | 建筑核对录、逐条资料和实景机位，单独生成 |
+| deepgate.js、carvers.js、west.js、precinct.js | 宁寿门、慈宁门、门窗、踏跺及东西两处月台 |
+| east-throne.js、tools/east-carving.mjs | 皇极殿明间和经许可的装饰材质 |
+| visibility.js | 视点外与不透明墙体背后的遮挡剔除 |
 | frames.js、rooms.js、viewsources.js | 柱网、各殿内景及参考全景坐标 |
 | glazed.js、vessels.js、furnishings.js、guardians.js | 琉璃石作、门海、丹陛陈设和狮子 |
 | model.js、geometry.js、scene.js | 装配世界、网格构造、视锥筛选、精度切换、缓存回收、三角形射线拾取 |
@@ -148,4 +159,12 @@
 在[明间六柱](https://rocktor.github.io/zijincheng-3d/#taihe/posts)可切换[龙首](https://rocktor.github.io/zijincheng-3d/#taihe/24)、[龙爪](https://rocktor.github.io/zijincheng-3d/#taihe/talon)、鳞甲和柱础。可从[宝座](https://rocktor.github.io/zijincheng-3d/#taihe/25)进入陈设近景，或仰看[蟠龙藻井](https://rocktor.github.io/zijincheng-3d/#taihe/26)。
 
 
-请先重绘两个金柱高度文件，再生成座屏材质与首屏小样。更新美术资源后运行一次 npm run build 和 npm test。
+使用 tools/powder.mjs 生成两档柱身高度图，再生成座屏材质与首屏小样。更新美术资源后运行一次 npm run build 和 npm test。
+
+### 宫院与实景校核
+
+[核对录](survey.html)逐处列出文献记载、全景观察、推定、待查项，含故宫博物院实景入口。实景用于对照，未将馆方全景图作为模型纹理。
+
+[宁寿门](https://rocktor.github.io/zijincheng-3d/#ningshoumen/steps) · [皇极殿](https://rocktor.github.io/zijincheng-3d/#huangji/inside) · [七扇座屏](https://rocktor.github.io/zijincheng-3d/#huangji/leaves) · [宁寿宫](https://rocktor.github.io/zijincheng-3d/#ningshou/shutter) · [慈宁宫](https://rocktor.github.io/zijincheng-3d/#cining/yard) · [慈宁门](https://rocktor.github.io/zijincheng-3d/#ciningmen/three)
+
+改动实景索引后运行 node tools/survey.mjs。离线装饰采样详见 tools/east-carving.mjs，首屏材质详见 tools/primers.mjs。金柱、皇极殿陈设和底图小样变更后，在项目根目录运行 node tools/primers.mjs，再构建与测试。

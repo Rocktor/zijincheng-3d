@@ -1,3 +1,17 @@
+import * as registry from './anchors.js'
+import {concealment} from './visibility.js'
+const {anchors,blocks=[]}=registry
+const interiors=anchors.filter(a=>a.kind==='hall')
+// The six faces of the inner lining are all opaque. Projected size of
+// furniture is independent of any tour route. Only use the interior set
+// when the eye is strictly inside, keeping margin for door sills and steps.
+function roomContaining(x,y,z){
+ for(const a of interiors){
+   if(Math.abs(x-a.x)>=a.sw*.5-.537||Math.abs(z-a.z)>=a.sd*.5-.537)continue
+   const floor=a.y-3.793*a.S
+   if(y>floor+.084&&y<floor+7.423*a.S)return a
+ }
+}
 import {Mesh,clamp} from './geometry.js'
 // The camera target and the view height at its plane are expressed in metres.
 // A short focal length gives a true perspective close-up. The overhead view uses a long lens.
@@ -38,7 +52,8 @@ export function camera(s,w,h){
       if(dx*u+dy*v+dz*w>Math.abs(u)*hx+Math.abs(v)*hy+Math.abs(w)*hz+.17)return false
     return true
   }
-  return {...s,w,h,courtInterior,containsBox,aspect:w/h,a,b,c,dist,focal,eye,cx,cy,project,intersects}
+  const lining=courtInterior?null:roomContaining(...eye)
+  return {...s,w,h,lining,courtInterior,containsBox,aspect:w/h,a,b,c,dist,focal,eye,cx,cy,project,intersects}
 }
 export class World{
   constructor(){this.items=[];this.loaded=new Set();this.serial=0;this.bytes=0;this.frame=0}
@@ -52,9 +67,10 @@ export class World{
     if(!obj.cache[level]){
       const m=new Mesh(Math.min(level,2))
       m.macro=level===3
+      m.roomOnly=level===4
       obj.make(m,m.level)
       const data=m.finish()
-      const mesh={data,level,drips:m.drips,markers:m.markers,geo:obj,stamp:this.frame,bounds:bounds(data),buffer:null}
+      const mesh={data,level,blocks:m.blocks,drips:m.drips,markers:m.markers,geo:obj,stamp:this.frame,bounds:bounds(data),buffer:null}
       mesh.pieces=m.pieces.map(p=>({...p,id:p.owner??obj.id,cast:obj.cast,cache:[],key:this.serial++,host:mesh}))
       this.loaded.add(mesh)
       obj.cache[level]=mesh;this.bytes+=data.byteLength
@@ -78,9 +94,11 @@ export class World{
   *prepare(cam,software,partial){
     this.frame++
     const [X,Y,Z]=cam.eye,view=[]
+    const lining=cam.lining,hidden=cam.allCourts?null:concealment(cam,blocks)
     for(const obj of this.items){
+      if(lining&&(obj.id!==lining.id||Math.abs(obj.x-lining.x)+Math.abs(obj.z-lining.z)>.097||obj.spout||obj.name.endsWith('台阶')))continue
       if(cam.courtInterior&&obj.name!=='太和殿内')continue
-      if(!cam.intersects(obj)||obj.distant&&(cam.span>288||cam.pitch>.56))continue
+      if(!cam.intersects(obj)||hidden&&hidden(obj)||obj.distant&&(cam.span>288||cam.pitch>.56))continue
       const dist=Math.hypot(obj.x-X,obj.y-Y,obj.z-Z),d=Math.max(6,dist-obj.r*.44)
       if(!obj.distant&&cam.span<215&&d>925)continue
       if(obj.spout){
@@ -120,12 +138,19 @@ export class World{
         const roofView=cam.place===3&&obj.id===3&&(cam.framing===3||cam.framing>=14)
         level=roofView&&obj.name==='太和殿'?2:Math.min(level,1)
       }
-      level=cam.courtInterior?Math.max(1,Math.min(level,obj.detail)):Math.min(level,obj.detail)
+      level=cam.courtInterior||lining?Math.max(1,Math.min(level,obj.detail)):Math.min(level,obj.detail)
       if(level===2&&!cam.walking&&Math.min(cam.span,cam.span*cam.aspect*1.38)<=21&&cam.span<28&&near<obj.r*1.22&&obj.id>=0&&(obj.name!=='丹陛陈设'||cam.framing>=5)&&!['三台','内廷连台','午门墩台','内金水河','内金水桥'].includes(obj.name))level=3
+      if(lining)level=4
       if(partial&&!obj.cache[level])yield
       const entry=this.mesh(obj,level)
-      if(entry.data.length)view.push(entry)
+      if(!lining&&entry.data.length)view.push(entry)
+      // Enclosed light fittings never cast outside the paper-backed
+      // doors. The small overlap keeps transitions near a door stable.
+      const dRoom=Math.hypot(X-obj.x,Z-obj.z)
       for(const p of entry.pieces){
+        if(hidden&&hidden(p))continue
+        if(!lining&&p.inner&&(dRoom>obj.r+1||Math.abs(X-obj.x)>p.inner.sw*.5+.152||Math.abs(Z-obj.z)>p.inner.sd*.5+.152||Y>p.inner.head+p.y+1.5))continue
+        if(lining&&!(p.hall||p.tablet?.inside||p.name.includes(" · 御座")||p.name.includes(" · 陈设")||p.post||p.enclosed))continue
         let reflected=false
         if(p.half&&cam.courtInterior){
           if(!cam.containsBox(p)){

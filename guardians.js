@@ -193,7 +193,26 @@ function mask(o,cub=false){
       T([[.101,.133,.59],[.164,.151,.608],[.212,.149,.613],[.29,.16,.577],[.349,.209,.49]],.009,S,6,3)
     }
     // Heavy brows on the bronze pair, drooping volutes on inner court casts.
-    if(A){
+    if(o.ning&&!cub){
+      // A broad human-like brow and layered whisker tufts in the
+      // Ningshou casts. The nose sits further out than the teeth.
+      P([[.059,.169,.574,.058],[.128,.225,.577,.112],[.217,.235,.531,.131],[.314,.211,.492,.079],[.372,.171,.448,.023]],L,12)
+      for(const [k,x0,y0,z0] of [[1,.142,.136,.658],[1,.241,.138,.612],[.841,.316,.127,.533]]){
+        lock([v*x0,y0,z0],[v*.184,.169,1],.072*k,-v,L,1,.91,.647)
+      }
+      if(fine)for(let j=0;j<13;j++){
+        const u=j/12,X=.078+.265*u
+        T([[X,.145+.05*cos(PI*u),.665-.127*u],[X+.052,.212,.67-.166*u],
+        [X+.022,.294,.637-.105*u],[X-.027,.338,.513-.065*u]],.0058,j%2?S:B,4,2)
+      }
+      P([[.008,-.085,.778,.017],[.117,-.051,.804,.036],[.191,-.071,.782,.042],
+       [.279,-.056,.723,.038],[.396,.021,.6,.058],[.405,.082,.473,.029]],B,12)
+      for(let j=0;j<(fine?5:2);j++){
+        const k=j*.021
+        T([[.002,-.083-k,.805],[.119,-.057-k,.823],[.213,-.085-k,.799],[.275,-.078-k,.755],
+        [.391,-.011-k,.654],[.434,.029-k,.522]],.014,j%2===0?L:S,7,3)
+      }
+    }else if(A){
       P([[.044,.174,.584,.037],[.123,.217,.575,.05],[.211,.209,.566,.068],
         [.305,.213,.516,.061],[.364,.16,.46,.031]],B)
       lock([v*.149,.223,.566],[v*.15,.27,1],.088,v,L,1,.97,.77)
@@ -232,6 +251,27 @@ function mask(o,cub=false){
   }
   f([[0,.151,.562,.043,.048],[0,.073,.657,.104,.082],[0,.03,.736,.102,.07],[0,-.024,.771,.07,.056],[0,-.061,.775,.023,.026]],B,high?20:13,3)
   if(fine)t([[0,-.107,.741],[0,-.078,.77],[0,-.047,.802],[0,-.02,.817]],.007,S)
+  if(o.ning&&!cub){
+    // The almost flat, folded ear shows a wide, abraded face. Use a
+    // closed sheet with a separate rolled rim, front and back.
+    for(const v of sides){
+      const pt=(u,w,z)=>{
+        const spread=(.076+.09*sin(PI*w)**.55)
+        const x=.314+.292*w+.782*spread*u
+        const y=.478-.212*w-.087*w*w-.084*u-.048*u*u
+        return [v*x,y,.299+.082*w-.055*u+.019*Math.sin(w*PI)+z]
+      }
+      const strips=fine?11:6
+      grid(L,strips,strips,(u,w)=>pt(u*2-1,w,.021),false,v<0)
+      grid(B,strips,strips,(u,w)=>pt(u*2-1,w,-.027),false,v>0)
+      for(let k of sides)t(Array.from({length:strips+1},(_,j)=>pt(k,j/strips,0)),.026,H,7,1,.831)
+      const end=Array.from({length:strips+1},(_,j)=>pt(2*j/strips-1,1,0))
+      t(end,.029,L,7,1,.906)
+      if(fine)for(let i=0;i<4;i++)
+        t(Array.from({length:9},(_,j)=>pt(-.9+i*.038,j/9,.027)),.0037,i%2?S:B,5,2)
+    }
+    return
+  }
   // Folded ears are two-sided swept lobes with a recessed flute.
   for(const v of sides){
     const p=A?
@@ -270,7 +310,7 @@ function mane(o,cub=false){
     for(let k=0;k<N;k++){
       const a=TAU*(k+(j%2?.475:.064))/N+.029*cos(3.214*k+1.65*j)
       const u=Math.min(a,TAU-a)
-      if(u<limit-.033)continue
+      if(u<limit-.033||o.ning&&j>3&&u<.944&&j<8)continue
       const w=sqrt(1-e*e),c=cos(a)
       const normal=norm([w*sin(a),e,w*c])
       const point=[W*sin(a),y+.006*cos(k*7.5+j*3),Z+c*(c<0?F:D)]
@@ -634,7 +674,11 @@ function stoneSeat(g,s,l,short){
    }
    if(short){
      strip(.967,.164,.374,M.carving,4)
-     strip(.909,.388,.58,M.fret,6,0x9e937f)
+     strip(.909,.388,.58,M.carving,6,0xe9dfcd)
+     if(l>1)for(let j=0;j<13;j++){
+       const x=(j-6)*w*.142*s
+       g.oval(x,.639*s,z*.979*s,.046*s,.042*s,.041*s,C.stone,M.marble,7)
+     }
    }else{
      strip(.887,.431,.734,M.carving,3)
      strip(.942,.225,.339,M.carving,6,0xcebc9f)
@@ -683,7 +727,7 @@ export function guardian(g,l,side,s,gilded=false,style='palace'){
     if(side===1)ball(o);else cub(o)
     collar(stiff?{...o,gilded:false}:o)
     g.at(0,s*(gilded?1.753:1.756),s*.279,headYaw,()=>tip(g,gilded?-.072:-.078,()=>{
-      const h=stiff?{...o,gilded:false}:o
+      const h=stiff?{...o,gilded:false}:style==='ning'?{...o,ning:true}:o
       mask(h)
       mane(h)
     }))
@@ -704,7 +748,7 @@ export function lion(g,x,y,z,side=1,s=1,gilded=false,style='palace'){
 function talismanSeat(g,l,s,k){
  const clayColour=0xebe1d1,edge=0xcdbda9
  const X=k?.769:.837,Z=k?.997:1.052
- const h=k?.547:.688
+ const h=k?.279:.688
  const bands=[[0,.105,1],[.101,.186,.944],[.183,.309,.902],[.303,.562,.811],[.56,.654,.871],[.651,.722,.91],[.72,.808,.968],[.803,1,1]]
  for(const [a,b,w] of l?bands:[[0,1,.985]])g.box(0,s*a*h,0,X*w*2*s,(b-a)*h*s,Z*w*2*s,a<.56?edge:clayColour,M.marble,1.42*s)
  if(l)for(let j=0;j<4;j++)g.at(0,0,0,j*PI/2,()=>{
@@ -733,7 +777,7 @@ function talismanSeat(g,l,s,k){
 }
 function chimera(o,k,side){
  const {g,s,fine,high,l,sweep:f,bead:b,loop,body,line:t,grid,lock}=o
- const B=k?0x694d33:0x786443,S=k?0x443929:0x383630,D=0x201c19,L=k?0x998159:0xa6926a
+ const B=k?0x866341:0x786443,S=k?0x574634:0x383630,D=0x201c19,L=k?0xbd9a5f:0xa6926a
  const N=high?36:fine?25:14
  const h=k?.194:.081
  const torso=[
@@ -751,21 +795,71 @@ function chimera(o,k,side){
    const odd=i%2?.5:0
    const pt=(u,v,r=.0031)=>p(X+(j+u+odd)*w,Y+(i+v)*h,r)
    const row=[pt(-.56,.75),pt(-.4,.362),pt(0,.095),pt(.4,.361),pt(.56,.75)]
-   t(row,width,S,4,1,.7)
-   t([pt(-.48,.724,.005),pt(-.33,.424,.005),pt(0,.152,.005),pt(.33,.424,.005),pt(.48,.724,.005)],width*.72,L,4,1,.4)
+   t(row,width,k?L:S,4,1,.7)
+   if(!k||high)t([pt(-.48,.724,.005),pt(-.33,.424,.005),pt(0,.152,.005),pt(.33,.424,.005),pt(.48,.724,.005)],width*.72,k?0x745435:L,4,1,.4)
  }
  if(l){
-   for(let i=0;i<9;i++){
+   if(!k)for(let i=0;i<9;i++){
      const u=.173+i*.074,a=.578+.278*sin(i*.43)
      const points=Array.from({length:15},(_,j)=>breast(a*(j/7-1),u+.019*(j/7-1)**2,.004))
      t(points,.0039,B,5,1,.28)
      if(fine)t(points.map(([x,y,z])=>[x,y-.008,z-.002]),.004,D)
    }
    t(Array.from({length:27},(_,i)=>breast(0,.162+.639*i/26,.003)),.0037,B,6,1)
-   if(fine)for(let v of sides)for(let i=0;i<(high?16:10);i++){
+   if(fine&&k)for(let i=0;i<14;i++){
+     const angle=.346-i*.0041
+     for(let j=-4;j<=4;j++){
+       fish(0,.166,i,j,breast,angle,.0461,.00372)
+     }
+   }
+   if(fine&&!k)for(let v of sides)for(let i=0;i<(high?16:10);i++){
      const w=high?16:10
      for(let j=0;j<(high?11:6);j++){
         fish(.902,.235,i,j,(x,y,d)=>breast(v*x,y,d),high?.176:.315,.541/w)
+     }
+   }
+ }
+ // The long tufts are cast together in an upward fan. Run a scored
+ // seam on each fold. Folded tips overlap the next, shorter row.
+ function plume(x,y,z,u,v,w,thick,hand,i,dark=false){
+   const A=sin(3.618*i),B=cos(1.412*i)
+   const profile=(t,k,j=0)=>{
+     const h=thick*k
+     const off=thick*(.72*sin(t*TAU-.512)+.371*B*sin(t*TAU*2))*(1-.11*t)
+     return [x+u*t+hand*(off+.031*A*t)+h*j,
+       y+v*t+.027*B*Math.sin(t*PI),
+       z+w*t+.047*sin(2.33*PI*t+.51*i)*sin(PI*t)-thick*.52*j,
+       h,h*.79]
+   }
+   const knots=[[0,.442],[.175,.842],[.386,1],[.59,.753],[.723,.664],[.883,.319],[1,.017]]
+   const P=(row,n)=>row.map(([t,f])=>profile(t,f,n))
+   f(P(knots,0),dark?S:B>-.584?0x927049:0xb08341,high?11:l?7:5,fine?3:1)
+   if(!fine)return
+   for(const v of [-1,1]){
+     const ridge=P(knots,v*.253)
+     t(ridge.map(([x,y,z,r],j)=>[x,y,z+r*(v<0?.61:.792),r*(v<0?.086:.095)+.00084]),.0063,v<0?S:L,4,high?2:1)
+   }
+ }
+ function crownFlames(){
+   // The head of the museum pair has a narrow muzzle but a broad,
+   // smooth forehead. A row of dark embers fills the cast between locks.
+   for(let k=0;k<(l?2:1);k++){
+     const n=k?5:l?7:4
+     for(let j=-n;j<=n;j++){
+       const p=j/n,h=abs(p),side=p<0?-1:1
+       plume(.293*p,.217-.231*h*h,-.151-k*.087,.256*p,
+        .694-.365*h*h+.054*sin(11.1*j)+.131*k,-.231-.396*h,
+        (.071-.016*h)*(k?.78:1),side,j+24*k,!!k)
+     }
+   }
+   for(let v of sides){
+     for(let j=0;j<(l?6:3);j++){
+       const u=j/(l?5:2)
+       plume(.237*v,-.298+.421*u,-.041+.072*u,.323*v*(.497+u*.434),.078+.226*u,-.409+.018*u,.055,v,j+19)
+       if(fine){
+         const p=(r,y,z)=>[v*r,y+.047*j,z-.006*j]
+         t([p(.22,-.242,.18),p(.307,-.235,.105),p(.333,-.218,.066),p(.365,-.156,.021)],.014,j%2?S:B,5,2)
+       }
      }
    }
  }
@@ -781,17 +875,27 @@ function chimera(o,k,side){
  }
  for(const v of sides){
    function front(x,y,z,r,w){return [v*x,y,z,r,w===undefined?r:w]}
-   const footX=k?.422:.457,footZ=k?.654:.642,U=footX
-   const arm=[front(.243,.962+h,.144,.134,.186),front(.305,.866+h,.181,.183,.215),
-      front(.349,.669+h,.276,.119,.15),front(.376,.525+h,.344,.107,.116),
-      front(.393,.461+h*.955,.428,.1,.115),front(.409,.333+h*.54,.493,.083,.092),front(U,.145,footZ-.051,.072,.079)]
+   const footX=k?.463:.457,footZ=k?.654:.642,U=footX
+   const arm=[front(.243,.962+h,.144,.134,.186),front(.305,.866+h,.181,k?.149:.183,k?.183:.215),
+      front(.349,.669+h,.276,k?.101:.119,k?.113:.15),front(.376,.525+h,.344,k?.088:.107,k?.097:.116),
+      front(.393,.461+h*.955,.428,k?.085:.1,k?.096:.115),front(.409,.333+h*.54,.493,.083,.092),front(U,.145,footZ-.051,.072,.079)]
    f(arm,B,fine?19:9,fine?3:1)
    f([front(.269,.071,-.376,.164,.22),front(.311,.216,-.392,.182,.248),front(.353,.306,-.359,.171,.249),
      front(.332,.456,-.315,.134,.147),front(.288,.537,-.275,.062,.074)],B,fine?17:9,3)
    f([front(.321,.188,-.44,.128),front(.362,.142,-.318,.139),front(.362,.098,-.159,.092),
     front(.353,.076,-.074,.072)],B,11,2)
+   if(k&&l){
+     const p=(x,y,z)=>[v*x,y,z]
+     f([[...p(.213,1.246,.226),.037],[...p(.261,1.221,.173),.139,.058],[...p(.322,1.19,.154),.172,.083],
+        [...p(.397,1.143,.134),.146,.067],[...p(.476,1.147,.125),.013,.018]],0x976936,11,3,[0,1,0])
+     t([p(.263,1.177,.33),p(.342,1.174,.328),p(.407,1.141,.292),p(.475,1.144,.145),p(.419,1.161,.035)],.016,L,7,3)
+     for(let j=0;j<4;j++)plume(v*(.36-j*.04),1.1,.062,v*.103,.133+j*.019,-.253,.04,v,j+9)
+     if(fine){
+       for(let j=0;j<5;j++)t([p(.168+j*.034,1.242,.198),p(.186+j*.042,1.253,.251),p(.22+j*.038,1.213,.292)],.006,L,4,3)
+     }
+   }
    if(l){
-     t([front(.185,.964+h,.398),front(.317,.997+h,.411),front(.472,.859+h,.324),front(.476,.751+h,.168),front(.396,.701+h,.028)].map(p=>p.slice(0,3)),.017,L,7,3)
+     if(!k)t([front(.185,.964+h,.398),front(.317,.997+h,.411),front(.472,.859+h,.324),front(.476,.751+h,.168),front(.396,.701+h,.028)].map(p=>p.slice(0,3)),.017,L,7,3)
      flame(v*.378,.82+h,.017,v*.055,.261,-.147,.048)
      for(let j=0;j<4;j++){
        const n=.445-.041*j
@@ -843,15 +947,22 @@ function chimera(o,k,side){
    }
  }
  f([[0,.102,-.576,.071],[0,.201,-.717,.11],[0,.451,-.716,.097],[0,.744,-.674,.063]],S,11,3)
- for(let i=-2;i<=2;i++){
+ if(k){
+   for(let j=-4;j<=4;j++){
+     const u=j/4
+     plume(u*.058,.374+.023*abs(j),-.713,.261*u,.85-.154*u*u,-.152+.029*abs(j),.065,j<0?-1:1,j+9)
+     if(l&&j>-4&&j<4)plume(u*.119,.626,-.683,.261*u,.693-.176*u*u,-.096,.061,j<0?-1:1,j+7)
+   }
+ }else for(let i=-2;i<=2;i++){
    flame(.038*i,.354+.031*abs(i),-.674,i*.074,.709-.085*abs(i),.037*cos(i),.075)
    if(l)flame(.049*i,.596,-.596,i*.058,.693-.098*abs(i),-.077,.036)
  }
 
- g.at(0,(1.36+h)*s,.411*s,side*(k?.111:.059),()=>tip(g,k?-.051:-.027,()=>{
+ g.at(0,(1.36+h)*s,.411*s,side*(k?.221:.059),()=>tip(g,k?-.051:-.027,()=>{
     body([[-.412,-.095,.157,.196],[-.317,-.056,.253,.238],[-.193,-.062,.309,.311],
       [.044,-.026,.33,.327],[.206,-.016,.291,.288],[.317,-.042,.173,.159],[.344,-.043,.016,.024]],B,N,3,
       (x,y,z,a)=>[x,y,z-.044*Math.exp(-((y-.044)**2/.012))*Math.max(cos(a),0)])
+    if(k)crownFlames()
     // Bridge of the nose rising out of the orbital recesses.
     f([[0,.162,.151,.066,.078],[0,.046,.24,.113,.139],[0,-.008,.354,.098,.087],
       [0,-.09,.423,.14,.111],[0,-.133,.407,.158,.082],[0,-.192,.394,.167,.073]],B,fine?22:11,3)
@@ -869,7 +980,7 @@ function chimera(o,k,side){
       T([[0,-.161,.503],[.056,-.166,.512],[.157,-.194,.509],[.211,-.245,.461]],.018,S,7,3)
       F([[.08,-.072,.462,.037],[.105,-.03,.515,.058],[.137,-.029,.527,.034],
         [.142,-.068,.518,.033],[.119,-.091,.507,.011]],L,9)
-      b(v*.092,-.061,.533,.039,.033,.028,S,12)
+      b(v*.092,-.061,.533,.039,.033,.028,k?D:S,12)
       if(fine){
         T([[.055,-.068,.538],[.074,-.039,.551],[.117,-.031,.547],[.137,-.064,.526],[.121,-.092,.533]],.009,L,7,3)
         for(let i=0;i<4;i++){
@@ -885,10 +996,22 @@ function chimera(o,k,side){
       if(fine)for(let i=0;i<6;i++){
          T([[.029+.01*i,-.269-gape,.466],[.021+.013*i,-.351-gape,.428],[.02+.019*i,-.369-gape,.34],[.045+.016*i,-.349-gape,.251]],.0065,i%2?B:S)
       }
+      if(k){
+        // Raised cheek whisker and the scalloped casting under the jaw.
+        F([[.091,-.124,.465,.019],[.155,-.14,.472,.033],[.201,-.188,.443,.036],
+          [.242,-.248,.396,.031],[.284,-.252,.324,.021],[.313,-.219,.263,.009]],0xc89748,11)
+        T([[.046,-.263-gape,.466],[.128,-.267-gape,.441],[.199,-.251-gape,.404],[.223,-.198-gape,.349]],.021,0x846446,9,3)
+        T([[.016,-.328-gape,.423],[.135,-.316-gape,.407],[.173,-.273-gape,.394],[.161,-.242-gape,.412]],.012,S,8,3)
+        F([[.017,-.203,.489,.012],[.043,-.219,.503,.011],[.136,-.22,.468,.007]],0x8d7859)
+        if(fine)for(let j=0;j<7;j++){
+          const a=.008+j*.015
+          T([[a,-.348-gape,.397],[a+.008,-.322-gape,.421],[a+.016,-.278-gape,.437]],.0048,j%2?0x836753:0x584a3c,4,2)
+        }
+      }
       // Deep eyes below the row of cast brow scrolls.
-      b(v*.142,.064,.227,.122,.088,.082,D,15)
-      b(v*.142,.048,.256,.069,.063,.064,B,16)
-      F([[.02,.13,.252,.04],[.099,.163,.277,.054,.061],[.187,.148,.238,.042],
+      b(v*.142,.064,.227,.122,.088,.082,k?S:D,15)
+      b(v*.142,.048,.256,.069,.063,.064,k?0x584734:B,16)
+      F([[.02,.13,.252,.04],[.099,.163,.277,k?.03:.054,k?.041:.061],[.187,.148,.238,.042],
         [.24,.119,.19,.032],[.27,.148,.15,.005]],L)
       T([[.059,.021,.283],[.129,-.024,.304],[.19,-.026,.275],[.251,.034,.222],[.261,.073,.178]],.021,B,8,3)
       if(l){
@@ -896,26 +1019,33 @@ function chimera(o,k,side){
         const x=.047+.051*i
         lock([v*x,.146-.009*i,.316-.016*i],[v*.37,.09,.935],.044-i*.003,-v,B,1,1,.915)
        }
-       b(v*.142,.048,.315,.035,.03,.009,B,12)
+       b(v*.142,.048,.315,.035,.03,.009,k?D:B,12)
        b(v*.132,.056,.322,.011,.009,.003,L,7)
        T([[.043,.069,.272],[.09,.104,.312],[.164,.113,.312],[.225,.083,.259]],.017,S)
       }
-      F([[.195,.181,.061,.058],[.293,.256,.066,.083,.042],[.338,.346,.052,.057,.026],
+      if(!k)F([[.195,.181,.061,.058],[.293,.256,.066,.083,.042],[.338,.346,.052,.057,.026],
         [.342,.396,.033,.009]],B)
-      T([[.227,.152,.073],[.301,.271,.11],[.34,.361,.068]],.014,L)
+      if(!k)T([[.227,.152,.073],[.301,.271,.11],[.34,.361,.068]],.014,L)
       lock([v*.141,.294,.092],[v*.342,.834,.432],.046,-v,S,1,1,.894)
       if(k){
+        F([[.226,.092,.015,.046],[.29,.102,.022,.091,.025],[.378,.123,.09,.063,.031],[.391,.215,.118,.009]],0x6f5441,10)
+        T([[.218,.093,.046],[.294,.116,.093],[.349,.153,.111],[.39,.213,.126]],.014,L,7,3)
+        for(let j=0;j<2;j++)loop([v*.109,.327+j*.024,-.008],[1,0,0],[0,0,1],.067,.068,.0081,L,15)
+        if(fine)for(let i=0;i<14;i++){
+           const a=i*TAU/14
+           T([[.108+.063*cos(a),.337,.064*sin(a)],[.113+.068*cos(a),.372,-.009+.064*sin(a)],[.124+.051*cos(a),.42,-.035+.052*sin(a)]],.0047,S,4,2)
+        }
         F([[.096,.243,-.023,.056],[.118,.357,-.009,.065],[.124,.432,-.043,.046],
           [.126,.521,-.156,.036],[.111,.622,-.167,.023],[.094,.673,-.141,.009]],L)
         F([[.118,.421,-.043,.035],[.152,.467,.005,.034],[.177,.563,.02,.017],[.161,.583,.035,.005]],L)
       }
-      for(let j=0;j<(l?9:4);j++){
+      if(!k)for(let j=0;j<(l?9:4);j++){
         const a=(j/(l?8:3)-.36)*1.841
         const X=.308*cos(a),Y=-.037+.31*sin(a)
         F([[X*.79,Y*.718,.129,.039],[X,Y,.092,.027],[X*1.319,Y*1.147,.064+j*.01,.006]],j%2?L:B,7)
       }
       // Swept and scalloped locks arranged in fans around the head.
-      for(let j=0;j<(l?8:4);j++){
+      if(!k)for(let j=0;j<(l?8:4);j++){
         const a=(j/(l?7:3)-.526)*2.285,u=.287*cos(a),v1=.288*sin(a)
         flame(u*v,v1,-.057,v*u*.351,.221+.928*v1*.621,-.308,.057,j%3===1)
         if(fine)flame(u*v*.938,v1*.911,-.179,v*u*.376,.367+.49*v1,-.24,.054,j%2===0)
@@ -933,11 +1063,11 @@ function chimera(o,k,side){
         b(x,.35,z+.006,.009,.022,.009,L,8)
       }
     }
-    for(let i=-2;i<3;i++)flame(i*.068,.138,-.241,i*.053,.383-.065*abs(i),-.112,.056)
+    if(!k)for(let i=-2;i<3;i++)flame(i*.068,.138,-.241,i*.053,.383-.065*abs(i),-.112,.056)
  }))
 }
 export function auspice(g,x,y,z,side,kind,s){
- const k=kind==='麒麟',base=(k?.547:.688)*s,cy=base+.994*s
+ const k=kind==='麒麟',base=(k?.279:.688)*s,cy=base+.994*s
  g.piece('铜鎏金'+kind,x,y+cy,z,2.316*s,0,(m,l)=>{
    m.at(0,-cy,0,0,()=>{
      const H=talismanSeat(m,l,s,k)

@@ -57,7 +57,7 @@ with sync_playwright() as p:
           wall.drawImage(ctx.canvas,idx%3*128,Math.floor(idx/3)*128,128,128)
         }
         if(i>=79&&i<=83||i>=100&&i<109)far.drawImage(ctx.canvas,0,(i>=100?i-95:i-79)*72,72,72)
-        if([79,80,81,82,83,1,3,4,5,6,7,8,9,10,13,14,15,16,17,18,19,21,22,23,24,27,29,67,69,73,74,75,76,77,93,94,146,147,150,153,154,155,156,157,158,159,160,161,162,163,164].includes(i))sheet.drawImage(ctx.canvas,i%W*size,Math.floor(i/W)*size,size,size)
+        if([79,80,81,82,83,1,3,4,5,6,7,8,9,10,13,14,15,16,17,18,19,21,22,23,24,27,29,67,69,73,74,75,76,77,93,94,146,147,150,153,154,155,156,157,158,159,160,161,162,163,164,173,174,175,176,178,179,180,181,182].includes(i))sheet.drawImage(ctx.canvas,i%W*size,Math.floor(i/W)*size,size,size)
       }
       // Match the vertically compressed bracket stack of the coarse beam material.
       const tower=canvas(120,120)

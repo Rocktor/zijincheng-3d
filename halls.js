@@ -1,3 +1,4 @@
+import {gildedBrace,taohuan} from './carvers.js'
 import {framePlan,elevation,axisData} from './frames.js'
 import {room,rooms} from './rooms.js'
 import {plaque} from './tablet.js'
@@ -76,7 +77,7 @@ function haunch(g,x,y,z,v,s){
     j=k
   }
 }
-function face(g,widths,z,yTop,edge,s,upper,extra=false){
+function face(g,widths,z,yTop,edge,s,upper,extra=false,gilding=0){
   const grid=lines(widths),w=sum(widths),depth=z+edge,detail=g.level
   const totalH=upper?3.34*s:3.55*s,b0=yTop-totalH
   const cap=yTop-.78*s,arm=b0+(upper?1.07:1.22)*s
@@ -119,8 +120,10 @@ function face(g,widths,z,yTop,edge,s,upper,extra=false){
     // The supporting block occupies the column axis, not the air in the bay.
     if(!upper)for(let dir of sides){
       const X=grid[i+(dir<0?1:0)]
-      haunch(g,X,b0-.067*s,z+.334*s,dir,Math.min(s,u/3.87))
+      if(gilding)gildedBrace(g,X,b0-.075*s,z+.301*s,dir,Math.min(s*.963,u/5.312))
+      else haunch(g,X,b0-.067*s,z+.334*s,dir,Math.min(s,u/3.87))
     }
+    if(gilding===22)g.at(x,0,0,0,()=>taohuan(g,u,z+.206*s,arm+.046*s,s))
     const count=Math.max(1,Math.round(u/((detail===2?1.35:2.1)*s)))
     for(let j=0;j<count;j++){
       const X=grid[i]+u*j/count
@@ -135,13 +138,13 @@ function face(g,widths,z,yTop,edge,s,upper,extra=false){
   }
   return b0
 }
-export function belt(g,xx,zz,yTop,ew,ed,s,upper=false,ornate=true,lightwell=null){
+export function belt(g,xx,zz,yTop,ew,ed,s,upper=false,ornate=true,lightwell=null,gilding=0){
   const w=sum(xx),d=sum(zz),cap=yTop-.73*s
   let b0
   for(let side=0;side<4;side++){
     const even=side%2===0,over=(even?ed-d:ew-w)/2
     g.at(0,0,0,-side*Math.PI/2,()=>{
-      b0=face(g,even?xx:zz,(even?d:w)*.5,yTop,over,s,upper,ornate&&side===0)
+      b0=face(g,even?xx:zz,(even?d:w)*.5,yTop,over,s,upper,ornate&&side===0,side===0?gilding:0)
     })
   }
   const W=w+(ew-w)*.44,D=d+(ed-d)*.44
@@ -310,16 +313,18 @@ export function hall(g,opt){
   const innerZ=portico&&zz.length>3?zz.slice(1,-1):zz.map(t=>t*clamp((D-2*dist)/D,.5,1))
   const iw=portico?sum(innerX):W,id=portico?sum(innerZ):D
   const plan=framePlan(opt.roomKey??sign,xx,zz),lod=g.level
-  if(!plan)g.box(0,0,0,W+2.15*s,plinth,D+2.15*s,C.stone,M.marble,2.1)
-  const b0=belt(g,xx,zz,eave,roofW,roofD,s,false,ornate,lod&&sign===3?[taiheAxes.x[10]*2-.107,taiheAxes.z[4]*2-.232]:null)
-  const h=b0-plinth
-  const ceremonial=mode==='gate'&&(sign===2||sign===6||opt.ceremonial)
-  if(ceremonial)threshold(g,xx,D,plinth,h+.14,radius,sign)
   const chamber=opt.roomKey??sign
   const interior=lod&&rooms[chamber]
   if(interior)room(g,chamber,plan?Math.min(plan.w,iw||plan.w):iw,plan&&plan.porch==='none'?D:id,eave-.73*s,plinth,plan)
+  if(g.roomOnly)return
+  if(!plan&&!opt.screen)g.box(0,0,0,W+2.15*s,plinth,D+2.15*s,C.stone,M.marble,2.1)
+  const b0=belt(g,xx,zz,eave,roofW,roofD,s,false,ornate,lod&&sign===3?[taiheAxes.x[10]*2-.107,taiheAxes.z[4]*2-.232]:null,opt.gilding||0)
+  const h=b0-plinth
+  const ceremonial=mode==='gate'&&(sign===2||sign===6||opt.ceremonial)
+  if(opt.screen)opt.screen(g,{xx,X,Z,D,W,plinth,h,H:b0,r:radius,s},post)
+  else if(ceremonial)threshold(g,xx,D,plinth,h+.14,radius,sign)
   if(plan)elevation(g,plan,plinth,h,radius,s,post,col)
-  else if(mode!=='open'&&!ceremonial){
+  else if(!opt.screen&&mode!=='open'&&!ceremonial){
     if(mode!=='gate'&&!interior&&(sign!==3||!lod))g.box(0,plinth,0,iw-.25,h+.15,id-.59,0x68231e,M.plaster,3)
     for(const side of sides){
       g.at(0,0,0,side===1?0:Math.PI,()=>doors(g,portico?innerX:xx,id*.5,plinth,h+.14,radius,sign===3&&lod?'throne':mode,side<0))
@@ -339,7 +344,7 @@ export function hall(g,opt){
       }
     }
   }
-  if(!plan)for(let zi=0;zi<Z.length;zi++)for(let xi=0;xi<X.length;xi++){
+  if(!plan&&!opt.screen)for(let zi=0;zi<Z.length;zi++)for(let xi=0;xi<X.length;xi++){
     const outer=xi===0||xi===xx.length||zi===0||zi===zz.length
     if(!outer&&!lod)continue
     if(interior&&Math.abs(X[xi])<iw/2-.214&&Math.abs(Z[zi])<id/2-.17)continue
@@ -369,6 +374,26 @@ export function hall(g,opt){
     plaque(g,sign,0,eave-(sign===4?2.23:2.334)*s,D/2+edge*(sign===4||sign===8?.592:.918),1.39*s,(sign===30?2.09:sign===4?1.355:sign===8?1.493:2.152)*s,sign===30?.078:.095)
   }
   const extra=kind==='point'?2.15*s:kind==='flat'?.27:.82*s
+  // Interior exclusion volumes. The spans below are deliberately smaller
+  // than the opaque paper screens and roof. Never continue one through
+  // a porch or across the openings in a gate. Each slab must fit at all
+  // levels of detail. Only acquire them when generating the registry.
+  if(g.level===1&&sign>=0&&Math.abs(g.tr[4])<.001&&!opt.screen){
+    const [x,b,z]=g.tr
+    const put=(w,d,start,end)=>{
+      if(end<=start+.1)return
+      ;(g.blocks??=[]).push([x,b+(start+end)/2,z,w/2,(end-start)/2,d/2])
+    }
+    const closed=mode!=='open'&&mode!=='gate'&&sign!==3
+    const A=closed?plinth+.231:eave-.439*s
+    const U=double?(opt.upper||[iw,id]):[W,D]
+    const e=double?Math.min(U[0],iw):iw,f=double?Math.min(U[1],id):id
+    if(closed)put(iw-.86,id-.86,A,eave-.159*s)
+    const headroom=Math.max(.751,height-Y-extra)
+    put(e-.971,f-.832,A,Y-.083)
+    put(Math.min(e-.91,w2*.422),Math.min(f-.74,d2*.393),A,Y+headroom*.417)
+    put(Math.min(e-.914,w2*.223),Math.min(f-.72,d2*.204),A,Y+headroom*.65)
+  }
   roof(g,{w:w2,d:d2,y:Y,h:Math.max(.75,height-Y-extra),kind,beasts,ornament,scale:s,colour:tile,
     topW:opt.topW,topD:opt.topD,lift:opt.lift})
 }

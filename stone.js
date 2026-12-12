@@ -91,7 +91,7 @@ export function stair(g,x,y,z,w,drop,run,{rot=0,center=0,rails=false,s=1,lanes=[
         const r=run/panels.length,d=drop/panels.length
         panels.forEach(([style,flip],i)=>{
           const w=center-.056
-          g.piece(style===3?'九龙大石雕':'云龙御路石',0,.198-d*(i+.5),r*(i+.5),Math.hypot(w,r,d)*.552,0,
+          g.piece(style===3?'九龙大石雕':style===2?'龙凤御路石':'云龙御路石',0,.198-d*(i+.5),r*(i+.5),Math.hypot(w,r,d)*.552,0,
             (m,l)=>reliefMesh(m,w,r,d,l,style,flip),w*(style===3?1:.506),5.8,owner)
         })
       }

@@ -2,7 +2,7 @@
 // same height field, sampled once around the post and once over its height.
 import {M,TAU} from './geometry.js'
 import {resource} from './resource.js'
-const name='沥粉贴金云龙柱',top=10.635,length=10.45
+const name='沥粉贴金云龙柱'
 const W=384,H=1280
 let profile
 function ridge(u,v){
@@ -10,13 +10,14 @@ function ridge(u,v){
   const x=Math.floor((u-Math.floor(u))*W),y=Math.min(H-1,Math.floor(v*H))
   return (profile[y*W+x]-53)*.000021
 }
-export function goldPost(g,l,side,row){
-  const count=[16,28,52,108][l],rows=profile?[2,23,75,219][l]:[2,8,16,36][l]
+export function goldPost(g,l,side,row,dims){
+  const [radius,top,base]=dims||[.4988,10.635,.185],length=top-base
+  const count=[16,28,52,108][l],rows=!dims&&profile?[2,23,75,219][l]:[2,8,16,36][l]
   const offset=-side*[.103,.353,.447][row]
   function vertex(a,b){
     const u=.5-side*(a/count-.5),v=b/rows,t=offset+(a/count-.5)*TAU
     const X=Math.sin(t),Z=Math.cos(t)
-    const R=.4988+ridge(u,v)
+    const R=radius+(dims?0:ridge(u,v))
     return [[X*R,top-v*length,Z*R],[X,0,Z],u]
   }
   let prev
@@ -30,6 +31,7 @@ export function goldPost(g,l,side,row){
     }
     prev=band
   }
+  if(dims)return
   // White stone plinth. The shaft meets the painted beam directly.
   const n=[14,24,36,64][l]
   g.box(0,.004,0,1.417,.047,1.417,0x928d84,M.marble)

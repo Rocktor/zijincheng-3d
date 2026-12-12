@@ -1,4 +1,4 @@
-import {couplets,encomium} from './words.js'
+import {couplets,encomium,outerHuangji} from './words.js'
 import {motto} from './court.js'
 import {M,TAU,rng} from './geometry.js'
 // Painted patterns are generated here. The north inscription is sampled separately.
@@ -622,6 +622,51 @@ export function textures(inscription,tiles){
     }
     glaze(mat,13,6)
   }
+  // Double diagonal grid with four petals at each meeting. Keep a
+  // warm paper backing and a fine gold arris on the round beads.
+  fill('#ddd0b8')
+  {
+    const r=32
+    for(let j=-1;j<=8;j++)for(let i=-1;i<=8;i++){
+      const x=r*i,y=r*j
+      for(let v of [-1,1]){
+        line('#51231b',4.67,x,y,x+r,y+v*r)
+        line('#a8472a',2.51,x,y-.7,x+r,y+v*r-.7)
+      }
+      for(let d of [0,16]){
+        const a=x+d,b=y+d
+        for(let t of [-1,1]){
+          disc(a+t*4.8,b,2.818,'#8d3826','#54201a',1.27)
+          disc(a,b+t*4.8,2.818,'#8d3826','#54201a',1.27)
+        }
+        disc(a,b,3.68,'#793121','#d79d56',.873)
+      }
+    }
+    glaze(M.shuang,10,4)
+  }
+  // The Cining lower doors are simply ruled in gold with a curling
+  // lingzhi form in the centre. There is no circular dragon medallion.
+  fade(['#6f281c','#9c3723','#a63622','#802616'],0,0,256,256,true)
+  const pearl='#f6c768',hue='#d48c3d'
+  frame('#481e1c',5,4,4,248,248)
+  for(const y of [8,204]){
+    const h=y<20?188:44
+    frame('#651c16',7,17,y+1,222,h)
+    frame(hue,2.8,17,y,222,h)
+    frame('#ad452a',6,25,y+8,206,h-16)
+    frame(pearl,1.9,31,y+10,194,h-20)
+  }
+  const branch='M127 41 Q139 49 152 47 C160 52 166 56 172 56 Q184 64 181 70 C209 82 208 112 192 117 Q188 138 164 135 Q138 131 144 112 Q149 101 164 108 Q174 112 166 122 M128 97 Q131 101 146 101 Q167 98 176 107 Q179 113 172 121 M136 101 C130 117 144 128 142 146 Q142 159 128 155'
+  ctx.save()
+  for(let n=0;n<2;n++){
+    if(n){ctx.translate(256,0);ctx.scale(-1,1)}
+    for(let [col,width] of [['#552219',4.4],[pearl,2.44]]){
+      ctx.strokeStyle=col;ctx.lineWidth=width
+      ctx.stroke(new Path2D(branch))
+    }
+  }
+  ctx.restore()
+  glaze(M.ruyi,9,10)
   // Unpainted lower brickwork and the narrow lime joints.
   fill('#75685c')
   for(let i=0;i<21;i++)for(let j=-1;j<6;j++){
@@ -910,5 +955,32 @@ export function textures(inscription,tiles){
   glaze(M.throneMat,27,14)
   out[M.chased]=out[M.fret]
   out[M.mirrorOrb]=out[M.plain]
+  for(const [i,col] of outerHuangji.entries()){
+    fill('#465a7c')
+    for(const [j,c] of [...col].entries()){
+      ctx.save()
+      ctx.font='bold 76px Kai,serif';ctx.textAlign='center';ctx.textBaseline='middle'
+      ctx.fillStyle='#f3dfac';ctx.fillText(c,(.5+j%3)*256/3,(.5+Math.floor(j/3))*256/3+3)
+      ctx.restore()
+    }
+    glaze(M.extCouplet+i,8,3)
+  }
+  // Amber rosettes on a celadon hexagonal dado, under the sill windows.
+  fill('#194b3c')
+  for(let i=-1;i<=4;i++)for(let j=-1;j<=4;j++){
+    const x=64*i,y=64*j+Math.abs(i%2)*32
+    ctx.save();ctx.translate(x,y);ctx.scale(1.133,.99)
+    for(const [k,r,c] of [[2.2,37,'#ae802b'],[1.4,33,'#bb9147'],[2,28,'#23654b'],[2,23,'#784d17'],[2,20,'#b89145']]){
+      ctx.beginPath()
+      for(let a=0;a<=6;a++)ctx[a?'lineTo':'moveTo'](Math.cos(a*TAU/6)*r,Math.sin(a*TAU/6)*r)
+      ctx.strokeStyle=c;ctx.lineWidth=k;ctx.stroke()
+    }
+    for(let a=0;a<6;a++){
+      ctx.rotate(TAU/6);disc(0,11,4.67,'#9a6e23','#ccb155',1.1)
+    }
+    disc(0,0,6.67,'#266b4c','#c29952',1.73)
+    ctx.restore()
+  }
+  glaze(M.hexWall,19,14)
   return out
 }

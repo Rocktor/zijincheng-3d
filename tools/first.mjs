@@ -1,17 +1,15 @@
 // A real WebGL scene rendered from an offline LOD of the exact model.
 // No framework, no animation loop. Repaint only on gestures or viewport resize.
 (()=>{
-const {routes,hashes,skin,sky}=__CONTENT__
+const {routes,skin,sky}=__CONTENT__
 const $=id=>document.getElementById(id),box=$('arrival'),status=$('quality')
 let el=$('first')
 const {min,max,ceil,round,cos,sin,asin,hypot,PI,exp}=Math
 const clamp=(v,lo,hi)=>min(hi,max(lo,v))
-const [slug,num]=location.hash.slice(1).split('/')
-const [id,name,base,views,links,variants]=Object.prototype.hasOwnProperty.call(routes,slug)?routes[slug]:routes.taihe
-const idx=Object.prototype.hasOwnProperty.call(links,num)?links[num]:+num||0
+const {id,idx,num,inside,listeners,data:opening}=window.palaceOpening
+delete window.palaceOpening
+const [name,base,views]=routes[id]
 const exact=id===-1||!num||!!views[idx]
-const inside=idx>0&&(links.motto===idx||links.inside===idx||links.room===idx||id===3&&([23,24,25,26,links.scales,links.talon,links.eastgold,links.plinth,links.posts,links.crane,links.votive,links.runner,links.elephant,links.luduan,links.tower,links.chair,links.dais].includes(idx)))
-const pack=id+(variants[idx]||(inside&&hashes[id+'i']?'i':''))
 const weather=new URL(location.href).searchParams.get('weather')
 const snow=weather==='snow'||weather==='flurry'||!weather&&id===6&&idx===4,wet=weather==='rain'||weather==='drizzle',dusk=weather==='evening'
 const camera=()=>{
@@ -42,7 +40,7 @@ const camera=()=>{
   return {x,y,z,yaw,pitch,span,lens:l*s/span,vp:vertical?.432:h<510?.459:.482}
 }
 let pos=camera(),initial=pos.span,changed=0,frame=0,queued=0,done=false,navigated=false,gl,render,started=false
-const points=new Map(),listeners=new AbortController()
+const points=new Map()
 function on(node,type,handler,more={}){node.addEventListener(type,handler,{signal:listeners.signal,...more})}
 function start(){
   if(started)return
@@ -192,17 +190,35 @@ async function response(name,tag){
   return r
 }
 async function mesh(){
-  const r=await response('entry'+pack+'.bin',hashes[pack])
+  const r=await opening
+  if(!r)throw Error('入口模型请求中断')
   const bytes=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
   const dv=new DataView(bytes),size=dv.getUint32(16,true)
-  if(!(size>0&&size<2000000&&size*16+20<=bytes.byteLength))throw Error('三维数据不完整')
+  const count=dv.getUint32(20,true),end=24+count*6+size*12
+  if(!(count>0&&count<=65536&&size>0&&size<2000000&&size%3===0&&end<=bytes.byteLength))throw Error('三维数据不完整')
   const pos=new Float32Array(bytes,0,3),scale=dv.getUint16(12,true),card=dv.getUint16(14,true)
-  const extra=bytes.slice(20+size*16)
+  const extra=bytes.slice(end)
   const picture=extra.byteLength?createImageBitmap(new Blob([extra],{type:'image/webp'})):null
-  const data=new Uint8Array(size*16),attr=new Uint8Array(bytes,20,size*16)
-  for(let k=0;k<16;k++)for(let i=0;i<size;i++)data[i*16+k]=attr[k*size+i]
-  const words=new Int16Array(data.buffer)
-  for(let j=8;j<words.length;j+=8)for(let k=0;k<5;k++)words[j+k]+=words[j+k-8]
+  const data=new Uint8Array(size*16),words=new Int16Array(data.buffer)
+  const table=new Int16Array(count*3),src=new Uint8Array(bytes)
+  let offset=24
+  for(let k=0;k<3;k++){
+    let last=0
+    for(let i=0;i<count;i++){
+      const v=src[i+offset]|src[i+offset+count]<<8
+      last+=(v>>>1)^-(v&1)
+      table[i*3+k]=last
+    }
+    offset+=count*2
+  }
+  let ref=0
+  for(let i=0;i<size;i++){
+    const v=src[offset+i]|src[offset+i+size]<<8
+    ref=(ref+((v>>>1)^-(v&1)))&65535
+    words[8*i]=table[ref*3];words[8*i+1]=table[ref*3+1];words[8*i+2]=table[ref*3+2]
+  }
+  offset+=2*size
+  for(let k=6;k<16;k++)for(let i=0;i<size;i++)data[i*16+k]=src[offset++]
   return {pos,scale,card,size,data,picture:await picture}
 }
 async function texture(name,tag){
@@ -236,7 +252,7 @@ function renderer(gl){
       vec3 p=point/center.w+center.xyz-target;
       float d=screen.x-dot(p,D);
       gl_Position=vec4(dot(p.xz,R.xz)*screen.y,dot(p,U)*screen.z+R.y*d,d-screen.w,d);
-      uv=coord/128.;m=floor(rgb.a*255.+.5);
+      m=floor(rgb.a*255.+.5);uv=coord/(m==170.?4096.:128.);
       vec3 col=rgb.rgb;
       if(m==1.||m==15.||m==67.||m==68.)col*=vec3(.918,.832,.82);
       if(m==4.||m==5.||m==3.||m==17.||m==19.||m==18.)col*=vec3(.938,.906,.887);
@@ -447,8 +463,10 @@ function raster({data,size,pos:origin,scale,card,picture},sheet,horizon){
       q[0]=f/scale*(co*X-si*Z)
       q[1]=f/scale*(V*j-U*Y)
       q[2]=(-U*j-V*Y)/scale
-      q[3]=points[i+3]/128
-      q[4]=points[i+4]/128
+      const d=data[i*2+13]===170?4096:128
+      q[3]=points[i+3]/d
+      q[4]=points[i+4]/d
+      q[5]=data[2*i+15]
     }
     function tri(p,q,r){
       const Z=1/p[2],Z1=1/q[2],Z2=1/r[2]
@@ -469,6 +487,9 @@ function raster({data,size,pos:origin,scale,card,picture},sheet,horizon){
       const offset=((tileX+tileY*stride)*size)*4
       const a=p[3]*Z,b=p[4]*Z,k=q[3]*Z1-a,l=q[4]*Z1-b,o=r[3]*Z2-a,t=r[4]*Z2-b
       const w0=Z1-Z,w1=Z2-Z
+      const filtered=tile===detail&&mip<2
+      const lit=material===0&&p[5]>0&&!snow&&!wet&&q[5]!=null&&r[5]!=null
+      const left=lit?q[5]/p[5]-1:0,right=lit?r[5]/p[5]-1:0
       for(let y=minY;y<=maxY;y++){
         const iy=y-Y,ix=minX-X
         let s=(ix*V-iy*U)/det,j=(iy*u-ix*v)/det
@@ -477,14 +498,25 @@ function raster({data,size,pos:origin,scale,card,picture},sheet,horizon){
           const depthV=Z+w0*s+w1*j
           if(depthV<=depth[id])continue
           const d=1/depthV
-          const tx=(Math.floor((a+k*s+o*j)*d*size)&mask),ty=(Math.floor((b+l*s+t*j)*d*size)&mask)
+          const fx=(a+k*s+o*j)*d*size-(filtered?.5:0),fy=(b+l*s+t*j)*d*size-(filtered?.5:0)
+          const tx=Math.floor(fx)&mask,ty=Math.floor(fy)&mask
           const idx=offset+(tx+stride*ty)*4
           depth[id]=depthV
           const n=id*4
           const fog=clamp((d-105)*.00138,0,dist>800?.05:.76)
-          rgb[n]=R*tex[idx]*(1-fog)+fog*191
-          rgb[n+1]=G*tex[idx+1]*(1-fog)+fog*203
-          rgb[n+2]=B*tex[idx+2]*(1-fog)+fog*219
+          if(filtered){
+            const dx=fx-Math.floor(fx),dy=fy-Math.floor(fy),next=tx===mask?0:4,below=ty===mask?0:stride*4
+            for(let c=0;c<3;c++){
+              const a=idx+c,b=a+below
+              const v=(tex[a]*(1-dx)+tex[a+next]*dx)*(1-dy)+(tex[b]*(1-dx)+tex[b+next]*dx)*dy
+              rgb[n+c]=.951*v*(1-fog)+fog*(191+c*14)
+            }
+          }else{
+            const light=(1-fog)*(1+s*left+j*right)
+            rgb[n]=R*tex[idx]*light+fog*191
+            rgb[n+1]=G*tex[idx+1]*light+fog*203
+            rgb[n+2]=B*tex[idx+2]*light+fog*219
+          }
         }
       }
     }

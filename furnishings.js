@@ -11,7 +11,7 @@ const gold=M.bail,marble=M.marble
 // The short rails around the gate vats are unbroken octagons with a
 // pointed lotus bud above each post. They are not the tall dragon posts
 // that crown the stairs. Black iron surrounds are used at the north end.
-function sill(g,l,w,m){
+export function sill(g,l,w,m){
  const x=w*.5
  if(m){
    const base=0x2e302e,hi=0x473e30
@@ -174,9 +174,9 @@ function makeBurner(g,l){
    }
  }
 }
-export function burner(g,x,y,z){
- g.piece('鎏金香炉',x,y+1.204,z,1.511,0,(m,l)=>m.at(0,-1.204,0,0,()=>makeBurner(m,l)),1.17,1.35,7)
- squareGuard(g,x,y,z,2.14,1.852,true,7)
+export function burner(g,x,y,z,owner=7){
+ g.piece('鎏金香炉',x,y+1.204,z,1.511,0,(m,l)=>m.at(0,-1.204,0,0,()=>makeBurner(m,l)),1.17,1.35,owner)
+ squareGuard(g,x,y,z,2.14,1.852,true,owner)
 }
 
 // Both octagonal gate enclosures and the straight approach have white
@@ -297,7 +297,7 @@ function rosette(g,l,W,H,phase){
  }
  flower(g,l,0,0,.19,H*.184,phase,clay)
 }
-function wallBand(g,v,w,large){
+export function wallBand(g,v,w,large){
  const H=large?6.648:5.96,L=large?1.141:1.294,T=large?1.037:.902
  const field=large?0xd7634c:0xcc553d
  g.box(0,0,0,w,L,T+.28,0xa9753e,M.stone,1.721)

@@ -6,7 +6,14 @@ import {roof,finial} from './roof.js'
 import {rail} from './stone.js'
 import {hall} from './halls.js'
 const PI=Math.PI
-const newFootprints=new Set([40592357,40593737,40629278,40631798,40542454,40478705,40795237,42509102,40629260,40795241,40795243])
+const newFootprints=new Set([40593738,40593739,40593741,40593742,40593743,40593744,40592357,40593737,40629278,40631798,40542454,40478705,40795237,42509102,40629260,40795241,40795243])
+
+// The opening mesh and runtime must apply identical exclusions. Otherwise
+// an old survey shell can close a doorway or obscure a relocated pavilion.
+export function serviceFootprint([x,z,,,,,,,key]){
+  if(key===41661998||newFootprints.has(key))return false
+  return !(Math.abs(x-182)<20&&z>-199&&z<-130||Math.abs(x+113.73)<2&&Math.abs(z+177.99)<2)
+}
 
 // Street walls and covered walks. +Z is the inhabited face.
 export function partition(g,w,h=3.8,depth=.69,{tile=C.tile,paint=C.wall,wallMat=M.plaster}={}){
@@ -84,7 +91,7 @@ export function walk(g,x,z,X,Z,d=8.6,h=8,open=true,bays){
 // Compare the silhouette behind the screen wall from Huangjimen. The
 // former footprint defaults made the low service roofs two storeys tall.
 // Estimated from the view. Do not treat as a surveyed ridge elevation.
-export const serviceHeight=(id,h)=>[40591186,40591187,40591188].includes(id)?6.32:h
+export const serviceHeight=(id,h)=>[40592360,40592361,40592362,40592363].includes(id)?7.24:[40591186,40591187,40591188].includes(id)?6.32:h
 function smallHall(g,arr){
   const [x,z,w,d,a,ht,code,name,key]=arr
   const W=w+.26,D=d+.45,h=clamp(serviceHeight(key,ht),2.7,29),v=code===3?0x596669:C.tile
@@ -171,8 +178,7 @@ export function lands(world,p){
   for(const h of p.halls){
     const [x,z]=h
     // Skip abstract footprints replaced by bespoke side-halls and open platforms.
-    if(h[8]===41661998||newFootprints.has(h[8]))continue
-    if(Math.abs(x-182)<20&&z>-199&&z<-130||Math.abs(x+113.73)<2&&Math.abs(z+177.99)<2)continue
+    if(!serviceFootprint(h))continue
     add(x,z,'halls',h)
   }
   // The survey outline follows both edges of the Huangjimen wing walls.
@@ -194,7 +200,13 @@ export function lands(world,p){
       edge(x,z,X,Z,3.88,.53)
     }
   }
-  for(const [i,[x,z,r]] of p.trees.entries())if(!(z>-85&&z<-26&&Math.abs(x-292.76)<16.28))add(x,z,'trees',[x,z,r,1521+i])
+  for(const [i,[x,z,r]] of p.trees.entries()){
+    // The centre of the courtyard is paved, with no hedges or trunks
+    // in front of the step ends or at the two flanking screen walls.
+    if(z<-59&&z>-66&&Math.abs(x+223.44)<27.86)continue
+    if(z>-125.73&&z<-26&&Math.abs(x-292.76)<22.45)continue
+    add(x,z,'trees',[x,z,r,1521+i])
+  }
   for(const {kind,x,z,arr} of buckets.values()){
     // Use the group of actual footprints, not the radius of a whole map
     // cell. The nearest facade controls detail, including during walking.

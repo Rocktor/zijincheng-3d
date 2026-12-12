@@ -168,8 +168,8 @@ court(16,-220.43,287.31,30.51+3.48,14.31+3.54,2.01,9.28,.84)
 court(17,186.51,291.37,30.08+3.48,13.96+3.54,2.01,9.28,.84)
 // Match the mitred returns of the new gate terraces. The glazed side
 // walls occupy the middle / north parts of some returns.
-court(37,293.35,-131.42,31.288,15.622,1.52,12.27,.84)
-court(38,-223.44,-68.13,27.406,15.115,1.504,11.55,.84)
+court(37,292.62,-131.42,31.288,15.622,1.52,18.275,.832)
+court(38,-223.44,-68.13,27.406,15.115,1.089,15.93,.739)
 court(41,-221.69,336.81,33.698,17.63,1.295,9.13,.84,true)
 court(42,186.48,336.12,32.168,17.42,1.318,9.13,.84,true)
 court(48,292.56,-262.04,23.398,14.47,1.067,8.562,.84,true)
@@ -184,13 +184,24 @@ for(const v of sides){
   joint(10.64*v,-242,10.64*v,-254.7,v,0,{style:.79,guide:v===1})
   joint(10.64*v,-273.14,10.64*v,-283.67,v,0,{style:.79})
 }
-for(const [id,x,z,w] of [[20,-223.36,-117.01+20.13/2+7.51,37.21*.881],[21,292.45,-195+21.11/2+7.51,43.88*.881],[23,181.96,-161.74+24.41/2+7.51,40]]){
+for(const [id,x,z,w] of [[21,292.62,-195+21.11/2+7.51,43.88*.881],[23,181.96,-161.74+24.41/2+7.51,40]]){
   const add=outlets(id,x,z,1.93)
   for(const v of sides){
-    add(4.41*v,6,(w*.5-3.67)*v,6,0,1,{guide:v===1})
-    add(v*w*.5,6,v*w*.5,-6,v,0)
+    add(4.41*v,6,(w*.5-(id===21?0:3.67))*v,6,0,1,{guide:v===1})
+    if(id===21){
+      add(v*w*.5,6,v*w*.5,1.318,v,0)
+      add(v*w*.5,-2.414,v*w*.5,-6,v,0)
+    }else add(v*w*.5,6,v*w*.5,-6,v,0)
   }
 }
+const ci=outlets(20,-223.44,-117.01+20.13/2+7.51,1.93)
+for(let v of sides){
+  ci(v*3.08,6,v*5.124,6,0,1,{style:.597,ground:1.081})
+  ci(v*9.67,6,v*19.09,6,0,1,{style:.749,skip:u=>Math.abs(u)<13.7})
+  ci(v*19.09,6,v*19.09,1.756,v,0,{style:.781})
+  ci(v*19.09,-1.756,v*19.09,-6,v,0,{style:.781})
+}
+selected.set(20,{p:spouts.find(p=>p.id===20&&p.dz>.98&&p.x>-208&&p.x<-206)})
 for(const id of [4,5]){
   const pick=id===4?p=>p.dx>.98&&p.z>18&&p.z<21.2:p=>p.dz<-.98&&p.x>17&&p.x<23
   selected.set(id,{p:spouts.find(p=>p.id===id&&p.tier===0&&pick(p))})
@@ -199,8 +210,8 @@ export const rainStops=[2,3,4,5,6,7,8,9,10,14,15,16,17,20,21,23,37,38,41,42,48]
 export function outletShot(id){
   const p=selected.get(id)?.p
   if(!p)return
-  const yaw=Math.atan2(p.dx,p.dz)+(id===4?.391:id>=37?.858:-.982)
-  return ['吐水',p.x+p.dx*.788,p.y-.333,p.z+p.dz*.788,yaw,.046,2.851,1.642,1.128,2.43]
+  const yaw=Math.atan2(p.dx,p.dz)+(id===4?-.227:id===20?.484:id>=37?.858:-.982)
+  return ['吐水',p.x+p.dx*.788,p.y-.333,p.z+p.dz*.788,yaw,id===4?-.077:.046,id===4?2.515:2.851,id===4?1.274:1.642,1.128,2.43]
 }
 
 export function addSpouts(world){

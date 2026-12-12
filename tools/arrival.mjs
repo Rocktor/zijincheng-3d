@@ -47,8 +47,8 @@ function silhouette(o,detail){
 const skin=read('assets/swatch.webp'),sky=read('assets/horizon.webp')
 const towers=world.items.filter(o=>o.id>=0&&!o.spout)
 const outer=world.items.filter(o=>o.name==='宫城基址'||o.name==='中轴御道')
-const {serviceHeight}=await source('district.js')
-const hallRows=plan.halls.map(([x,z,w,d,r,h,,,key])=>[x,z,w,d,r,serviceHeight(key,h)])
+const {serviceHeight,serviceFootprint}=await source('district.js')
+const hallRows=plan.halls.filter(serviceFootprint).map(([x,z,w,d,r,h,,,key])=>[x,z,w,d,r,serviceHeight(key,h)])
 function section(data,front){
   const result=new Float32Array(data.length),bytes=new Uint8Array(result.buffer),src=new Uint8Array(data.buffer,data.byteOffset,data.byteLength)
   let len=0
@@ -119,7 +119,27 @@ function artUV(material,u,v){
     if(u*TW>a&&u*TW<a+c&&v*TH>b&&v*TH<b+d)return [x+3+(w-6)*(u*TW-a)/c,y+3+(h-6)*(v*TH-b)/d]
   }
 }
-function encode(arrays,focus,far,card,inside,precision){
+const inlays=JSON.parse(read(home+'inlays.json'))
+function openingUV(chart,mat,u,v){
+  if(!chart)return artUV(mat,u,v)
+  if(chart==='east'){
+    if(mat===M.chased)return [400*u,400*v]
+    if(mat===layer(43))return [1+330*u,407+98*v]
+    if(mat===M.powder){
+      const a=1-Math.abs(((u+1)*3)%2-1)
+      return [320.2+75.5*a,4+390*v]
+    }
+    return
+  }
+  if(mat===M.powder){
+    const {low,high,top,bottom}=inlays[chart]
+    const t=v<low?top*v/low:v>high?bottom+(512-bottom)*(v-high)/(1-high):top+(bottom-top)*(v-low)/(high-low)
+    return [1+382*u,max(1,min(511,t))]
+  }
+  const uv=artUV(mat,u,v)
+  if(uv)return [389+uv[0]*120/512,4+uv[1]*120/512]
+}
+function encode(arrays,focus,far,card,inside,precision,chart){
   const [x,y,z]=focus,step=precision||(far?32:inside?384:128)
   const count=arrays.reduce((n,l)=>n+l.length/7,0)
   const packed=new Uint8Array(count*16),dst=new DataView(packed.buffer)
@@ -139,16 +159,16 @@ function encode(arrays,focus,far,card,inside,precision){
         dst.setInt16(t+6,round(l[i+3]*128),true)
         dst.setInt16(t+8,round(l[i+4]*128),true)
         packed.set(raw.subarray(i*4+20,i*4+24),t+10)
-        if(packed[t+13]>=M.chintz)packed[t+13]=packed[t+13]===M.throneMat?M.imperialMat:M.enamelware
+        if(packed[t+13]===M.mirrorOrb)packed[t+13]=M.enamelware
         if(packed[t+13]===M.wainscot)packed.set([48,94,78,M.plain],t+10)
         if(packed[t+13]===M.chased){packed.set(l[i+3]>.649&&l[i+4]>.471&&l[i+4]<.711?[181,61,33,M.plain]:[169,95,48,M.plain],t+10)}
         if(packed[t+13]===M.powder){packed.set([188,124,64,M.plain],t+10)}
         if(card===M.powder){
-          const uv=artUV(raw[i*4+23],l[i+3],l[i+4])
+          const uv=openingUV(chart,raw[i*4+23],l[i+3],l[i+4])
           if(uv){
-            // A 512px atlas divided by the fixed-point UV unit 128.
-            dst.setInt16(t+6,round(uv[0]/4),true)
-            dst.setInt16(t+8,round(uv[1]/4),true)
+            // Eight subpixels keep portrait atlas coordinates stable.
+            dst.setInt16(t+6,round(uv[0]*8),true)
+            dst.setInt16(t+8,round(uv[1]*8),true)
             packed.set([255,255,255,M.powder],t+10)
           }
         }
@@ -161,17 +181,35 @@ function encode(arrays,focus,far,card,inside,precision){
       }
     }
   }
-  for(let k=0;k<10;k+=2)for(let j=n-1;j>0;j--){
-    const offset=16*j+k
-    const d=dst.getInt16(offset,true)-dst.getInt16(offset-16,true)
-    dst.setInt16(offset,d,true)
+  // Mesh position indices are independent of UV seams and facet normals.
+  // Keep vertices in first-use order, channel streams compact, and the 16-bit
+  // prediction reversible even at a jump from one edge of the city to the other.
+  const position=new Map(),diff=new Uint16Array(n*3),refs=new Uint16Array(n)
+  const zz=v=>((v<<1)^(v<<16>>31))&65535
+  let X=0,Y=0,Z=0,index=0
+  for(let j=0;j<n;j++){
+    const a=j*16,x=dst.getInt16(a,true),y=dst.getInt16(a+2,true),z=dst.getInt16(a+4,true)
+    const key=x+65536*y+4294967296*z
+    let i=position.get(key)
+    if(i===undefined){
+      i=position.size
+      if(i>=65536)throw Error('Entry position limit exceeded')
+      position.set(key,i)
+      diff[i*3]=zz(x-X);diff[i*3+1]=zz(y-Y);diff[i*3+2]=zz(z-Z)
+      X=x;Y=y;Z=z
+    }
+    refs[j]=zz(i-index);index=i
   }
-  const stream=Buffer.allocUnsafe(20+n*16)
+  const countP=position.size,stream=Buffer.allocUnsafe(24+countP*6+n*12)
   stream.writeFloatLE(x);stream.writeFloatLE(y,4);stream.writeFloatLE(z,8)
   stream.writeUInt16LE(step,12);stream.writeUInt16LE(card==='wall'?255:card||0,14)
-  stream.writeUInt32LE(n,16)
-  for(let k=0;k<16;k++)for(let i=0;i<n;i++)stream[20+k*n+i]=packed[i*16+k]
-  const artwork=card===M.powder?read('assets/hall-preview.webp'):card&&paint[card]?Buffer.from(paint[card],'base64'):Buffer.alloc(0)
+  stream.writeUInt32LE(n,16);stream.writeUInt32LE(countP,20)
+  let out=24
+  for(let k=0;k<3;k++)for(let bit=0;bit<=8;bit+=8)for(let i=0;i<countP;i++)stream[out++]=diff[i*3+k]>>bit
+  for(let bit=0;bit<=8;bit+=8)for(let i=0;i<n;i++)stream[out++]=refs[i]>>bit
+  for(let k=6;k<16;k++)for(let i=0;i<n;i++)stream[out++]=packed[i*16+k]
+  if(out!==stream.length)throw Error('Entry stream size')
+  const artwork=chart?Buffer.from(inlays[chart].image,'base64'):card===M.powder?read('assets/hall-preview.webp'):card&&paint[card]?Buffer.from(paint[card],'base64'):Buffer.alloc(0)
   return gzipSync(Buffer.concat([stream,artwork]),{level:9})
 }
 let total=0
@@ -197,13 +235,81 @@ function nearCenter(data,focus,radius){
   }
   return dst.subarray(0,n)
 }
+// Spatially cluster the original castings only for entry. Farther from
+// the target, use larger cells. Compact vertex streams are critical to
+// retaining the eyes, mane, and split hooves in the small entry meshes.
+function casting(part,near){
+  const origin=[part.x,part.y,part.z],s=(part.auspice||part.guardian).s
+  const src=silhouette(part,near||part.guardian?1:0).data
+  const raw=new Uint8Array(src.buffer),out=new Float32Array(src.length),dst=new Uint8Array(out.buffer)
+  const grid=new Map(),points=[]
+  for(let j=0;j<src.length;j+=7){
+    const p=(src[j]-origin[0])/s,q=(src[j+1]-origin[1])/s,r=(src[j+2]-origin[2])/s
+    const h=near?q>.654?.034:.057:.11
+    const k=round(p/h)+256*round(q/h)+65536*round(r/h)+(near&&q>.654?1<<25:0)
+    let cell=grid.get(k)
+    if(!cell)grid.set(k,cell=[0,0,0,0,k])
+    cell[0]+=src[j];cell[1]+=src[j+1];cell[2]+=src[j+2];cell[3]++
+    points.push(cell)
+  }
+  let n=0
+  const seen=new Set()
+  for(let i=0;i<points.length;i+=3){
+    let a=points[i][4],b=points[i+1][4],c=points[i+2][4]
+    if(a===b||a===c||b===c)continue
+    const key=[a,b,c].sort((a,b)=>a-b).join(':')
+    if(seen.has(key))continue
+    seen.add(key)
+    for(let k=i;k<i+3;k++){
+      const p=points[k]
+      for(let j=0;j<3;j++)out[n+j]=p[j]/p[3]
+      const t=k*28+20
+      dst.set(raw.subarray(t,t+8),n*4+20)
+      const mat=raw[t+3]
+      if(mat===M.guardBand||mat===M.guardSilk||mat===M.flowerBall||mat===M.sunflower){
+        out[n+3]=src[k*7+3];out[n+4]=src[k*7+4]
+      }else dst[4*n+23]=M.plain
+      for(let j=24;j<28;j++)dst[4*n+j]=min(255,round(dst[4*n+j]/14)*14)
+      n+=7
+    }
+  }
+  return out.subarray(0,n)
+}
+function statues(id,rows,members,ids,known){
+  const scopes=[['j',['lion','face','cub']],['k',['male','ball']],['l',['bronze','fire']]]
+  for(const [suffix,names] of scopes){
+    if(!ids[names[0]])continue
+    const focus=rows[ids[names[0]]].slice(1,4),ambient=[]
+    let hero,reach=Infinity
+    for(const o of members){
+      const g=meshes(o)
+      for(const p of g.pieces){
+        if(!p.guardian&&!p.auspice)continue
+        const d=hypot(p.x-focus[0],p.z-focus[2])
+        if(d<reach){hero=p;reach=d}
+      }
+      ambient.push(nearCenter(g.data,focus,13.5))
+    }
+    if(!hero||reach>2.65)throw Error('Incomplete entry casting '+id+' '+names[0])
+    const g=new Mesh()
+    g.box(focus[0],.014,focus[2],116,0,116,0xd7cfc3,M.pave,3.35)
+    ambient.push(g.finish())
+    save(id+suffix,encode([casting(hero,true),...ambient],focus,false,0,false,384))
+    for(const slug of names)if(ids[slug])known[ids[slug]]=suffix
+  }
+}
 function subjects(id,rows,members,ids){
   const known={}
+  if(id===20&&ids.backgate)known[ids.backgate]='@38'
+  statues(id,rows,members,ids,known)
+  if(id===3)Object.assign(known,{24:'d',[ids.eastgold]:'d',[ids.scales]:'c',[ids.talon]:'c',[ids.plinth]:'f'})
   const variants=[
     ['v',['vat','bail','rim'],/^(鎏金)?(铜缸|铁缸)$/],
     ['b',['burner'],/鎏金香炉/],
     ['s',['shrine'],/鎏金铜亭/],
     ['r',['stone'],/御路石/],
+    ['p',['phoenix'],/龙凤御路石/],
+    ['h',['socket'],/六方须弥座/],
     ['f',['screen','flower'],/琉璃团花/]
   ]
   for(const [suffix,names,pattern] of variants){
@@ -215,7 +321,7 @@ function subjects(id,rows,members,ids){
     if(id===5)hosts.push(...towers.filter(o=>o.name==='丹陛陈设'))
     const candidates=[],ambient=[]
     for(const o of hosts){
-      const active=/影壁|内廷连台|丹陛陈设|台阶|铜狮/.test(o.name)
+      const active=/影壁|内廷连台|丹陛陈设|台阶|前阶|铜狮/.test(o.name)
       const g=active?world.mesh(o,1):meshes(o)
       if(o.name!=='丹陛陈设')ambient.push(nearCenter(g.data,focus,active?9:14))
       for(const a of g.pieces){
@@ -239,6 +345,7 @@ function subjects(id,rows,members,ids){
 }
 for(const p of landmarks){
   const id=p.id,list=views(id),keys={},ids=Object.create(null)
+  const indoorViews=[]
   let card=0,inside=null
   const row=v=>v?.slice(1,10)
   const scene=list[0],f=id===-1?[0,0,0]:scene.slice(1,4)
@@ -256,7 +363,8 @@ for(const p of landmarks){
     }else pieces.push(mesh.data)
     for(const part of mesh.pieces){
       if(part.tablet&&!part.tablet.inside)card=layer(part.tablet.i)
-      if(part.tablet||part.guardian||part.vessel||part.auspice||/题字|琉璃蟠龙|透雕栏板|团花|鎏金香炉|鎏金铜亭|矮栏|八方白石栏|铜缸铁围栏/.test(part.name)||mesh.pieces.length<8&&!/御路|石雕/.test(part.name))
+      if(part.auspice){pieces.push(casting(part,false));continue}
+      if(part.tablet||part.guardian||part.vessel||/题字|琉璃蟠龙|透雕栏板|团花|鎏金香炉|鎏金铜亭|矮栏|八方白石栏|铜缸铁围栏/.test(part.name)||mesh.pieces.length<8&&!/御路|石雕/.test(part.name))
         pieces.push(meshes(part).data)
     }
   }
@@ -270,7 +378,9 @@ for(const p of landmarks){
   for(const [i,v] of list.entries()){
     if(!i)continue
     const slug=id===3&&i===23?'inside':v[10]?.slug
-    if(slug==='motto'||slug==='inside'||slug==='room'||id===3&&i===23)inside ||= v
+    if(v[10]?.a?.inside||slug==='motto'||slug==='inside'||slug==='room'||id===3&&i>=23&&i<=26){
+      indoorViews.push(i);inside ||= v
+    }
     if(slug||id===35||
        id===3&&[1,2,4,21,22,23,24,25,26].includes(i)||[0,1,2,4,5,7,8,9,11].includes(id)&&i===1||slug==='lion'){
       keys[i]=row(v)
@@ -278,26 +388,41 @@ for(const p of landmarks){
     }
   }
   if(inside){
-    const list=[],motto=ids.motto
+    const list=[],posts=[],close=[]
     let ink=0
     for(const o of members.filter(o=>o.id===id)){
       const mesh=world.mesh(o,1)
       if(o.name==='太和殿内')list.push(mesh.data)
       for(const part of mesh.pieces){
         if(part.tablet?.inside)ink=layer(part.tablet.i)
-        if(part.tablet?.inside||part.hall||/御座|宝座|陈设|明间天花|云龙柱|建极绥猷|蓝地珐琅器|仙鹤与海水|盘龙香亭|甪端香熏|宝象与嵌饰|蟠龙藻井/.test(part.name))list.push(silhouette(part,0).data)
+        if(id===3&&part.name==='沥粉贴金云龙柱'){
+          posts.push(silhouette(part,0).data)
+          close.push(silhouette(part,1).data)
+          continue
+        }
+        if(part.tablet?.inside||part.hall||/御座|宝座|陈设|明间天花|贴金柱|八角藻井|云龙柱|建极绥猷|蓝地珐琅器|仙鹤与海水|盘龙香亭|甪端香熏|宝象与嵌饰|蟠龙藻井/.test(part.name))list.push(silhouette(part,0).data)
       }
     }
-    if(list.length)save(id+'i',encode(list,inside.slice(1,4),false,id===3?M.powder:ink,true))
+    if(list.length)save(id+'i',encode([...list,...posts],inside.slice(1,4),false,[3,21].includes(id)?M.powder:ink,true,0,id===21?'east':null))
+    if(id===3)for(const [suffix,chart] of [['d','head'],['c','hand'],['f','base']]){
+      save(id+suffix,encode([...list,...close],inside.slice(1,4),false,M.powder,true,0,chart))
+    }
   }
-  manifest[p.slug]=[id,p.name,row(scene),keys,ids,subjects(id,list,members,ids)]
+  manifest[p.slug]=[id,p.name,row(scene),keys,ids,subjects(id,list,members,ids),indoorViews]
 }
-const metadata=roundAll({routes:manifest,hashes,skin:sha(skin),sky:sha(sky)})
+const routes={},picks={}
+for(const [slug,[id,name,base,views,links,variants,indoor]] of Object.entries(manifest)){
+  routes[id]=[name,base,views]
+  picks[slug]=[id,links,variants,indoor]
+}
+const loader=read(home+'begin.mjs','utf8').replace('__ROUTING__',JSON.stringify({routes:picks,hashes}))
+const metadata=roundAll({routes,skin:sha(skin),sky:sha(sky)})
 const script=read(home+'first.mjs','utf8').replace('__CONTENT__',JSON.stringify(metadata))
 const args=['--yes','esbuild@0.25.12','--format=iife','--target=es2020','--minify','--charset=utf8','--log-level=warning']
 const packed=run(process.platform==='win32'?'npx.cmd':'npx',args,{input:script,encoding:'utf8',maxBuffer:2048000})
+const early=run(process.platform==='win32'?'npx.cmd':'npx',args,{input:loader,encoding:'utf8'}).trim()
 const embedded=[skin,sky].map(x=>x.toString('base64'))
 const embed=packed.trim()+'</script>\n<script>window.palaceImages?.('+JSON.stringify(embedded)+')'
-const html=read('index.html','utf8').replace(/<!-- fast-open -->[\s\S]*?<!-- fast-close -->/,()=>read(home+'arrival.html','utf8').trim().replace('__BOOT__',()=>embed))
+const html=read('index.html','utf8').replace(/<!-- fast-open -->[\s\S]*?<!-- fast-close -->/,()=>read(home+'arrival.html','utf8').trim().replace('__ROUTE__',()=>early).replace('__BOOT__',()=>embed))
 write('index.html',html)
 console.log('First view packs:',Object.keys(hashes).length,'combined',round(total/1024),'KiB. Requests use a single pack.')
