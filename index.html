@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#192121">
+  <meta name="description" content="以三维视角游览紫禁城的中轴与两翼，从午门到神武门，近看匾额、屋脊与庭院。">
+  <title>紫禁城 · 中轴入画</title>
+  <link rel="icon" type="image/svg+xml" href="./seal.svg">
+  <link rel="preload" href="./brush.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="./plan.json" as="fetch" crossorigin>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body class="loading">
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="symbols" aria-hidden="true"><defs>
+    <symbol viewBox="0 0 24 24" id="ico-sun"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.22 4.22l2.12 2.12m11.32 11.32 2.12 2.12m0-15.56-2.12 2.12M6.34 17.66l-2.12 2.12"/></symbol>
+    <symbol viewBox="0 0 24 24" id="ico-sunset"><path d="M2 16h20M5 20h14M6 16a6 6 0 0 1 12 0M12 3v3M1.6 11l2.3 1M22.4 11l-2.3 1M4.55 6.46l1.91 1.91m12.99-1.91-1.91 1.91"/></symbol>
+    <symbol viewBox="0 0 24 24" id="ico-hide"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></symbol>
+    <symbol viewBox="0 0 24 24" id="ico-show"><path d="M3 8h5V3m8 0v5h5M3 16h5v5M16 21v-5h5"/></symbol>
+    <symbol viewBox="0 0 24 24" id="ico-info"><circle cx="12" cy="12" r="9.25"/><path d="M12 11v6m0-10v.4"/></symbol>
+    <symbol viewBox="0 0 24 24" id="ico-close"><path d="m5.5 5.5 13 13m0-13-13 13"/></symbol>
+    <symbol viewBox="0 0 24 24" id="ico-pin"><path d="M19 10c0 5-7 11.5-7 11.5S5 15 5 10a7 7 0 0 1 14 0Z"/><circle cx="12" cy="10" r="2.4"/></symbol>
+    <symbol viewBox="0 0 24 24" id="ico-plus"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol viewBox="0 0 24 24" id="ico-minus"><path d="M5 12h14"/></symbol>
+    <symbol viewBox="0 0 24 24" id="ico-walk"><circle cx="13" cy="4.1" r="2"/><path d="m5 13 1.8-3 4.7-1.8 3.7 4.2L19 14m-7.5-5.8-1.2 6.2 4.2 2.8L16 22m-5.7-7.6-1.5 3.9L5 21.4"/></symbol>
+    <symbol viewBox="0 0 24 24" id="ico-reset"><path d="M3.5 4v6H9M4 9a8.5 8.5 0 1 1 .35 6.4"/><path d="m9.25 14.5 2.75-5 2.75 5Z"/></symbol>
+    <symbol viewBox="0 0 24 24" id="ico-city"><path d="m2 10 10-5.5L22 10l-10 5.5L2 10Zm0 4 10 5.5L22 14M5.5 8 15 13.5M9.5 14l9-5.7"/></symbol>
+    <symbol viewBox="0 0 24 24" id="ico-prev"><path d="m14.5 5-7 7 7 7"/></symbol>
+    <symbol viewBox="0 0 24 24" id="ico-next"><path d="m9.5 5 7 7-7 7"/></symbol>
+    <symbol viewBox="0 0 24 24" id="ico-arrow"><path d="M3 12h17m-6.5-6.5L20 12l-6.5 6.5"/></symbol>
+    <symbol viewBox="0 0 24 24" id="ico-external"><path d="M7 17 18 6m-9 0h9v9"/></symbol>
+    <symbol viewBox="0 0 24 24" id="ico-list"><path d="M7.5 5.5h13m-13 6.5h13m-13 6.5h13"/><circle cx="3" cy="5.5" r=".65"/><circle cx="3" cy="12" r=".65"/><circle cx="3" cy="18.5" r=".65"/></symbol>
+    <symbol viewBox="0 0 24 24" id="ico-book"><path d="M12 6C8.5 3.8 5.5 3.6 2 4.7v14.6c4-1.1 6.9-1.2 10 1 3.1-2.2 6-2.1 10-1V4.7C18.5 3.6 15.5 3.8 12 6Zm0 0v14.3"/></symbol>
+    <symbol viewBox="0 0 24 24" id="ico-camera"><path d="M2 8h5l1.8-3h6.4L17 8h5v12H2Z"/><circle cx="12" cy="13.5" r="3.6"/></symbol>
+    <symbol viewBox="0 0 24 24" id="ico-map"><path d="m2 5 6-2 8 3 6-2v15l-6 2-8-3-6 2zm6-2v15m8-12v15"/></symbol>
+    <symbol viewBox="0 0 24 24" id="ico-scale"><path d="M3 9h18v8H3zm4 0v4m5-4v3m5-3v4"/></symbol>
+  </defs></svg>
+  <main id="stage" aria-label="紫禁城交互式三维沙盘">
+    <canvas id="view" tabindex="0" aria-label="三维故宫。拖动旋转，双指或滚轮缩放，点建筑查看介绍。方向键旋转，Home 键返回全城。"></canvas>
+    <div class="vignette" aria-hidden="true"></div>
+    <div id="pins">
+      <nav id="procession" aria-label="辨认太和殿脊兽" hidden>
+        <button id="outer" aria-label="朝檐角看" title="朝檐角看"><svg class="icon" aria-hidden="true"><use href="#ico-next"/></svg></button>
+        <button id="beast" aria-live="polite" title="近看这一尊"></button>
+        <button id="inner" aria-label="朝正脊看" title="朝正脊看"><svg class="icon" aria-hidden="true"><use href="#ico-prev"/></svg></button>
+      </nav>
+    </div>
+    <div id="ruler" hidden aria-hidden="true"><svg><path></path></svg><span></span></div>
+    <div id="interface" class="hud">
+      <header>
+        <button id="brand" title="返回全城" aria-label="紫禁城 · 中轴入画，返回全城">
+          <span>紫禁城</span><b aria-hidden="true">中轴<br>入画</b>
+        </button>
+        <nav class="tools" aria-label="光照与显示">
+          <div class="light" aria-label="光照">
+            <button id="day" aria-pressed="true" title="日景" aria-label="日景"><svg class="icon " aria-hidden="true" viewBox="0 0 24 24"><use href="#ico-sun"/></svg><span>日景</span></button>
+            <button id="evening" aria-pressed="false" title="夕照" aria-label="夕照"><svg class="icon " aria-hidden="true" viewBox="0 0 24 24"><use href="#ico-sunset"/></svg><span>夕照</span></button>
+          </div>
+          <button id="tags" class="round" aria-pressed="false" aria-label="建筑标注" title="建筑标注"><svg class="icon " aria-hidden="true" viewBox="0 0 24 24"><use href="#ico-pin"/></svg></button>
+          <button id="help" class="round" aria-label="操作与资料" title="操作与资料"><svg class="icon " aria-hidden="true" viewBox="0 0 24 24"><use href="#ico-info"/></svg></button>
+          <button id="immerse" class="round" aria-label="隐藏界面" title="隐藏界面"><svg class="icon " aria-hidden="true" viewBox="0 0 24 24"><use href="#ico-hide"/></svg></button>
+        </nav>
+      </header>
+      <button id="toRain" hidden title="近看太和殿排水螭首"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C9 7 5 10 5 14a7 7 0 0 0 14 0c0-4-4-7-7-12ZM8 14q0 3 3 3"/></svg>千龙吐水</button>
+      <nav class="orbit" aria-label="视角工具">
+        <button id="north" aria-label="朝北" title="朝北">
+          <svg viewBox="0 0 56 56" aria-hidden="true" id="needle">
+            <circle cx="28" cy="28" r="26" fill="none" stroke="currentColor" stroke-opacity=".4" stroke-width=".8"/>
+            <path d="M2 28h3m46 0h3M28 51v3" stroke="currentColor" stroke-width="1.2"/>
+            <text x="28" y="13" fill="currentColor" font-size="10" text-anchor="middle">北</text>
+            <path d="M28 16 22.8 30 28 28.2 33.2 30Z" fill="#f0805c"/>
+            <path d="M28 45 22.8 30 28 28.2 33.2 30Z" fill="#fff2d4"/>
+          </svg>
+        </button>
+        <div class="zoom"><button id="in" aria-label="放大" title="放大"><svg class="icon " aria-hidden="true" viewBox="0 0 24 24"><use href="#ico-plus"/></svg></button>
+          <button id="out" aria-label="缩小" title="缩小"><svg class="icon " aria-hidden="true" viewBox="0 0 24 24"><use href="#ico-minus"/></svg></button></div>
+        <button class="round" id="recenter" aria-label="当前视角复位" title="当前视角复位"><svg class="icon " aria-hidden="true" viewBox="0 0 24 24"><use href="#ico-reset"/></svg></button>
+        <button class="round" id="home" aria-label="全景复位" title="全景复位"><svg class="icon " aria-hidden="true" viewBox="0 0 24 24"><use href="#ico-city"/></svg><span>全城</span></button>
+      </nav>
+      <div id="walkPad" role="group" aria-label="行走摇杆，可向各方向拖动" hidden>
+        <svg viewBox="0 0 100 100" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="m44 13 6-6 6 6m-12 74 6 6 6-6M13 44l-6 6 6 6m74-12 6 6-6 6"/></svg><i></i>
+      </div>
+      <section class="console" aria-label="建筑与导览">
+        <div class="caption">
+          <div class="kicker"><span id="counter">04 / 12</span><i></i><span id="district">外朝</span></div>
+          <button id="details" aria-label="查看太和殿介绍"><span id="name">太和殿</span><span class="read"><svg class="icon " aria-hidden="true" viewBox="0 0 24 24"><use href="#ico-book"/></svg><span>建筑志</span></span></button>
+        </div>
+        <nav id="views" aria-label="切换观察点"></nav>
+        <nav class="journey" aria-label="中轴导览">
+          <button id="previous" aria-label="上一站" title="上一站"><svg class="icon " aria-hidden="true" viewBox="0 0 24 24"><use href="#ico-prev"/></svg></button>
+          <button id="route" aria-label="打开导览"><svg class="icon " aria-hidden="true" viewBox="0 0 24 24"><use href="#ico-map"/></svg><span>导览</span></button>
+          <button id="next" aria-label="下一站" title="下一站"><svg class="icon " aria-hidden="true" viewBox="0 0 24 24"><use href="#ico-next"/></svg></button>
+        </nav>
+      </section>
+      <footer>
+        <button id="credits">示意沙盘<span> · </span>非测绘复原</button>
+        <p id="hint">拖动旋转 · 滚轮缩放 · 点击建筑查看介绍</p>
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" lang="en">© OpenStreetMap contributors</a>
+      </footer>
+    </div>
+    <button class="round" id="restore" aria-label="显示界面" title="显示界面" hidden><svg class="icon " aria-hidden="true" viewBox="0 0 24 24"><use href="#ico-show"/></svg></button>
+    <div id="notice" role="status" hidden></div>
+    <div id="announce" aria-live="polite" class="sr"></div>
+    <div id="loading" role="status">
+      <div class="loader">
+        <svg aria-hidden="true" viewBox="0 0 250 93" fill="none" stroke="currentColor" stroke-width="1.45">
+          <path d="M78 8c3 6 7 6 14 6h66c7 0 11 0 14-6M81 14Q67 32 30 32l12 5h166l12-5q-37 0-51-18M48 38v8m154-8v8M45 45Q33 51 10 51l16 5h198l16-5q-23 0-35-6M41 57v22m168-22v22M54 57v22m142-22v22M70 57v22m110-22v22M86 57v22m78-22v22m-60-22v22m42-22v22M22 80h206M13 85h224M5 90h240"/>
+        </svg>
+        <div>紫禁城</div>
+        <span id="progress">正在载入宫城</span>
+        <i></i>
+        <button id="retry" hidden>重新载入</button>
+      </div>
+      <noscript>请开启 JavaScript 后游览三维故宫。</noscript>
+    </div>
+  </main>
+  <dialog id="panel" aria-labelledby="panelTitle">
+    <div id="paper">
+      <div class="panelHead"><div><div id="eyebrow"></div><h2 id="panelTitle"></h2></div>
+        <button id="close" aria-label="关闭" autofocus><svg class="icon " aria-hidden="true" viewBox="0 0 24 24"><use href="#ico-close"/></svg></button></div>
+      <div id="panelBody"></div>
+    </div>
+  </dialog>
+</body>
+</html>

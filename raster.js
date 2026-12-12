@@ -1,0 +1,120 @@
+// Perspective-correct software rasterizer for browsers where WebGL 2 is unavailable.
+// It reuses the same solids, texture atlas, camera and ray intersections as the GPU path.
+import {clamp,M} from './geometry.js'
+function pyramid(pixels){
+  const levels=[pixels]
+  for(let size=128;size>=1;size>>=1){
+    const a=levels.at(-1),b=new Uint8Array(size*size*4),stride=size*8
+    for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+      const k=y*2*stride+x*8
+      for(let c=0;c<4;c++)b[(x+y*size)*4+c]=(a[k+c]+a[k+4+c]+a[k+stride+c]+a[k+stride+4+c]+2)>>2
+    }
+    levels.push(b)
+  }
+  return levels
+}
+function clipLine(a,b,z){
+  const k=(z-a[2])/(b[2]-a[2])
+  return [a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,z,a[3]+(b[3]-a[3])*k,a[4]+(b[4]-a[4])*k]
+}
+function clip(A,B,C,near){
+  let points=[],prev=C
+  for(const p of [A,B,C]){
+    if((prev[2]>=near)!==(p[2]>=near))points.push(clipLine(prev,p,near))
+    if(p[2]>=near)points.push(p)
+    prev=p
+  }
+  return points
+}
+export class Raster{
+  constructor(canvas,textures){
+    this.canvas=canvas;this.ctx=canvas.getContext('2d',{alpha:false})
+    this.maps=textures.map(pyramid);this.dusk=0;this.software=true
+    this.backend='兼容模式 · 软件光栅化'
+  }
+  render(world,cam,visible){
+    const {canvas,ctx,maps,dusk}=this
+    const {a,b,c,eye,span,dist}=cam
+    const factor=Math.min(devicePixelRatio||1,Math.sqrt(740000/(cam.w*cam.h)))
+    const w=Math.round(cam.w*factor),h=Math.round(cam.h*factor)
+    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+    const near=Math.max(.1,.003*dist)
+    const f=cam.focal*factor,cx=cam.cx*factor,cy=cam.cy*factor
+    const sky=ctx.createLinearGradient(0,0,0,h)
+    sky.addColorStop(0,dusk?'#725875':span>450?'#b6c2b4':'#5e8ec4')
+    sky.addColorStop(.59,dusk?'#ffc894':span>450?'#788e89':'#e9e8df')
+    sky.addColorStop(1,'#3d4e47')
+    ctx.fillStyle=sky;ctx.fillRect(0,0,w,h)
+    const img=ctx.getImageData(0,0,w,h)
+    const rgb=img.data,depth=new Float32Array(w*h)
+    const sun=dusk?[-.864,.303,.406]:[-.541,.65,.534]
+    let R,G,B,Ao,mat,tree,light,alpha
+    const A=[],B1=[],C=[]
+    function point(dest,src,t){
+      const X=src[t]-eye[0],Y=src[t+1]-eye[1],Z=src[t+2]-eye[2]
+      dest[0]=(X*a[0]+Z*a[2])*f;dest[1]=-(X*b[0]+Y*b[1]+Z*b[2])*f
+      dest[2]=-(X*c[0]+Y*c[1]+Z*c[2])
+      dest[3]=src[t+3];dest[4]=src[t+4]
+    }
+    function tri(p,q,r){
+      const Z=1/p[2],Z1=1/q[2],Z2=1/r[2]
+      const X=p[0]*Z+cx,Y=p[1]*Z+cy
+      const X1=q[0]*Z1+cx,Y1=q[1]*Z1+cy,X2=r[0]*Z2+cx,Y2=r[1]*Z2+cy
+      const minX=Math.max(0,Math.ceil(Math.min(X,X1,X2))),maxX=Math.min(w-1,Math.floor(Math.max(X,X1,X2)))
+      const minY=Math.max(0,Math.ceil(Math.min(Y,Y1,Y2))),maxY=Math.min(h-1,Math.floor(Math.max(Y,Y1,Y2)))
+      if(maxX<minX||maxY<minY)return
+      const u=X1-X,v=Y1-Y,U=X2-X,V=Y2-Y
+      const det=u*V-v*U
+      if(Math.abs(det)<.002)return
+      const ds=V/det,dj=-v/det
+      const scale=Math.abs(((q[3]-p[3])*(r[4]-p[4])-(r[3]-p[3])*(q[4]-p[4]))/det)
+      const mip=clamp(Math.round(8+.5*Math.log2(scale+.000001)),0,8)
+      const tex=maps[mat][mip],size=256>>mip,mask=size-1
+      const a=p[3]*Z,b=p[4]*Z,k=q[3]*Z1-a,l=q[4]*Z1-b,o=r[3]*Z2-a,t=r[4]*Z2-b
+      const w0=Z1-Z,w1=Z2-Z
+      for(let y=minY;y<=maxY;y++){
+        const iy=y-Y,ix=minX-X
+        let s=(ix*V-iy*U)/det,j=(iy*u-ix*v)/det
+        for(let x=minX,id=y*w+x;x<=maxX;x++,s+=ds,j+=dj,id++){
+          if(s<-.000001||j<-.000001||s+j>1.000001)continue
+          const depthV=Z+w0*s+w1*j
+          if(depthV<=depth[id])continue
+          const d=1/depthV
+          const tx=(Math.floor((a+k*s+o*j)*d*size)&mask),ty=(Math.floor((b+l*s+t*j)*d*size)&mask)
+          const idx=(tx+size*ty)*4
+          if(tree&&tex[idx+3]<96)continue
+          depth[id]=depthV
+          const fog=clamp((d-dist*.79)*Math.min(.00162,.119/span),0,.91)
+          const n=id*4
+          rgb[n]=R*tex[idx]*(1-fog)+fog*(dusk?231:187)
+          rgb[n+1]=G*tex[idx+1]*(1-fog)+fog*(dusk?177:201)
+          rgb[n+2]=B*tex[idx+2]*(1-fog)+fog*(dusk?146:215)
+        }
+      }
+    }
+    for(const mesh of visible){
+      const data=mesh.data,bytes=new Uint8Array(data.buffer)
+      for(let i=0;i<data.length;i+=21){
+        point(A,data,i);point(B1,data,i+7);point(C,data,i+14)
+        const z=Math.max(A[2],B1[2],C[2])
+        if(z<near)continue
+        const K=i*4+20
+        mat=bytes[K+3];tree=mat===M.foliage||mat===M.needles
+        const nx=(bytes[K+4]-127)/126,ny=(bytes[K+5]-127)/126,nz=(bytes[K+6]-127)/126
+        const dot=Math.max(0,nx*sun[0]+ny*sun[1]+nz*sun[2])
+        Ao=bytes[K+7]/224
+        R=bytes[K]/255*Ao*Math.sqrt(.38+(dusk?1.68:1.07)*dot)
+        G=bytes[K+1]/255*Ao*Math.sqrt((dusk?.222:.368)+(dusk?.798:.886)*dot)
+        B=bytes[K+2]/255*Ao*Math.sqrt(.414+(dusk?.338:.672)*dot)
+        if(mat===M.water){R=.512;G=.642;B=.648}
+        if(Math.min(A[2],B1[2],C[2])>=near)tri(A,B1,C)
+        else{
+          const poly=clip(A,B1,C,near)
+          for(let k=2;k<poly.length;k++)tri(poly[0],poly[k-1],poly[k])
+        }
+      }
+    }
+    ctx.putImageData(img,0,0)
+    world.evict(()=>{},66000000)
+  }
+}

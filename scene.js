@@ -1,0 +1,133 @@
+import {Mesh,clamp} from './geometry.js'
+// The camera target and the view height at its plane are expressed in metres.
+// A short focal length gives a true perspective close-up. The overhead view uses a long lens.
+export function camera(s,w,h){
+  const {x,y,z,yaw,pitch,span,lens,vp}=s
+  const C=Math.cos(yaw),S=Math.sin(yaw),P=Math.cos(pitch),Q=Math.sin(pitch)
+  const dist=lens*span, focal=lens*h
+  const a=[C,0,-S],b=[-S*Q,P,-C*Q],c=[S*P,Q,C*P]
+  const eye=[x+c[0]*dist,y+c[1]*dist,z+c[2]*dist]
+  const cx=w/2,cy=h*vp
+  function project(X,Y,Z){
+    X-=x;Y-=y;Z-=z
+    const distance=dist-X*c[0]-Y*c[1]-Z*c[2]
+    return [cx+focal*(X*a[0]+Z*a[2])/distance,cy-focal*(X*b[0]+Y*b[1]+Z*b[2])/distance,distance]
+  }
+  function intersects(obj,padding=1.08){
+    const X=obj.x-x,Y=obj.y-y,Z=obj.z-z,r=obj.r
+    const d=dist-X*c[0]-Y*c[1]-Z*c[2]
+    if(d+r<.2)return false
+    const f=Math.max(0,d+r)/focal*padding
+    const u=X*a[0]+Z*a[2],v=X*b[0]+Y*b[1]+Z*b[2]
+    return Math.abs(u)<cx*f+r&&v<cy*f+r&&-v<(h-cy)*f+r
+  }
+  return {...s,w,h,aspect:w/h,a,b,c,dist,focal,eye,cx,cy,project,intersects}
+}
+export class World{
+  constructor(){this.items=[];this.serial=0;this.bytes=0;this.frame=0}
+  add(name,x,z,r,id,maker,options={}){
+    const obj={name,x,z,r,id,make:maker,y:options.y??9,detail:options.detail??2,range:options.range??1,
+      cast:options.cast??true,leaves:options.leaves??(name==="御花园"||name==="古树"),distant:!!options.distant,cache:[],key:this.serial++,last:0}
+    this.items.push(obj)
+    return obj
+  }
+  mesh(obj,level){
+    if(!obj.cache[level]){
+      const m=new Mesh(Math.min(level,2))
+      m.macro=level===3
+      obj.make(m,m.level)
+      const data=m.finish()
+      const mesh={data,level,markers:m.markers,geo:obj,stamp:this.frame,bounds:bounds(data),buffer:null}
+      obj.cache[level]=mesh;this.bytes+=data.byteLength
+    }
+    const mesh=obj.cache[level]
+    mesh.stamp=this.frame
+    return mesh
+  }
+  visible(cam,_legacyMotion=false,software=false){
+    this.frame++
+    const [X,Y,Z]=cam.eye,view=[]
+    for(const obj of this.items){
+      if(!cam.intersects(obj)||obj.distant&&(cam.span>288||cam.pitch>.56))continue
+      const dist=Math.hypot(obj.x-X,obj.y-Y,obj.z-Z),d=Math.max(6,dist-obj.r*.44)
+      if(!obj.distant&&cam.span<215&&d>925)continue
+      if(obj.spout){
+        const px=cam.focal/Math.max(.4,dist)
+        if(px<3.1||dist>135)continue
+        const detail=dist<9.6&&px>75?3:dist<27&&px>20?2:px>12?1:0
+        view.push(this.mesh(obj,detail));continue
+      }
+      // Keep the centrepiece model crisp on phones. Secondary roofs
+      // still reduce detail with projected size to bound GPU memory.
+      const pp=cam.focal/d*obj.range*(software?1:clamp(870/cam.h,1,1.88))
+      const near=Math.hypot(obj.x-cam.x,obj.z-cam.z)
+      let level=pp>12&&near<obj.r+36?2:pp>3.2&&near<obj.r+132?1:0
+      const foreground=cam.place===obj.id&&near<=obj.r+15&&obj.r<75&&obj.id>=0
+      if(!software&&foreground&&cam.span<216&&pp>3.12)level=2
+      if(cam.walking&&Math.hypot(obj.x-X,obj.z-Z)<obj.r+15&&pp>12)level=2
+      if(cam.span<42&&near<obj.r+10&&pp>10)level=2
+      if(cam.span<26&&Math.abs(cam.y-obj.y)>cam.span*1.2&&obj.r>95)level=1
+      if(cam.span>530)level=0
+      if(software)level=Math.min(level,1)
+      level=Math.min(level,obj.detail)
+      if(level===2&&!cam.walking&&Math.min(cam.span,cam.span*cam.aspect*1.38)<=21&&cam.span<28&&near<obj.r*1.22&&obj.id>=0&&(obj.name!=='丹陛陈设'||cam.framing>=5)&&!['三台','内廷连台','午门墩台','内金水河','内金水桥'].includes(obj.name))level=3
+      const entry=this.mesh(obj,level)
+      if(entry.data.length)view.push(entry)
+    }
+    return view.sort((a,b)=>{
+      const d=({geo:g})=>g.cast?Math.hypot(g.x-X,g.y-Y,g.z-Z)-g.r*.33:5000
+      return d(a)-d(b)||a.geo.key-b.geo.key
+    })
+  }
+  evict(cleanup,limit){
+    if(this.bytes<limit)return
+    const old=this.items.flatMap(o=>o.cache).filter(m=>m&&m.stamp<this.frame)
+    old.sort((a,b)=>a.stamp-b.stamp||b.level-a.level)
+    for(const m of old){
+      cleanup(m);this.bytes-=m.data.byteLength;m.geo.cache[m.level]=null
+      if(this.bytes<limit*.8)break
+    }
+  }
+}
+function bounds(p){
+  let a=1e8,b=1e8,c=1e8,A=-1e8,B=-1e8,C=-1e8
+  for(let t=0;t<p.length;t+=7){
+    const x=p[t],y=p[t+1],z=p[t+2]
+    a=Math.min(x,a);b=Math.min(y,b);c=Math.min(z,c)
+    A=Math.max(x,A);B=Math.max(y,B);C=Math.max(z,C)
+  }
+  return [a,b,c,A,B,C]
+}
+export function raycast(cam,view,x,y){
+  const {a,b,c,eye,focal,cx,cy}=cam
+  const dir=c.map((v,i)=>-v+a[i]*(x-cx)/focal+b[i]*(cy-y)/focal)
+  let first=Infinity,id=-1,part=''
+  // Ray against mesh AABBs first, then Möller–Trumbore against candidate triangles.
+  const [u,v,w]=dir,[X,Y,Z]=eye
+  for(const mesh of view){
+    const q=mesh.bounds
+    let t0=0,t1=first
+    for(let i=0;i<3;i++){
+      const inv=1/(dir[i]||1e-12),a=(q[i]-eye[i])*inv,b=(q[i+3]-eye[i])*inv
+      t0=Math.max(t0,Math.min(a,b));t1=Math.min(t1,Math.max(a,b))
+    }
+    if(t0>t1)continue
+    const p=mesh.data
+    const bytes=mesh.geo.leaves?new Uint8Array(p.buffer,p.byteOffset,p.byteLength):null
+    for(let t=0;t<p.length;t+=21){
+      // Cutout leaf cards contain mostly empty space. Pick trunks or objects behind them.
+      if(bytes&&(bytes[t*4+23]===65||bytes[t*4+23]===66))continue
+      const x=p[t],y=p[t+1],z=p[t+2],l=p[t+7]-x,m=p[t+8]-y,n=p[t+9]-z
+      const i=p[t+14]-x,j=p[t+15]-y,k=p[t+16]-z
+      const r=v*k-w*j,s=w*i-u*k,o=u*j-v*i,D=l*r+m*s+n*o
+      if(Math.abs(D)<1e-9)continue
+      const H=X-x,J=Y-y,K=Z-z,U=(H*r+J*s+K*o)/D
+      if(U<0||U>1)continue
+      const a=J*n-K*m,b=K*l-H*n,c=H*m-J*l,V=(u*a+v*b+w*c)/D
+      if(V<0||U+V>1)continue
+      const distance=(i*a+j*b+k*c)/D
+      if(distance>0.18&&distance<first){id=mesh.geo.id;first=distance;part=mesh.geo.name}
+    }
+  }
+  return {id,part,distance:first,point:dir.map((v,i)=>eye[i]+first*v)}
+}
