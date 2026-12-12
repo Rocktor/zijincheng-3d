@@ -154,7 +154,7 @@ function court(id,x,z,w,d,h,stair,style,back=false,yaw=0,base=.078){
   }
 }
 court(2,0,303.8,56.51,30.49,4.26,19,1.02,true)
-court(6,0,-126.8,33.72,18.54,1.5,13.71,.925)
+court(6,0,-126.8,33.72,18.54,1.5,18.574,.921)
 court(9,0,-296.06,51.71,25.22,2.96,14.5,.826,true)
 court(10,0,-401.18,24.45,19.45,1.75,7.94,.882)
 // Only the two open ends of each flanking terrace are free to drain.
@@ -173,15 +173,14 @@ court(38,-223.44,-68.13,27.406,15.115,1.504,11.55,.84)
 court(41,-221.69,336.81,33.698,17.63,1.295,9.13,.84,true)
 court(42,186.48,336.12,32.168,17.42,1.318,9.13,.84,true)
 court(48,292.56,-262.04,23.398,14.47,1.067,8.562,.84,true)
-const approach=outlets(7,0,-206.32,1.5)
-const inner=outlets(7,0,-226.94,2.96)
+const inner=outlets(7,0,0,2.96)
 const joint=outlets(8,0,0,2.96)
 for(const v of sides){
-  approach(4.9*v,14.48,15.42*v,14.48,0,1,{guide:v===1})
-  approach(21.63*v,14.48,28.07*v,14.48,0,1)
-  approach(28.07*v,14.48,28.07*v,-6.59,v,0)
-  inner(7.595*v,15.02,26.485*v,15.02,0,1,{style:.93,ground:1.515})
-  inner(26.485*v,15.02,26.485*v,-15.02,v,0,{style:.93,skip:(u,z)=>z>6.1})
+  const F=-195.452,B=-241.96,X=26.467
+  inner(5.362*v,F,8.381*v,F,0,1,{style:.73})
+  inner(13.689*v,F,X*v,F,0,1,{style:.91,guide:v===1})
+  inner(X*v,F,X*v,B,v,0,{style:.91})
+  inner(X*v,B,10.65*v,B,0,-1,{style:.91})
   joint(10.64*v,-242,10.64*v,-254.7,v,0,{style:.79,guide:v===1})
   joint(10.64*v,-273.14,10.64*v,-283.67,v,0,{style:.79})
 }

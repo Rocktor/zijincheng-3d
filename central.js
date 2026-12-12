@@ -1,3 +1,4 @@
+import {burner,shrine,vacantBase,squareGuard,screenWalls,octagon} from './furnishings.js'
 import {axisData} from './frames.js'
 import {C,M,TAU,sides,clamp,rng,lerp} from './geometry.js'
 import {court} from './court.js'
@@ -5,7 +6,7 @@ import {roof,finial} from './roof.js'
 import {hall,taihe,plaque,belt} from './halls.js'
 import {rail,stair,deck,platforms} from './stone.js'
 import {lion} from './guardians.js'
-import {ding,vat,sunClock,paraphernalia} from './bronze.js'
+import {ding,vat,sunClock,measure,turtle,crane,paraphernalia} from './bronze.js'
 import {row,walk,partition,tree} from './district.js'
 const PI=Math.PI
 const gateS={w:16.71,d:7.48,scale:.559,dist:1.38,mode:'gate',portico:false,n:5,m:3,
@@ -31,11 +32,45 @@ function taihemen(g){
       rail(g,[v*5.43,4.48,15.25],[v*5.43,.23,26.01],{s:.92})
       lion(g,v*26.98,.088,21.18,v,1)
       for(const z of [18.7,-18.44])ding(g,v*22.57,.08,z,1.31)
-      vat(g,v*25.71,4.26,12.35,true,.88)
+      vat(g,v*25.71,4.26,12.35,false,.88)
     }
   })
 }
+// The corner of Baohe meets a solid low wall rather than a through
+// gallery. The position of its service door is fitted to the south view.
+function baoBoundary(g,v){
+ const A=24.62,B=53.91,D=33.31,F=-26.52,W=1.961
+ g.at(0,8.13,F,0,()=>{
+   for(const [a,b] of [[A,D-W/2],[D+W/2,B]]){
+     g.box((a+b)*v/2,0,0,b-a,.448,.903,0xa89a8c,M.stone,1.542)
+     g.box((a+b)*v/2,.448,0,b-a,3.216,.83,0xbc4835,M.plaster,2.56)
+   }
+   const x=D*v
+   g.box(x,.047,0,W,2.368,.241,0x952c23,M.wood,1.109)
+   g.box(x,2.396,0,W,1.273,.83,0xb74b3b,M.plaster,2.271)
+   g.box(x,0,0,W+.14,.106,1.047,C.stone,M.marble)
+   for(const side of sides){
+     g.box(x+side*W/2,0,0,.139,2.38,.926,0x8f2622,M.wood)
+     g.box(x,.103,side*.128,.027,2.26,.027,0x471a1b,M.wood)
+     g.box(x,2.339,.511*side,W+.438,.196,.472,0x6a251a,M.wood)
+     g.box(x,2.535,.626*side,W+.544,.06,.581,0x3b6455,M.enamel)
+     if(g.level){
+       for(let j=-2.5;j<=2.5;j++)g.rod([x+.327*j,2.42,.587*side],[x+.327*j,2.42,.799*side],.063,0x592319,M.wood,6)
+       for(const k of sides){
+         g.oval(x+k*.118,1.083,side*.139,.082,.093,.031,0xbc8b41,M.bronze,8)
+         g.oval(x+k*.118,1.083,side*.177,.041,.047,.053,0x704f24,M.bronze,7)
+       }
+     }
+   }
+   g.box(v*(A+B)/2,3.64,0,B-A,.265,1.131,0x803126,M.wood)
+   g.at(v*(A+B)/2,0,0,0,()=>roof(g,{w:B-A+.258,d:1.487,h:.499,y:3.916,scale:.303,small:true,lift:.027,kind:'straight'}))
+ })
+ const x=v*60.023
+ g.box(x,0,F,12.448,5.993,1.17,0xad9f92,M.stone,2.34)
+ g.at(x,5.993,F,0,()=>partition(g,12.597,4.206,1.06))
+}
 function galleryGroup(world,v){
+  world.add('保和殿掖墙',45*v,-26.52,23.61,5,g=>baoBoundary(g,v),{y:9.14})
   const r=PI*.5*v,X=105*v,E=v>0
   const id=E?14:15
   const arr=[[398+8,456],[316,375],[232,289],[152.29,167.91],[112.52,133.68],
@@ -85,7 +120,7 @@ function galleryGroup(world,v){
     }
     g.box(a,2.45,lz,.391,5.33,.513,C.post,M.wood)
     g.at(0,12.368,0,0,()=>hall(g,{w:51.2,d:17.89,n:9,m:3,edge:2.62,eave:5.89,
-      height:12.632,beasts:7,ornament:1.93,kind:'hip',dist:2.68,scale:.743,square:true}))
+      height:E?12.632:11.432,beasts:7,ornament:1.93,kind:'hip',dist:2.68,scale:.743,square:true}))
     plaque(g,id,0,8.488,10.934,1.28,1.642,.084)
     roof(g,{w:57.62,d:24.28,kind:'apron',topW:50.66,topD:17.32,h:1.86,y:10.45,scale:.876,beasts:5})
     g.box(0,9.31,0,51.83,1.12,18.85,C.white,M.brocade,3.7)
@@ -111,54 +146,78 @@ function galleryGroup(world,v){
       g.at(0,5.99,0,0,()=>hall(g,{...gateS,n:3,w:17.92,d:10.67,height:11.85,edge:2.08,eave:6.62,scale:.684}))
       for(let a of sides)g.at(a*10.91,0,0,0,()=>g.box(0,0,0,.447,6.19,17.95,0xb9ab99,M.stone,2.25))
       g.at(v*15.65,0,0,0,()=>partition(g,9.63,7.1,1.87))
-      if(z<0)g.at(-v*24,8.131,0,0,()=>partition(g,30.68,2.951,1.2))
     }),{detail:1})
   }
 }
 function innerGate(g){
+  // The gilded pair stands on the pavement just beyond the lower
+  // balusters, not on the raised platform. The stair has two internal rails.
+  const y=.081
   for(let v of sides){
-    g.at(v*22.07,0,-121.91,v*PI/4,()=>{
-      g.box(0,.06,0,9.7,1.77,1.45,0x9c8b78,M.stone,3.92)
-      g.box(0,1.8,0,9.7,5.14,1.2,C.wall,M.plaster,3.68)
-      g.box(0,1.61,0,9.91,.26,1.61,0xf3ae35,M.ridge,1.2)
-      g.box(0,2.07,0,8.89,4.42,1.32,C.jade,M.plaster,2.43)
-      g.box(0,2.23,0,8.46,4.09,1.389,0xde7b33,M.wood,1.29)
-      g.box(0,2.49,0,7.93,3.58,1.48,0xbd4930,M.plaster,3.35)
-      for(let a of sides)for(let b of sides)g.box(a*3.46,3.83+b*1.35,0,.84,.88,1.54,C.white,M.caisson)
-      g.box(0,3.22,0,2.14,2.1,1.547,C.white,M.caisson)
-      roof(g,{w:10.19,d:2.22,h:.855,y:6.84,scale:.35,lift:.24,small:true})
-    })
-    lion(g,v*10.64,.076,-114.14,v,.711,true)
-    vat(g,v*15.18,1.5,-120.6,true,.79)
+    screenWalls(g,v)
+    lion(g,v*4.841,y,-110.613,v,.752,true)
+    vat(g,v*16.426,y,-112.394,true,1,{code:'gate',angle:-.096*v})
+    octagon(g,v*16.426,y,-112.394,2.076,false,6)
     g.at(v*39.9,0,-131.26,0,()=>{
       deck(g,27.11,12.88,1.21,{stairs:5.62})
       g.at(0,1.21,0,0,()=>row(g,28.67,13.24,9.15,{roofKind:'gable',bays:5}))
     })
     g.at(v*77,0,-126.37,0,()=>partition(g,52.28,5.37,1.1))
+    // A low stone return links the end of the splayed wall to the outer court.
+    g.at(v*51.126,0,-123.61,PI/2,()=>partition(g,6.417,5.57,1.08))
   }
-  g.at(0,0,-126.8,0,()=>deck(g,33.72,18.54,1.5,{stairs:13.71,run:4.5,center:4.1,rails:true,back:false,s:.925}))
+  g.at(0,0,-126.8,0,()=>{
+    deck(g,33.72,18.54,1.5)
+    stair(g,0,1.5,9.27,18.574,1.422,4.184,{center:3.586,rails:true,s:.869,lanes:[-3.586,3.586],owner:6})
+    for(const v of sides){
+      rail(g,[v*9.287,1.5,9.279],[v*16.82,1.5,9.279],{s:.921,skip:true})
+      rail(g,[v*16.82,1.5,9.279],[v*16.82,1.5,.924],{s:.921})
+      rail(g,[v*16.82,1.5,-.862],[v*16.82,1.5,-9.213],{s:.921,skip:true})
+      rail(g,[v*16.82,1.5,-9.213],[v*5.362,1.5,-9.213],{s:.921,skip:true})
+    }
+  })
 }
 function innerDais(g){
-  // The raised stone path from Qianqingmen runs into the terrace of Qianqinggong.
-  g.at(0,0,-164.41,0,()=>deck(g,9.69,56.84,1.5))
-  g.at(0,0,-206.32,0,()=>{
-    deck(g,56.58,28.96,1.5)
-    for(const v of sides){
-      stair(g,v*18.6,1.5,14.47,6.2,1.43,3.61)
-      rail(g,[4.9*v,1.5,14.48],[15.42*v,1.5,14.48])
-      rail(g,[21.63*v,1.5,14.48],[28.07*v,1.5,14.48])
-      rail(g,[28.07*v,1.5,14.48],[28.07*v,1.5,-6.59])
-      for(let j=0;j<4;j++)ding(g,(7.37+j*5.72)*v,1.5,12,.79)
+  // A single broad platform. Only its middle stair meets the raised
+  // path. Two narrower stairs return all the way down to the courtyard.
+  const h=2.96,F=-195.452,B=-241.96,T=-136.07,R=3.374,A=5.362,X=26.485
+  g.at(0,0,(T+F)/2,0,()=>deck(g,A*2,T-F,1.5))
+  g.at(0,0,(B+F)/2,0,()=>deck(g,X*2,F-B,h))
+  // The longitudinal imperial line is smoother and paler than the
+  // flanking brick courses. Keep the joins outside the stair risers.
+  g.box(0,1.502,(F+R+T)/2,3.082,.009,T-F-R,C.stone,M.marble,1.42)
+  g.box(0,h+.002,(F-215.411)/2,3.248,.009,F+215.411,C.stone,M.marble,1.496)
+  stair(g,0,h,F,A*2,h-1.511,R,{center:3.411,rails:true,s:.863,step:.202,owner:7})
+  g.at(0,0,-264.12,0,()=>deck(g,21.68,45.3,h,{s:.9}))
+  g.at(0,0,-296.06,0,()=>deck(g,51.71,25.22,h,{rails:true,s:.826,back:true,stairs:14.5,run:5.21}))
+  for(const v of sides){
+    rail(g,[v*A,1.5,T],[v*A,1.5,F+R],{s:.887,skip:true})
+    for(const [a,b] of [[A,8.381],[13.689,X-.018]])rail(g,[v*a,h,F],[v*b,h,F],{s:.91,skip:true})
+    rail(g,[v*(X-.018),h,F],[v*(X-.018),h,B],{s:.91,skip:true})
+    rail(g,[v*(X-.018),h,B],[v*10.65,h,B],{s:.91,skip:true})
+    stair(g,v*11.035,h,F,5.308,h-.08,6.117,{rails:true,s:.898,step:.171,owner:7})
+    for(const x of [6.836,15.347])burner(g,x*v,h,F-1.313)
+    // On the aerial view these four vessels are below the high parapet,
+    // two on either side of the raised approach. They are not incense burners.
+    for(const [x,z] of [[11.785,-185.616],[18.323,-185.539]]){
+      vat(g,v*x,.083,z,true,1,{id:7,code:'court',angle:-v*.113})
+      octagon(g,v*x,.083,z,1.773,true,7)
     }
-    sunClock(g,25.1,1.5,3.35)
-  })
-  g.at(0,0,-226.94,0,()=>deck(g,52.97,30.04,2.96,{stairs:15.19,run:5.65,center:3.88,rails:true,s:.93}))
-  g.at(0,0,-264.12,0,()=>deck(g,21.68,45.3,2.96,{s:.9}))
-  g.at(0,0,-296.06,0,()=>deck(g,51.71,25.22,2.96,{rails:true,s:.826,back:true,stairs:14.5,run:5.21}))
-  for(let v of sides){
-    for(let [z,Z] of [[-242,-254.7],[-273.14,-283.67]])rail(g,[10.64*v,2.96,z],[10.64*v,2.96,Z],{s:.79})
-    stair(g,10.85*v,2.96,-264.06,8.31,2.883,5.89,{rot:-v*PI/2,rails:true,s:.83})
-    for(let z of [-212.13,-240.4,-283.93,-308.54])vat(g,19.87*v,2.96,z,true,.86)
+    vacantBase(g,v*5.264,h,-202.926)
+    // Each group is generated on approach. The wide view keeps the
+    // distinctive form of the birds and of the two metal pavilions.
+    const cast=(name,x,z,y,r,fn)=>{
+      g.piece(name,x*v,h+y,z,r,0,m=>fn(m,0,-y,0,v),r*.702,1.36,7)
+    }
+    cast('铜鹤',19.675,-198.043,1.763,2.4,crane)
+    cast('铜龟',20.283,-206.183,1.276,2.136,turtle)
+    squareGuard(g,v*19.675,h,-198.043,2.749,2.486,true,7)
+    squareGuard(g,v*20.283,h,-206.183,2.733,3.145,true,7)
+    shrine(g,v*24.572,h,-206.567)
+    if(v>0)cast('日晷',24.628,-197.337,1.419,1.939,sunClock)
+    else cast('嘉量',24.628,-197.337,1.163,1.75,measure)
+    for(let [z,Z] of [[-242,-254.7],[-273.14,-283.67]])rail(g,[10.64*v,h,z],[10.64*v,h,Z],{s:.79})
+    stair(g,10.85*v,h,-264.06,8.31,2.883,5.89,{rot:-v*PI/2,rails:true,s:.83})
   }
 }
 function sideWalks(world,v){
@@ -194,7 +253,7 @@ export function axis(world){
   attach(world,5,'保和殿',0,-33.48,8.13,0,{...axisData[5],sign:5,kind:'gable',double:true,beasts:9,ornament:2.41})
   for(const v of sides)galleryGroup(world,v)
   world.add('乾清门影壁',0,-126.8,89,6,innerGate,{range:.75})
-  attach(world,6,'乾清门',0,-126.8,1.5,0,{w:28.95,d:14.25,n:5,m:3,eave:7.01,height:14.5,sign:6,
+  attach(world,6,'乾清门',0,-126.8,1.5,0,{w:28.95,d:14.25,n:[5.128,5.836,7.022,5.836,5.128],m:3,eave:7.48,height:14.5,sign:6,
     scale:.74,dist:2.54,kind:'gable',mode:'gate',fullGates:true,edge:3.28,ornament:1.85,beasts:7})
   world.add('内廷连台',0,-228,104,7,innerDais,{range:.66,y:5})
   attach(world,7,'乾清宫',0,-226.94,2.96,0,{...axisData[7],sign:7,double:true,rise:2.03,beasts:9,ornament:2.3})

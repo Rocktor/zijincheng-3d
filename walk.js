@@ -87,10 +87,10 @@ export class Pedestrian{
     const [x,z,h,yaw,pitch]=landings[id]
     const y=this.map.support(x,z,h)
     if(y===undefined)return false
-    Object.assign(this,{id,x,y,z,yaw,pitch,active:true,scale:1,metres:0})
+    Object.assign(this,{id,x,y,z,yaw,pitch,displayY:y,active:true,scale:1,metres:0})
     return true
   }
-  step(right,forward){
+  step(right,forward,smooth=false){
     const u=Math.cos(this.yaw),v=Math.sin(this.yaw)
     const n=Math.max(1,Math.ceil(Math.hypot(right,forward)/.116))
     const X=(u*right-v*forward)/n,Z=(-v*right-u*forward)/n
@@ -105,7 +105,15 @@ export class Pedestrian{
     }
     const from=this.metres
     for(let k=0;k<n;k++)if(!tryAt(X,Z)&&!tryAt(X,0)&&!tryAt(0,Z))break
+    if(!smooth)this.displayY=this.y
     return this.metres>from
+  }
+  // Collision uses the true tread. Only the height of the eye eases over a riser.
+  settle(dt){
+    const amount=-Math.expm1(-Math.min(.067,dt)/.068)
+    this.displayY+=(this.y-this.displayY)*amount
+    if(Math.abs(this.y-this.displayY)<.001)this.displayY=this.y
+    return this.displayY!==this.y
   }
   turn(dx,dy){
     this.yaw=(this.yaw-dx)%TAU
@@ -116,7 +124,7 @@ export class Pedestrian{
     const ar=w/h,yaw=this.yaw,pitch=this.pitch
     const lens=(ar<.81?.549:Math.max(.697,ar*.504))*this.scale
     const dist=26,fwd=dist*Math.cos(pitch)
-    const x=this.x-fwd*Math.sin(yaw),z=this.z-fwd*Math.cos(yaw),y=this.y+1.65-dist*Math.sin(pitch)
+    const x=this.x-fwd*Math.sin(yaw),z=this.z-fwd*Math.cos(yaw),y=this.displayY+1.65-dist*Math.sin(pitch)
     return {x,y,z,yaw,pitch,span:dist/lens,lens,vp:.48,dof:0,walking:true,place:this.id}
   }
 }

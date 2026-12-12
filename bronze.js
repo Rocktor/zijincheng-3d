@@ -1,3 +1,5 @@
+import {vat} from './vessels.js'
+export {vat}
 import {C,M,sides,TAU,rng,norm,sub,cross,mul,add} from './geometry.js'
 const dark=0x405043,moss=0x5c7260,edge=0xaf8c56,black=0x352c22,glint=0xc99c4c
 // A continuous sweep along a Catmull–Rom curve. Adjacent rings share
@@ -47,48 +49,6 @@ function base(g,x,y,z,w,h,d=w){
 }
 function turned(g,x,y,z,profile,col,s=1,quality=22){
   g.lathe(x,y,z,profile.map(([a,b,c])=>[a*s,b*s,c]),col,M.bronze,g.level===2?quality:g.level?11:5)
-}
-export function vat(g,x,y,z,gilt=false,s=1){
-  const c=gilt?0xc68b43:moss
-  g.at(x,y,z,0,()=>{
-    g.post(0,0,0,.86*s,.2*s,0xe0d3bd,M.marble,g.level?12:6)
-    if(!g.level){g.oval(0,.79*s,0,.9*s,.63*s,.9*s,c,0,6);return}
-    turned(g,0,.2*s,0,[[0,.51],[.12,.62],[.31,.76],[.69,.836],[.98,.805],[1.13,.71],[1.17,.71],[1.19,.785],[1.25,.785],[1.26,.68],[1.12,.65],[.71,.75,black],[.28,.59,black],[.25,0]],c,s)
-    for(const sign of sides){
-      g.at(sign*.82*s,.98*s,0,sign<0?Math.PI/2:-Math.PI/2,()=>{
-        g.oval(0,0,0,.2*s,.2*s,.11*s,c,M.bronze,9)
-        if(g.level===2){
-          for(let a of sides)g.oval(a*.084*s,.049*s,.104*s,.056*s,.042*s,.028*s,edge,M.bronze,7)
-          const p=[]
-          const fine=g.macro&&x===-30.9,n=fine?42:14
-          for(let j=0;j<=n;j++){
-            let a=TAU*j/n
-            p.push([.181*s*Math.cos(a),(-.22+.182*Math.sin(a))*s,.15*s])
-          }
-          g.line(p,.032*s,c,M.bronze,fine?10:6)
-          if(fine){
-            const patina=0x805025
-            for(let u of sides){
-              g.oval(.082*u,.051,.127,.024,.024,.019,patina,M.bronze,9)
-              g.oval(.06*u,-.022,.119,.051,.052,.067,glint,M.bronze,10)
-              g.oval(.129*u,.132,.053,.041,.056,.036,edge,M.bronze,8)
-              plumes(g,[[.009*u,.046,.099],[.051*u,.098,.134],[.114*u,.087,.127],[.167*u,.042,.079],[.147*u,.016,.073]],.021,glint)
-              for(let j=0;j<3;j++){
-                const t=.021*j
-                plumes(g,[[u*.056,-.03-t,.134],[u*.103,-.053-t,.104],[.145*u,-.027-t,.079],[.177*u,.012-t,.061]],.012,edge)
-              }
-              g.oval(.033*u,-.011,.187,.018,.012,.015,patina,M.bronze,7)
-            }
-            for(let j=0;j<13;j++){
-              const t=j*TAU/13
-              g.oval(.178*Math.sin(t),.176*Math.cos(t),.048,.046,.041,.036,edge,M.bronze,9)
-            }
-          }
-          g.oval(0,-.029*s,.131*s,.08*s,.073*s,.078*s,c,M.bronze,8)
-        }
-      })
-    }
-  })
 }
 export function ding(g,x,y,z,s=1){
   base(g,x,y,z,1.54*s,.4*s)
@@ -259,7 +219,7 @@ function carapace(g,fine){
 export function turtle(g,x,y,z,v){
   base(g,x,y,z,1.9,1.06,2.05)
   g.at(x,y+1.06,z,-v*.76,()=>{
-    const fine=g.macro&&v<0,b=0x49554c,shade=0x35423f,green=0x768073
+    const fine=g.macro,b=0x49554c,shade=0x35423f,green=0x768073
     const ell=(x,y,z,r,h,d,c=b,n=9)=>g.oval(x,y,z,r,h,d,c,M.bronze,fine?n:Math.min(n,8))
     ell(0,.36,-.068,.568,.228,.719,shade,17)
     if(g.level===2)carapace(g,fine)
@@ -365,7 +325,7 @@ export function sunClock(g,x,y,z){
     }
   })
 }
-function measure(g,x,y,z){
+export function measure(g,x,y,z){
   base(g,x,y,z,1.54,.99)
   turned(g,x,y+.99,z,[[0,.56],[.11,.56],[.2,.32],[.61,.36],[.89,.4],[1.09,.42],[1.09,.335],[.2,.213],[.1,0]],moss)
   for(let dir of sides)turned(g,x+dir*.468,y+1.32,z,
@@ -388,9 +348,9 @@ export function paraphernalia(g){
     if(g.level){
       crane(g,9.8*v,8.13,113.27,v)
       turtle(g,14.74*v,8.13,113.14,v)
-      vat(g,30.9*v,8.13,110.51,true)
-      vat(g,33.2*v,8.13,79.82,true)
-      for(let d of [31.94,41.49])vat(g,d*v,8.13,-23.94,false,1.05)
+      vat(g,30.9*v,8.13,110.51,true,1,{wear:'scored',code:'front'})
+      vat(g,33.2*v,8.13,79.82,true,1,{wear:'scored',code:'north'})
+      for(let d of [31.94,41.49])vat(g,d*v,8.13,-23.94,true,.995,{id:5,wear:'scored',code:'south'})
     }
   }
   sunClock(g,29.04,8.13,116.14)

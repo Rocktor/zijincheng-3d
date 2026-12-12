@@ -1,8 +1,8 @@
 import {entry,places,route,numbers,sourceLink} from './atlas.js'
 import {rainStops} from './dragon.js'
 import {signs} from './tablet.js'
-import {relation} from './viewsources.js'
-import {subject,detailIndex,boards,animals,roomsInTour,views,rainStopIndex,rainView,roofStops,ridgeView,roofIndex} from './shots.js'
+import {relation,panoUrl} from './viewsources.js'
+import {looks,vessels,subject,detailIndex,boards,animals,roomsInTour,views,rainStopIndex,rainView,roofStops,ridgeView,roofIndex} from './shots.js'
 import {procession,notes} from './figures.js'
 import {exhibits,exhibitAt} from './exhibits.js'
 const hallFocus=[
@@ -182,7 +182,7 @@ export class Interface{
     $('district').textContent=walk?'漫游起点':p.zone
     $('walkPad').hidden=!walk
     const mobile=matchMedia('(pointer:coarse)').matches
-    $('hint').textContent=walk?(mobile?'推动摇杆行走 · 单指环顾四周':'W A S D 行走 · Shift 加速 · 拖动环顾四周'):
+    $('hint').textContent=walk?(mobile?'推动摇杆行走 · 单指环顾四周':'WASD 行走 · ← → 转身 · Shift 加速'):
       (mobile?'单指旋转 · 双指缩放和平移 · 点建筑查看介绍':'拖动旋转 · 滚轮缩放 · 点击建筑查看介绍')
     const exhibit=id===3&&exhibitAt(idx)
     const rain=rainView({place:id,framing:idx}),roof=id===3&&idx>=14&&idx<=20
@@ -219,7 +219,7 @@ export class Interface{
       $('views').replaceChildren(...list,button('皇极门',()=>this.go(36)))
       $('hint').textContent=here?'拖动转看高浮雕 · 左右换龙':'点击龙身逐条近看 · 拖动旋转'
     }else if(id===36){
-      $('views').append(button('九龙壁',()=>this.go(35)))
+      $('views').append(button('门海',()=>this.go(36,detailIndex(36,'vat'))),button('九龙壁',()=>this.go(35)))
     }else if(id!==3&&ridgeView(id,idx)){
       const k=roofStops.indexOf(id),link=d=>{const a=roofStops[(k+d+roofStops.length)%roofStops.length];this.go(a,roofIndex(a))}
       $('district').textContent=(id===10?'钦安殿':p.name)+' · 檐角'
@@ -314,6 +314,20 @@ export class Interface{
       if(id!==2)more('铜狮','lion')
       more('瑞兽','bronze')
       if(id!==3)more('殿内','inside')
+      if(vessels.includes(id)||looks.some(a=>a[0]===id)||choices.length>r.childElementCount+1){
+        const extra=['广场','横街','三大殿','后三宫','甬路','御道','回望','吐水','红墙','鸟瞰','门前','正面','宝顶','殿后','殿前','宫门','桥上','檐角','铜狮','瑞兽','看匾','殿内']
+        const n=id===3?8:7
+        for(const t of extra){
+          if(r.childElementCount<n)break
+          const drop=[...r.children].find(e=>e.textContent===t&&e.getAttribute('aria-pressed')!=='true')
+          drop?.remove()
+        }
+        if(r.childElementCount<n){
+          const btn=button('细看',()=>this.near(id))
+          btn.title='全部视角与陈设'
+          r.insertBefore(btn,r.querySelector('.stroll'))
+        }
+      }
     }
     $('previous').title='上一站 · '+entry(onRoute?(id+11)%12:11).name
     $('next').title='下一站 · '+entry(onRoute?(id+1)%12:0).name
@@ -497,13 +511,32 @@ export class Interface{
     const row=el('div','row')
     row.append(button('返回中轴导览',()=>this.guide(),'outline'),button('雨中寻龙',()=>this.drainage(),'outline'));b.append(row)
   }
+  near(id){
+    const p=entry(id),b=this.panel(p.name,p.zone+'  ·  细看')
+    const sets=new Map()
+    for(const [k,v] of views(id).entries()){
+      const q=v[10]
+      const group=q?.kind==='vessel'?'门海':q?.kind==='plaque'||q?.kind==='room'?'匾额与明间':q?.kind==='lion'||q?.kind==='bronze'?'宫门瑞兽':
+        q?.kind==='study'?'建筑与陈设':id===3&&k>=21?'御路与明间':id===3&&k>=14?'屋顶与檐下':id===3&&k>=11?'雨中寻龙':id===3&&k>=5?'丹陛陈设':'沿途视角'
+      if(!sets.has(group))sets.set(group,el('div','sides smallList'))
+      const t=q?.kind==='plaque'?(q.a.inside?'内匾 · ':'外匾 · ')+q.title:q?.title||v[0]
+      const item=button(t,()=>this.go(id,k))
+      item.setAttribute('aria-current',String(k===this.idx))
+      sets.get(group).append(item)
+    }
+    for(const [t,box] of sets)b.append(el('h3','',t),box)
+    const r=el('div','row')
+    r.append(button('中轴导览',()=>this.guide(),'outline'),button('建筑介绍',()=>this.details(id),'action'))
+    b.append(r)
+    this.realLink(b,id)
+  }
   album(page='plaque'){
-    const plaques=page==='plaque',inside=page==='room'
-    const b=this.panel(plaques?'匾额寻踪':inside?'殿内陈设':'宫门瑞兽',
-      plaques?boards.length+' 方匾额  ·  由殿外到殿内':inside?'八座宫殿  ·  明间与御座':'从外朝到内廷  ·  铜狮与瑞兽')
+    const plaques=page==='plaque',inside=page==='room',vats=page==='vessel'
+    const b=this.panel(plaques?'匾额寻踪':inside?'殿内陈设':vats?'宫前陈设':'宫门瑞兽',
+      plaques?boards.length+' 方匾额  ·  由殿外到殿内':inside?'八座宫殿  ·  明间与御座':vats?'门海、丹陛与影壁':'从外朝到内廷  ·  铜狮与瑞兽')
     const r=el('div','row tourMenu')
     r.append(button('导览',()=>this.guide(),'outline'))
-    for(const [k,t] of [['plaque','看匾额'],['room','进殿'],['lion','看瑞兽']]){
+    for(const [k,t] of [['plaque','看匾额'],['room','进殿'],['lion','看瑞兽'],['vessel','宫前陈设']]){
       r.append(button(t,()=>this.album(k),k===page?'action':'outline'))
     }
     b.append(r)
@@ -527,6 +560,10 @@ export class Interface{
     }else if(inside){
       grid('进入明间',roomsInTour.map(i=>[i,'inside',entry(i).name]))
       b.append(el('p','note','室内陈设参照公开资料和全景。尺寸、背面及被遮挡的构件仍有推定。'))
+    }else if(vats){
+      grid('门海 · 缸口与衔环',vessels.map(id=>[id,'vat',entry(id).name+' · 门海']))
+      grid('廊庑、丹陛与影壁',looks.map(([id,slug,t])=>[id,slug,entry(id).name+' · '+t]))
+      b.append(el('p','note','宫院陈设会随时期调整。位置参照全景与照片，缸身纹理、磨损及被遮挡的细节为推定。'))
     }else{
       grid('雌狮抚幼 · 雄狮踏球',animals.filter(a=>a.side===-1&&a.kind==='guardian').map(a=>[a.id,'lion',entry(a.id).name]))
       grid('角与蹄爪',animals.filter(a=>a.side===1&&a.kind==='auspice').map(a=>[a.id,'bronze',entry(a.id).name+' · '+a.type]))
@@ -534,7 +571,7 @@ export class Interface{
   }
   showSubject(id,j,q){
     const {title,slug,kind,a}=q
-    $('counter').textContent=kind==='plaque'?pad(boards.indexOf(a)+1)+' / '+boards.length:kind==='room'?'殿内':a.gilded?'鎏金':'铜兽'
+    $('counter').textContent=kind==='plaque'?pad(boards.indexOf(a)+1)+' / '+boards.length:kind==='room'?'殿内':kind==='vessel'?'门海':kind==='study'?'细看':a.gilded?'鎏金':'铜兽'
     $('district').textContent=id===10?'钦安殿':entry(id).name
     $('name').textContent=title
     $('name').classList.toggle('long',title.length>=4)
@@ -564,6 +601,14 @@ export class Interface{
     }else if(kind==='lion'){
       for(const [t,k] of [['雌狮','lion'],['幼狮','cub'],['狮首','face'],['雄狮','male'],['绣球','ball']])add(t,k)
       row.append(button('各处',()=>this.album('lion')))
+    }else if(kind==='vessel'){
+      for(const [t,k] of [['缸身','vat'],['衔环','bail'],['缸口','rim']])add(t,k)
+      row.append(button('各处',()=>this.album('vessel')))
+    }else if(kind==='study'){
+      const short={terrace:'月台',burner:'香炉',shrine:'铜亭',stone:'御路',screen:'影壁',flower:'团花',east:'山墙',rear:'柱列'}
+      for(const [owner,k,t] of looks)if(owner===id)add(short[k]||t,k)
+      if(vessels.includes(id))add('门海','vat')
+      row.append(button('各处',()=>this.album('vessel')))
     }else row.append(button('各处瑞兽',()=>this.album('lion')))
     $('hint').textContent='拖动旋转 · 缩放细看 · 点名称查看介绍'
   }
@@ -577,14 +622,17 @@ export class Interface{
         el('p','note',status+' 木框、彩饰和悬挂角度依据照片推定。'),link('底图、作者与改编说明','CREDITS.html#letters','source'))
     }else if(kind==='room'){
       b.append(el('p','',p.story),el('p','note','此视角呈现明间。柱距、家具比例与光线参考全景估计，屏后及两侧室内未完整重建。'))
+    }else if(kind==='vessel'||kind==='study'){
+      b.append(el('p','',a.story),el('p','note',kind==='study'?'轮廓与位置参照公开资料和全景，尺寸及遮挡处为推定。':'缸形、铺首和护栏参照公开照片。磨损和划痕为模拟，实际陈设可能随时间变动。'))
     }else{
       b.append(el('p','',kind==='bronze'?a.type==='麒麟'?'慈宁门前的麒麟有一对角，足下有分开的蹄瓣。':'天一门的獬豸头顶独角，足下有爪。':
         (a.gilded?'近看鎏金下露出铜色的起伏。':'看鬃毛上的螺旋与铸铜表面的斑驳。')+'面向宫门，东侧雄狮足下是绣球，西侧雌狮正抚着仰卧的幼狮。'),el('p','note','据公开资料建模。鬃纹、项饰和背面细节为推定。'))
     }
-    this.realLink(b,id,kind==='room'||a.inside)
+    if(a.ref&&panoUrl(a.ref))b.append(link('全景故宫 · '+a.ref+' ↗',panoUrl(a.ref),'source'))
+    else this.realLink(b,id,kind==='room'||a.inside)
     b.append(link('故宫博物院 · 建筑资料',sourceLink(p),'source'))
     const row=el('div','row')
-    row.append(button('回到建筑',()=>this.go(id),'outline'),button('同类导览',()=>this.album(kind),'action'))
+    row.append(button('回到建筑',()=>this.go(id),'outline'),button('同类导览',()=>this.album(kind==='study'?'vessel':kind==='bronze'?'lion':kind),'action'))
     b.append(row)
   }
   realLink(b,id,inside=false){
@@ -598,7 +646,7 @@ export class Interface{
     const r=el('div','row')
     const side=button('两翼与城垣',()=>this.more(),'outline')
     r.classList.add('tourMenu')
-    r.append(whole,side,button('匾额寻踪',()=>this.album(),'outline'),button('殿内陈设',()=>this.album('room'),'outline'),button('宫门瑞兽',()=>this.album('lion'),'outline'),button('九龙壁',()=>this.go(35),'outline'),button('建筑细看',()=>this.craft(),'outline'),button('雨中寻龙',()=>this.drainage(),'outline'));b.append(r)
+    r.append(whole,side,button('匾额寻踪',()=>this.album(),'outline'),button('殿内陈设',()=>this.album('room'),'outline'),button('宫门瑞兽',()=>this.album('lion'),'outline'),button('宫前陈设',()=>this.album('vessel'),'outline'),button('九龙壁',()=>this.go(35),'outline'),button('建筑细看',()=>this.craft(),'outline'),button('雨中寻龙',()=>this.drainage(),'outline'));b.append(r)
     for(let p of route){
       const c=button('',()=>this.go(p.id),'choice')
       c.setAttribute('aria-current',String(this.id===p.id))
@@ -729,7 +777,7 @@ export class Interface{
     body.append(el('p','',p.story))
     this.realLink(body,id)
     const close=el('div','row tourMenu')
-    for(const [tag,k] of [['看外匾','plaque'],['看内匾','motto'],['进殿','inside'],['看铜狮','lion'],['看瑞兽','bronze']]){
+    for(const [tag,k] of [['看外匾','plaque'],['看内匾','motto'],['进殿','inside'],['看铜狮','lion'],['看瑞兽','bronze'],['看门海','vat'],...looks.filter(v=>v[0]===id).map(v=>[v[2],v[1]])]){
       const index=detailIndex(id,k)
       if(index>=0)close.append(button(tag,()=>this.go(id,index),'outline'))
     }
@@ -797,7 +845,7 @@ export class Interface{
   }
   help(){
     const b=this.panel('游览说明','紫禁城  ·  中轴入画')
-    b.innerHTML='<dl class="terms"><dt>天气</dt><dd>右上切换日景、夕照、下雨或下雪。雨雪可调整大小、暂停或播放，换站保留天气。下雨时可近看本地台基吐水，从导览的「雨中寻龙」切换宫院。雪中选红墙白雪。兼容模式展示静态效果。</dd><dt>精雕</dt><dd>打开“导览”中的“建筑细看”，由御路石龙走进太和殿，看云龙柱、宝座和藻井。点底部标题读构件说明。</dd><dt>飞檐</dt><dd>各殿可选飞檐细看。太和殿可逐个观察走兽、垂兽、大吻、瓦当、斗栱、套兽和彩椽。点左下角名称看构件说明。</dd><dt>旋转</dt><dd>单指或鼠标拖动，也可用方向键</dd><dt>缩放</dt><dd>双指捏合、滚轮或加减按钮</dd><dt>平移</dt><dd>双指同向拖动，或按右键拖动</dd><dt>近看</dt><dd>双击建筑细节，围绕该处观察</dd><dt>漫游</dt><dd>在中轴十二站选择漫游。推左侧摇杆或按 W A S D 行走，拖动画面看四周。按住 Shift 加速，点上一站或下一站切换起点</dd><dt>建筑志</dt><dd>点建筑或左下方名称看介绍</dd><dt>复位</dt><dd>右侧圆箭头回到当前观察点，点全城或按 Home 键回到总览</dd><dt>沉浸</dt><dd>按 H 隐藏或显示控件</dd></dl>'
+    b.innerHTML='<dl class="terms"><dt>天气</dt><dd>右上切换日景、夕照、下雨或下雪。雨雪可调整大小、暂停或播放，换站保留天气。下雨时可近看本地台基吐水，从导览的「雨中寻龙」切换宫院。雪中选红墙白雪。兼容模式展示静态效果。</dd><dt>精雕</dt><dd>打开“导览”中的“建筑细看”，由御路石龙走进太和殿，看云龙柱、宝座和藻井。点底部标题读构件说明。</dd><dt>飞檐</dt><dd>各殿可选飞檐细看。太和殿可逐个观察走兽、垂兽、大吻、瓦当、斗栱、套兽和彩椽。点左下角名称看构件说明。</dd><dt>旋转</dt><dd>单指或鼠标拖动，也可用方向键</dd><dt>缩放</dt><dd>双指捏合、滚轮或加减按钮</dd><dt>平移</dt><dd>双指同向拖动，或按右键拖动</dd><dt>近看</dt><dd>双击建筑细节，围绕该处观察</dd><dt>漫游</dt><dd>在中轴十二站选择漫游。推左侧摇杆或按 WASD 行走。按住 ← → 连续转身，也可拖动画面环顾四周。按住 Shift 加速，点上一站或下一站切换起点</dd><dt>建筑志</dt><dd>点建筑或左下方名称看介绍</dd><dt>复位</dt><dd>右侧圆箭头回到当前观察点，点全城或按 Home 键回到总览</dd><dt>沉浸</dt><dd>按 H 隐藏或显示控件</dd></dl>'
     const row=el('div','row')
     row.append(button('保存当前画面',()=>{this.close();this.api.capture()},'action'))
     b.append(row,el('div','divider'),el('h3','','示意沙盘 · 非测绘复原'))

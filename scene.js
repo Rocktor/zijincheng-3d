@@ -47,6 +47,18 @@ export class World{
     return mesh
   }
   visible(cam,_legacyMotion=false,software=false){
+    return this.prepare(cam,software,false).next().value
+  }
+  async prewarm(cam,software=false){
+    const jobs=this.prepare(cam,software,true)
+    let deadline=performance.now()+11
+    while(!jobs.next().done){
+      if(performance.now()<deadline)continue
+      await new Promise(resolve=>requestAnimationFrame(resolve))
+      deadline=performance.now()+11
+    }
+  }
+  *prepare(cam,software,partial){
     this.frame++
     const [X,Y,Z]=cam.eye,view=[]
     for(const obj of this.items){
@@ -57,6 +69,7 @@ export class World{
         const px=cam.focal/Math.max(.4,dist)
         if(px<3.1||dist>135)continue
         const detail=dist<9.6&&px>75?3:dist<27&&px>20?2:px>12?1:0
+        if(partial&&!obj.cache[detail])yield
         view.push(this.mesh(obj,detail));continue
       }
       // Keep the centrepiece model crisp on phones. Secondary roofs
@@ -91,6 +104,7 @@ export class World{
       }
       level=Math.min(level,obj.detail)
       if(level===2&&!cam.walking&&Math.min(cam.span,cam.span*cam.aspect*1.38)<=21&&cam.span<28&&near<obj.r*1.22&&obj.id>=0&&(obj.name!=='丹陛陈设'||cam.framing>=5)&&!['三台','内廷连台','午门墩台','内金水河','内金水桥'].includes(obj.name))level=3
+      if(partial&&!obj.cache[level])yield
       const entry=this.mesh(obj,level)
       if(entry.data.length)view.push(entry)
       for(const p of entry.pieces){
@@ -99,6 +113,7 @@ export class World{
         const px=cam.focal*p.scale/depth
         if(px<p.drop)continue
         const detail=p.name==='琉璃蟠龙'?(px>209?3:px>82?2:px>27?1:0):p.guardian?(px>289?3:px>106?2:px>40?1:0):px>201?3:px>64?2:px>22?1:0
+        if(partial&&!p.cache[detail])yield
         view.push(this.mesh(p,software?Math.min(2,detail):detail))
       }
     }

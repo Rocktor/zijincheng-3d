@@ -1,12 +1,14 @@
 import {C,M,TAU,sides,clamp,norm} from './geometry.js'
 import {sculpt} from './ceramic.js'
 import {roof} from './roof.js'
+import {band,porcelain,crown,screenRail,sumeru} from './glazed.js'
+export {band,porcelain}
 import {resource} from './resource.js'
 
 // The screen looks north, across the court towards Huangjimen. Local +X
 // points to the right of an observer facing the wall. The decorative band,
 // five courses of relief and supporting stone are dimensioned separately.
-export const WX=294.47,WZ=-30.5,wallAngle=Math.PI-.00518
+export const WX=292.78,WZ=-30.5,wallAngle=Math.PI-.00518
 const width=28.59,height=2.536,lower=1.064,face=lower+height*.5
 const size=256
 const teal=0x377d76,green=0x337159,glaze=M.enamel,gold=0xe8a447,ochre=0xb57433
@@ -90,40 +92,6 @@ export function glazeTile(g,i,l){
     g.quad(a,b,[b[0],b[1],-.017],[a[0],a[1],-.017],s===1?0x448089:0x4a735f,0)
   }
 }
-export function band(g,w,y,z,h,depth,count,colour=green,dragonPanel=false){
-  g.box(0,y,z,w,h,depth,colour,glaze)
-  const step=w/count,f=z+depth*.5
-  for(let v of sides)g.box(0,y+h*(.48+v*.451),f,w,.027,.051,gold,glaze)
-  if(!g.level)return
-  for(let j=0;j<count;j++){
-    const x=(j+.5)*step-w*.5
-    g.box(x-step*.486,y+.01,f+.002,.012,h-.018,.016,0x295443,glaze)
-    if(dragonPanel){
-      g.quad([x-step*.411,y+h*.806,f+.018],[x+step*.411,y+h*.806,f+.018],[x+step*.411,y+h*.193,f+.018],[x-step*.411,y+h*.193,f+.018],0xffeda7,M.hexiPanel,[0,0,1,1],1,[0,0,1])
-    }else{
-      const X=[-.441,0,.441,0,-.441],Y=[.5,.17,.5,.83,.5]
-      for(let i=0;i<4;i++)g.rod([x+X[i]*step,y+h*Y[i],f+.009],[x+X[i+1]*step,y+h*Y[i+1],f+.009],.014,gold,glaze,5)
-      g.oval(x,y+h*.5,f+.016,step*.132,h*.201,.022,0xffc362,glaze,6)
-    }
-  }
-}
-export function porcelain(g,w,y,z,k,count){
-  const S=w/count
-  for(let j=0;j<=count;j++){
-    const x=(j/count-.5)*w
-    g.box(x,y,z,.213*k,.145*k,.237*k,green,glaze)
-    if(!g.level)continue
-    for(const v of sides){
-      g.rod([x,y+.071*k,z+.102*k],[x+.236*k*v,y+.23*k,z+.134*k],.055*k,0x258061,glaze,6)
-      g.box(x+.188*k*v,y+.201*k,z+.123*k,.143*k,.098*k,.133*k,green,glaze)
-    }
-    g.box(x,y+.178*k,z+.122*k,Math.min(S,.57*k),.078*k,.15*k,0x2e926b,glaze)
-    g.rod([x,y+.123*k,z],[x,y+.261*k,z+.367*k],.069*k,green,glaze,6,.056*k)
-    g.box(x,y+.278*k,z+.307*k,.16*k,.096*k,.187*k,0x349570,glaze)
-    g.box(x,y+.363*k,z+.228*k,.311*k,.089*k,.124*k,teal,glaze)
-    g.oval(x,y+.209*k,z+.23*k,.039*k,.039*k,.059*k,gold,glaze,5)
-  }
-}
 function panel(g,l){
   const T=lower+height
   g.box(0,0,0,29.4,T+.926,.45,0x9d4930,M.plaster,2.94)
@@ -146,24 +114,13 @@ function panel(g,l){
     g.rod([14.617*v,lower-.032,.292],[14.617*v,T+.037,.292],.092,ochre,glaze,10)
     for(let i=1;i<10;i++)g.box(14.469*v,lower+i*height/10,.344,.387,.008,.064,0x654e3b,glaze)
   }
-  if(l){
-    for(let j=0;j<114;j++){
-      const x=(j-56.5)*.257
-      g.oval(x,.659,.446,.119,.089,.074,0xcfc6b8,M.marble,7)
-      if(l>1){
-        g.oval(x,.636,.488,.069,.061,.039,0xe4dac8,M.marble,7)
-        g.oval(x,.271,.412,.116,.057,.042,0xcfc6b8,M.marble,7)
-        g.box(x,.976,.368,.252,.086,.031,j%3===1?0xc38c48:0xb37737,glaze)
-        g.box(x,T-.003,.35,.252,.088,.033,j%3===1?0xbc8047:0xb17635,glaze)
-      }
-    }
-    g.quad([-14.48,.511,.39],[14.48,.511,.39],[14.48,.342,.39],[-14.48,.342,.39],0xd5caba,M.carving,[0,0,64,1])
-  }
+  if(l)sumeru(g,T)
+  screenRail(g)
   // Raised borders of the glazed frieze. Nine groups of five tiles below
   // the corbel sets. Deep green square-cut ends rather than brass buttons.
   band(g,29.36,T+.076,.303,.345,.051,54,0x427364)
-  band(g,29.35,T+.498,.243,.378,.061,45,green,true)
-  porcelain(g,29.35,T+.502,.301,.918,45)
+  band(g,29.35,T+.498,.256,.378,.061,45,green,true)
+  porcelain(g,29.35,T+.502,.301,.992,45)
   g.box(0,lower-.003,.235,width+.06,height+.008,.073,0x416572,glaze)
   for(let i=0;i<9;i++){
     // Only the visible sections need detailed geometry. Keeping separate
@@ -171,24 +128,7 @@ function panel(g,l){
     g.piece('琉璃蟠龙',positions[i],face,.278,2.136,0,(m,k)=>glazeTile(m,i,k),2.04,0)
   }
   roof(g,{w:30.18,d:1.59,y:T+1.017,h:.457,scale:.481,lift:.163,ornament:0,beasts:0})
-  if(l)for(let i=-4;i<=4;i++){
-    // Low-relief paired arabesques on both faces of the ridge.
-    g.piece('正脊龙纹',i*3.079,T+1.639,0,1.614,0,(m,k)=>{
-      const {sweep,thread,bead}=sculpt(m,1,k)
-      for(let v of sides){
-        const strip=(x,y,r)=>[x*v,y,v*.092,r]
-        const o=strip(0,0,.025)
-        bead(...o.slice(0,3),.041,.044,.026,ochre,7)
-        for(let a of sides){
-          const q=(x,y,r)=>strip(x*a,y,r)
-          sweep([q(.231,.019,.037),q(.354,.053,.045),q(.548,-.044,.041),q(.729,-.009,.041),q(.951,.057,.032),q(1.136,.023,.03),q(1.273,-.044,.021),q(1.42,.008,.005)],ochre,5,3)
-          bead(...q(.174,.019,0).slice(0,3),.081,.055,.036,0xffda7b,7)
-          for(let z of [.31,.664,.946])thread([q(z,.022,.014),q(z+.067,.067,.021),q(z+.211,.069,.002)],.018,0xffda7b)
-          thread([q(.11,-.012,.013),q(.228,-.049,.019),q(.317,-.088,.004)],.021,0xffda7b)
-        }
-      }
-    },.284,18)
-  }
+  if(l)crown(g,T)
   // The hips here carry running dragons in place of a procession.
   if(l)for(const v of sides)g.piece('行龙',v*14.561,T+1.441,0,.915,v<0?Math.PI:0,(m,k)=>{
     const {sweep:f,thread:T,bead:B}=sculpt(m,1,k)

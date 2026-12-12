@@ -418,6 +418,54 @@ void main(){
     base*=vec3(1.292,1.224,1.104)*(.897+.187*tip);
     base+=vec3(.016,.024,.017)*smoothstep(.423,.881,tip);
   }
+  bool basin=m>=165.&&m<=169.;
+  bool gildedBasin=m==165.||m==166.||m==169.;
+  if(basin){
+    vec2 st=m==169.?vec2(world.x+.661*world.z,world.y-.438*world.z-.028*world.x):uv*vec2(5.241,1.215)+.011*world.xz;
+    float q=noise(st*8.26)*.461+noise(st*23.42)*.354+noise(st*70.141)*.185;
+    float spots=noise(st*139.)*.24+q*.76;
+    vec2 metres=uv*vec2(5.244,1.216);
+    float magnify=1.-smoothstep(.0039,.017,max(length(dFdx(metres)),length(dFdy(metres))));
+    float coat=smoothstep(.488,.775,1.-uv.y);
+    float haze=noise(vec2(uv.x*174.,uv.y*4.9));
+    float cracks=noise(vec2(uv.x*350.,uv.y*38.));
+    float pitted=smoothstep(.694,.746,spots+.128*(haze-.5));
+    float rime=noise(st*35.)-.51;
+    float s=noise(vec2(metres.x*1.43,2.891))-.5;
+    float scar=0.;
+    if(m==166.||m==165.){
+      // The worn layer is broken by radial tool marks. Give the
+      // detailed streaks a filter falloff so they do not sparkle in motion.
+      float t=metres.x+metres.y*(s*.151+.088)+rime*.00042;
+      float incision=noise(vec2(t*216.,metres.y*5.6));
+      float line=smoothstep(.761,.908,incision)*magnify;
+      float chain=noise(vec2(t*61.,metres.y*4.1));
+      scar=clamp(line*(.41+.7*chain)+.72*smoothstep(.658,.83,chain)*(.251+cracks),0.,1.);
+      if(m==165.)scar*=.21;
+      float bright=clamp((m==166.?.023:.073)+(m==166.?.578:.883)*coat+1.255*(spots-.517)+.193*(haze-.46)-.578*pitted-.179*scar,.008,1.);
+      float rim=smoothstep(.938,.978,1.-uv.y);
+      vec3 buffed=mix(vec3(.735,.543,.331),vec3(1.,.794,.432),bright+rim*.187);
+      vec3 darkBronze=mix(vec3(.097,.089,.071),vec3(.264,.205,.13),spots);
+      darkBronze=mix(darkBronze,vec3(.139,.167,.145),pitted*.85);
+      base=mix(darkBronze,buffed,clamp(bright+.202*rim,0.,1.));
+      base*=.938+.046*cracks+.147*scar;
+      if(m==166.)base=mix(base,darkBronze,.382+.106*coat);
+      base+=vec3(.254,.196,.103)*scar*mix(1.,-.844,bright);
+      rough=.438-.214*bright+.167*pitted+scar*.096;
+      brass=.63-.38*scar;
+    }else if(m==169.){
+      float burnish=smoothstep(.348,.671,spots);
+      base=tint*(.493+.673*burnish+.116*rime-.419*pitted);
+      rough=.246+.189*pitted;
+      brass=.788;
+    }else{
+      vec3 bare=m==167.?vec3(.168,.155,.122):vec3(.192,.147,.131);
+      vec3 patina=m==167.?vec3(.291,.393,.329):vec3(.364,.246,.175);
+      base=mix(bare,patina,smoothstep(.364,.737,spots+.07*haze))*(.776+.329*coat+.141*cracks);
+      rough=m==167.?.517+.16*pitted:.693+.18*pitted;
+    }
+    n=normalMap(n,uv,vec2((haze-.5)*.493+(scar-.23)*.826,rime*.693),m==169.?.064:.131*magnify);
+  }
   bool guardian=m>=109.&&m<=115.;
   bool giltLion=m==110.||m==114.||(m==113.||m==115.)&&tint.r>tint.g*1.13;
   if(guardian){
@@ -685,6 +733,19 @@ void main(){
     c+=base*base*.165*(1.-light)+lum*metal*.16*pow(1.-rough,1.9)*pow(max(0.,dot(d,normalize(vec3(.23,.72,.65)))),13.);
     if(giltLion)c+=lum*metal*.154*pow(max(0.,dot(d,normalize(vec3(-.82,.21,.41)))),16.)*mix(.97,.28,rough);
   }
+  if(basin){
+    vec3 d=reflect(-V,n);
+    float sky=smoothstep(-.081,.503,d.y);
+    vec3 skyglow=mix(vec3(.498,.323,.174),vec3(.818,.868,1.),sky);
+    vec3 warm=gildedBasin?vec3(1.,.794,.46):vec3(.591,.599,.534);
+    float f=pow(1.-view,3.);
+    float edge=1.-smoothstep(.04,.144,abs(d.y-.34));
+    float glint=pow(max(dot(d,normalize(vec3(-.421,.361,.721))),0.),33.);
+    float shine=pow(1.-rough,2.)*smoothstep(.082,.536,m==169.?tint.r:base.r);
+    c+=warm*skyglow*shine*(.044+.402*glint+.173*sky+.221*edge+.119*f);
+    c+=shine*vec3(.514,.451,.397)*(.046+.153*sky)*light;
+    c+=.137*base*base*(1.-light);
+  }
   if(brass>.5){
     c+=vec3(.037,.038,.024)*pow(1.-view,3.);
     c+=solar*.121*light*pow(spec,48.);
@@ -856,15 +917,28 @@ export async function surfaces(){
  const small=matchMedia('(pointer:coarse)').matches||navigator.deviceMemory<=4
  return Promise.all([...files,'sky','evening'].map(k=>bitmap(k,small)))
 }
-function program(gl,vs,fs){
+// Submit all links while the bitmaps and carved surfaces are being prepared.
+const queuedPrograms=new WeakMap()
+export function warmPrograms(gl){
+  const tasks=new Map()
+  queuedPrograms.set(gl,tasks)
+  for(const [vs,fs] of [[mainVS,mainFS],[mainVS,reflectedFS],[leafDepthVS,leafDepthFS],
+    [shadowVS,shadowFS],[skyVS,skyFS],[skyVS,finishFS]])tasks.set(fs,linkProgram(gl,vs,fs))
+}
+function linkProgram(gl,vs,fs){
   const p=gl.createProgram()
   for(const [type,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
     const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s)
-    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s))
     gl.attachShader(p,s);gl.deleteShader(s)
   }
   gl.linkProgram(p)
-  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p))
+  return p
+}
+function program(gl,vs,fs){
+  const pending=queuedPrograms.get(gl)
+  const p=pending?.get(fs)||linkProgram(gl,vs,fs)
+  pending?.delete(fs)
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p)+' '+gl.getAttachedShaders(p).map(s=>gl.getShaderInfoLog(s)).join(' '))
   const u={}
   for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++){
     const name=gl.getActiveUniform(p,i).name
@@ -913,28 +987,8 @@ export class GPU{
     gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
     for(const edge of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D_ARRAY,edge,gl.CLAMP_TO_EDGE)
     if(anis)gl.texParameterf(gl.TEXTURE_2D_ARRAY,anis.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,gl.getParameter(anis.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
-    gl.activeTexture(gl.TEXTURE2)
-    const array=gl.createTexture()
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY,array)
-    const size2=images[0].width
-    gl.texStorage3D(gl.TEXTURE_2D_ARRAY,Math.log2(size2)+1,gl.RGBA8,size2,size2,files.length)
-    for(let i=0;i<files.length;i++){
-      gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,size2,size2,1,gl.RGBA,gl.UNSIGNED_BYTE,images[i])
-      images[i].close?.()
-    }
-    gl.generateMipmap(gl.TEXTURE_2D_ARRAY)
-    gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
-    gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
-    if(anis)gl.texParameterf(gl.TEXTURE_2D_ARRAY,anis.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,gl.getParameter(anis.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
-    gl.activeTexture(gl.TEXTURE3)
-    this.skies=images.slice(-2).map(img=>{
-      const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex)
-      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,img)
-      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
-      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
-      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
-      img.close?.();return tex
-    })
+    this.diffuse=tex
+    this.installMaps(images)
     this.dusk=0
     const size=this.res=Math.min(this.low?1536:2048,gl.getParameter(gl.MAX_TEXTURE_SIZE))
     this.shadow=gl.createTexture()
@@ -964,6 +1018,43 @@ export class GPU{
     gl.bindFramebuffer(gl.FRAMEBUFFER,null)
     this.memory=this.low?53000000:88000000
     this.backend='WebGL 2'
+  }
+  replaceLayers(first,layers){
+    const gl=this.gl
+    gl.activeTexture(gl.TEXTURE0)
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY,this.diffuse)
+    layers.forEach((layer,i)=>gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,first+i,SZ,SZ,1,gl.RGBA,gl.UNSIGNED_BYTE,layer))
+    gl.generateMipmap(gl.TEXTURE_2D_ARRAY)
+  }
+  installMaps(images){
+    const gl=this.gl,anis=gl.getExtension('EXT_texture_filter_anisotropic')
+    const previous=this.skies,old=this.masonry
+    gl.activeTexture(gl.TEXTURE2)
+    const array=gl.createTexture()
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY,array)
+    const size2=images[0].width
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY,Math.log2(size2)+1,gl.RGBA8,size2,size2,files.length)
+    for(let i=0;i<files.length;i++){
+      gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,size2,size2,1,gl.RGBA,gl.UNSIGNED_BYTE,images[i])
+      images[i].close?.()
+    }
+    gl.generateMipmap(gl.TEXTURE_2D_ARRAY)
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
+    if(anis)gl.texParameterf(gl.TEXTURE_2D_ARRAY,anis.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,gl.getParameter(anis.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
+    gl.activeTexture(gl.TEXTURE3)
+    this.skies=images.slice(-2).map(img=>{
+      const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex)
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,img)
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
+      img.close?.();return tex
+    })
+    this.masonry=array
+    if(previous)for(const tex of previous)gl.deleteTexture(tex)
+    if(old)gl.deleteTexture(old)
+    gl.activeTexture(gl.TEXTURE0)
   }
   draw(mesh,depthOnly=false){
     const gl=this.gl

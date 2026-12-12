@@ -81,9 +81,13 @@ export function row(g,w,d=8.6,h=8.5,{roofKind='straight',open=false,bays,colour=
 export function walk(g,x,z,X,Z,d=8.6,h=8,open=true,bays){
   g.wallSegment(x,z,X,Z,w=>row(g,w,d,h,{open,bays,extended:.05}))
 }
+// Compare the silhouette behind the screen wall from Huangjimen. The
+// former footprint defaults made the low service roofs two storeys tall.
+// Estimated from the view. Do not treat as a surveyed ridge elevation.
+export const serviceHeight=(id,h)=>[40591186,40591187,40591188].includes(id)?6.32:h
 function smallHall(g,arr){
   const [x,z,w,d,a,ht,code,name,key]=arr
-  const W=w+.26,D=d+.45,h=clamp(ht,2.7,29),v=code===3?0x596669:C.tile
+  const W=w+.26,D=d+.45,h=clamp(serviceHeight(key,ht),2.7,29),v=code===3?0x596669:C.tile
   const kind=code===1?'hip':code===2?'point':code===4?'gable':'straight'
   g.at(x,0,z,a,()=>{
     if(g.level&&w>8.5&&d>4.21){
@@ -171,14 +175,26 @@ export function lands(world,p){
     if(Math.abs(x-182)<20&&z>-199&&z<-130||Math.abs(x+113.73)<2&&Math.abs(z+177.99)<2)continue
     add(x,z,'halls',h)
   }
-  for(const [x,z,X,Z,h,id] of p.walls)if(id!==41661995)add((x+X)/2,(z+Z)/2,'walls',[x,z,X,Z,h,.69])
+  // The survey outline follows both edges of the Huangjimen wing walls.
+  // The thick three-dimensional wings replace those edges in this span.
+  function edge(x,z,X,Z,h,w){
+    const wall=(x,z,X,Z)=>{if(Math.hypot(X-x,Z-z)>2)add((x+X)/2,(z+Z)/2,'walls',[x,z,X,Z,h,w])}
+    if(Math.abs(z+61.67)>2.02||Math.abs(Z+61.67)>2.02)return wall(x,z,X,Z)
+    if(x>X){[x,X]=[X,x];[z,Z]=[Z,z]}
+    const a=252.502,b=332.739
+    if(X<=a||x>=b)return wall(x,z,X,Z)
+    const slope=(Z-z)/(X-x||1)
+    if(x<a)wall(x,z,a,z+(a-x)*slope)
+    if(X>b)wall(b,Z-(X-b)*slope,X,Z)
+  }
+  for(const [x,z,X,Z,h,id] of p.walls)if(id!==41661995)edge(x,z,X,Z,h,.69)
   for(const [loop] of p.enclosures){
     for(let i=0;i<loop.length;i++){
       const [x,z]=loop[i],[X,Z]=loop[(i+1)%loop.length]
-      if(Math.hypot(X-x,Z-z)>2)add((x+X)/2,(z+Z)/2,'walls',[x,z,X,Z,3.88,.53])
+      edge(x,z,X,Z,3.88,.53)
     }
   }
-  for(const [i,[x,z,r]] of p.trees.entries())add(x,z,'trees',[x,z,r,1521+i])
+  for(const [i,[x,z,r]] of p.trees.entries())if(!(z>-85&&z<-26&&Math.abs(x-292.76)<16.28))add(x,z,'trees',[x,z,r,1521+i])
   for(const {kind,x,z,arr} of buckets.values()){
     // Use the group of actual footprints, not the radius of a whole map
     // cell. The nearest facade controls detail, including during walking.

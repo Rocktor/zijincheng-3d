@@ -7,7 +7,7 @@ const {build}=await import(new URL('model.js',root))
 const {signs}=await import(new URL('tablet.js',root))
 const world=build(JSON.parse(readFileSync(new URL('plan.json',root))))
 const list=[],round=(k,v)=>typeof v==='number'?Math.round(v*1e5)/1e5:v
-const records=['tablet','guardian','auspice','hall']
+const records=['tablet','guardian','auspice','hall','vessel']
 for(const host of world.items){
  if(host.id<0||host.spout)continue
  for(const p of world.mesh(host,1).pieces){

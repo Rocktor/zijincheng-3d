@@ -19,7 +19,7 @@
 
 单指或鼠标拖动旋转，双指捏合或滚轮缩放，双指同向拖动或按住右键平移。双击可重设观察中心。点建筑或底部标题查看建筑志。部分地点有「标示高度」选项。右侧圆箭头复位当前镜头，全城按钮或 Home 键回到总览。按 H 隐藏和显示界面。游览说明里可以导出当前画面，图片保留底图数据署名。
 
-在十二处中轴站点点“漫游”，从距离脚下约 1.65 米的视点观察建筑。拖动画面环顾，键盘 W、A、S、D 或左侧摇杆行走，按住 Shift 加快。上一站、下一站可以直接切换起点。碰撞来自建筑的简化网格，能走上桥拱、台阶和部分门廊。栏杆、柱脚、立面和台阶使用近似边界，局部可能出现穿插或无法通行。这套路径不代表现场开放范围。
+在十二处中轴站点点“漫游”，从距离脚下约 1.65 米的视点观察建筑。拖动画面环顾，键盘 W、A、S、D 或左侧摇杆行走，左右方向键可同时转向，按住 Shift 加快。上一站、下一站可以直接切换起点。碰撞来自建筑的简化网格，能走上桥拱、台阶和部分门廊。栏杆、柱脚、立面和台阶使用近似边界，局部可能出现穿插或无法通行。这套路径不代表现场开放范围。
 
 ### 可直接访问的片段
 
@@ -31,6 +31,11 @@
 | #wumen/walk | 午门外的漫游起点 |
 | #jinshui/2 | 桥拱 |
 | #qianqingmen/2 | 乾清门门厅 |
+| #qianqingmen/bail | 乾清门鎏金铜缸兽环 |
+| #qianqing/shrine | 乾清宫西侧铜亭 |
+| #baohe/east | 保和殿东山墙 |
+| #taihemen/lion | 太和门铜狮 |
+| #huangjimen/vat | 皇极门前铜缸 |
 | #taihe/1 | 从御道仰看太和殿 |
 | #taihe/2 | 匾额与斗栱 |
 | #taihe/3 | 脊兽 |
@@ -55,19 +60,21 @@
 
 ## 首次载入与画面稳定性
 
-启动时只请求一个已合并的应用脚本。脚本传输中断时，浏览器先重试两次，仍无法获取时尝试使用独立源码模块。底图、题字和表面材质也会在网络中断时重试。进入场景后不再自动重新载入网页。
+网页根据链接优先读取相应视角的三维网格、材质色样和天际线。首屏能旋转、缩放。主场景就绪后接续镜头方向和缩放，精细表面与阴影逐步显现。脚本传输中断时，浏览器先重试两次，仍无法获取时尝试使用独立源码模块。底图、题字和表面材质也会在网络中断时重试。进入场景后不再自动重新载入网页。
 
-拖动、缩放、漫游和静止时共用固定的视口分辨率、模型选择和光照管线。切换站点直接定位。按下和松开指针都不触发画质切换，也没有延迟的精绘帧。阴影的投影中心对齐阴影纹素，过渡区内的水面反射和近景纹理按距离混合。显卡丢失上下文时停止绘制，手动进入兼容模式，不自动重新加载。
+高清场景中，拖动、缩放、漫游和静止时共用固定的视口分辨率、模型选择和光照管线。切换站点直接定位。按下和松开指针都不触发画质切换，也没有延迟的精绘帧。阴影的投影中心对齐阴影纹素，过渡区内的水面反射和近景纹理按距离混合。显卡丢失上下文时停止绘制，手动进入兼容模式，不自动重新加载。
 
 
 ## 比例与边界
 
 - 坐标原点在宫城中部，局部 X 向东，Y 向上，Z 向南，一个单位代表一米。以[宫墙资料](https://www.dpm.org.cn/explore/building/236441.html)的 961 米和 753 米校准平面，用四角的开放地图坐标估算仿射变换。在此基础上对中轴线和部分院落手动校正。
-- 主要参考[故宫博物院导览](https://www.dpm.org.cn/Visit.html)和各建筑档案。建筑志里有逐站参考链接，保存在 atlas.js。太和殿按[建筑档案](https://www.dpm.org.cn/explore/building/236465.html)采用十一开间、进深五间、台基约 8.13 米和正脊标高 35.05 米。脊端吻兽另行建模。[柱网记录](https://www.dpm.org.cn/explode/others/210282.html)的营造尺换算采用每尺 0.32 米的建模假设。比例标线用于比照公开尺寸，不提供现场测量结果。
+- 主要参考[故宫博物院导览](https://www.dpm.org.cn/Visit.html)和各建筑档案。建筑志里有逐站参考链接，保存在 atlas.js。太和殿按[建筑档案](https://www.dpm.org.cn/explore/building/236465.html)采用十一开间、进深五间、台基约 8.13 米和正脊标高 35.05 米。脊端吻兽另行建模。据[《行什相关问题讨论》](https://www.dpm.org.cn/journal/247037.html)，现存太和殿通面阔 60.11 米，通进深 33.33 米。[柱网记录](https://www.dpm.org.cn/explode/others/210282.html)的营造尺换算采用每尺 0.32 米的建模假设。比例标线用于比照公开尺寸，不提供现场测量结果。
 - [太和门](https://www.dpm.org.cn/explore/building/236439.html)和[乾清门](https://www.dpm.org.cn/explore/building/236473.html)分别采用面阔九间、进深四间和面阔五间、进深三间的形制。后者的门扇置于后檐。开合状态、未公布的细部尺寸、色彩、日照、陈设位置、配院形制、植被及城外远景均含艺术推定。
 - 这是建筑空间的示意沙盘。未逐件比对档案的部位有艺术推定。没有使用实地测绘、点云、实景摄影测量或室内扫描。模型未逐栋复原全部房屋和院内陈设，不应作为测量、考据、修缮或现场导航依据。屋面的每片瓦、每个榫卯和纹样没有逐件排查。远景屋顶矩形来自轮廓拟合，不能以生成的矩形数统计历史建筑数量。与故宫博物院没有隶属或官方合作关系。
 
 ### 细部依据
+
+- [全景故宫](https://pano.dpm.org.cn/)用于校对位置、层次和轮廓。各条参考机位见 viewsources.js。乾清门前金缸的八方护栏、乾清宫前铜亭、九龙壁前透雕栏板及皇极门两面的门楼均按实景估计，现场照片没有用作全景贴图。保和殿内按[故宫博物院建筑档案](https://www.dpm.org.cn/explore/building/236434.html)省前檐金柱六根。外檐柱另外排列。其余室内准确落点仍待核定。
 
 - 走兽的次序、形象和屋脊构件参考[太和殿殿顶上的大吻及小兽](https://www.dpm.org.cn/building/talk/223489.html)及[太和殿介绍](https://www.dpm.org.cn/show/225724.html)。骑凤仙人单列。十只走兽按龙、凤、狮子、天马、海马、狻猊、押鱼、獬豸、斗牛、行什排列。不同屋顶使用不同的队列长度。没有逐脊逐件测量。
 - 根据[太和殿建筑档案](https://www.dpm.org.cn/explore/building/236465.html)，殿内围绕宝座设六根云龙金柱，上方配置蟠龙藻井。殿前御路和[保和殿后的大石雕](https://young.dpm.org.cn/node/170)分别建模。龙身曲线、鳞纹、云海与边饰由程序绘制，近景按高度生成浮雕网格。
@@ -89,6 +96,9 @@
 
 | 模块 | 用途 |
 | --- | --- |
+| tools/arrival.mjs、first.mjs、compact.mjs | 从同一个三维场景烘焙小体积入口包，首帧渲染与手势 |
+| frames.js、rooms.js、viewsources.js | 柱网、各殿内景及参考全景坐标 |
+| glazed.js、vessels.js、furnishings.js、guardians.js | 琉璃石作、门海、丹陛陈设和狮子 |
 | model.js、geometry.js、scene.js | 装配世界、网格构造、视锥筛选、精度切换、缓存回收、三角形射线拾取 |
 | terrain.js、district.js、plan.json | 地形、河槽、桥、路网、两翼院落和树木 |
 | central.js、gates.js、garden.js | 中轴建筑、城门城墙、角楼、御花园和重点配院 |
@@ -119,3 +129,10 @@
 可直接打开[御座上方的横匾](https://rocktor.github.io/zijincheng-3d/#taihe/motto)、[中和殿](https://rocktor.github.io/zijincheng-3d/#zhonghe/plaque)、[保和殿内](https://rocktor.github.io/zijincheng-3d/#baohe/inside)、[太和门铜狮](https://rocktor.github.io/zijincheng-3d/#taihemen/lion)。
 
 改动模型后运行 node tools/catalog.mjs 更新视角锚点，再运行 node bundle.mjs。tools/ 下的 facsimile.mjs 和 jiulong.mjs 记录离线字形和壁面重建方法，按文件头说明提供原图和依赖，公开版输出目录使用 ./assets。
+
+
+### 首屏与操作
+
+首帧直接绘制由建筑模型生成的可转动三维网格。按视点读取一个入口包。原分辨率纹理随后按需加载，漫游时可同时按 WASD 和左右方向键，松开会平滑停止。可直接看[乾清门兽环](https://rocktor.github.io/zijincheng-3d/#qianqingmen/bail)、[皇极门](https://rocktor.github.io/zijincheng-3d/#huangjimen)、[保和殿东侧](https://rocktor.github.io/zijincheng-3d/#baohe/east)和[铜亭](https://rocktor.github.io/zijincheng-3d/#qianqing/shrine)。
+
+首屏网格、色样表和清单由 tools/arrival.mjs、first.mjs、compact.mjs 和 swatches.json 生成。日常改动使用 Node 22 或更新版本，依次运行 node tools/catalog.mjs、npm run build 和 npm test。修改图案的源数据时可用 python3 tools/swatches.py 重新取样，需安装 Playwright 和 Chromium。仅浏览页面无需构建。

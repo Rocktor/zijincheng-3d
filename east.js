@@ -1,5 +1,6 @@
 import {C,M,TAU,sides} from './geometry.js'
 import {sculpt} from './ceramic.js'
+import {vat} from './vessels.js'
 import {roof} from './roof.js'
 import {band,porcelain} from './screen.js'
 
@@ -7,12 +8,13 @@ import {band,porcelain} from './screen.js'
 // around the central gate tower. The rear wall cap is a separate structure.
 const red=0xbb452e,red2=0xaf3625,green=0x21785c,glaze=M.enamel
 const gold=0xeaa348,olive=0x8b6633,shadow=0x762b20,slab=0xe1d6c2
-const top=9.667,thickness=3.21
+const top=6.85,thickness=3.21
 function wall(g,left,right){
   const x=(left+right)/2,w=right-left
-  g.box(x,.048,0,w,top-.048,thickness,red,M.plaster,3.86)
+  g.box(x,1.095,0,w,top-1.095,thickness,red,M.plaster,3.86)
+  g.box(x,0,0,w-.009,1.1,thickness,slab,M.marble,1.51)
   for(const [y,h,e,c] of [[0,.191,.427,0xc5b9a4],[.191,.124,.318,0xd1c3ac],[.315,.191,.15,0xb5ab9a],[.502,.191,.312,slab],[.693,.489,.144,0xb9b09d],[1.175,.096,.167,0xac9c84],[1.265,.166,.296,slab]]){
-    g.box(x,y,0,w,h,thickness+e,c,M.marble,1.51)
+    g.box(x,y*.774,0,w,(h+.005)*.774,thickness+e,c,M.marble,1.51)
   }
 }
 export function ring(g,l,v){
@@ -44,7 +46,25 @@ function portal(g,x,r,Y){
       const f=L+s*.013,t=r+.148
       if(g.level)g.quad([u,h,f],[v,j,f],[X(i+1,t),H(i+1,t),f],[X(i,t),H(i,t),f],i%3?0xb04835:0xa94232,M.plaster,[0,0,.232,.257],.97,[0,0,s])
     }
-    g.quad([u,h,.018],[v,j,.018],[v,Y-.012,.018],[u,Y-.012,.018],red2,M.wood,undefined,.763,[0,0,1])
+    if(x!==0)g.quad([u,h,.018],[v,j,.018],[v,Y-.012,.018],[u,Y-.012,.018],red2,M.wood,undefined,.763,[0,0,1])
+  }
+  if(x===0){
+    // The central leaves are folded against the reveals. Keep both the
+    // sightline and the walking collision open between the two courts.
+    g.box(0,.023,0,r*2,.179,.693,slab,M.marble)
+    for(const s of sides)g.at((r-.129)*s,0,-.718,-Math.PI*.5*s,()=>{
+      g.box(0,.129,0,1.674,3.009,.164,red2,M.wood)
+      g.box(0,.126,-.058,1.736,.113,.217,shadow,M.wood)
+      if(g.level){
+        for(let j=0;j<9;j++)for(let i=0;i<9;i++){
+          const u=-.721+i*.18, y=.381+j*.333
+          if(y>Y+Math.sqrt(Math.max(0,r*r-(u+.813)**2))-.123)continue
+          g.oval(u,y,.083,.043,.043,.036,0xba8751,M.bronze,6)
+        }
+        for(let k=0;k<5;k++)g.box(0,.342+k*.605,-.128,1.716,.113,.117,red,M.wood)
+      }
+    })
+    return
   }
   g.box(x,.072,-.105,r*2,Y-.071,.241,red2,M.wood,1.04)
   g.box(x,.018,.031,r*2,.121,.482,olive,M.stone)
@@ -52,7 +72,7 @@ function portal(g,x,r,Y){
     g.box(x,.127,.073,.041,Y+r-.129,.071,0x62342a,M.wood)
     for(let s of sides){
       for(let j=0;j<9;j++){
-        const y=.491+j*(Y-.149)/8
+        const y=.36+j*(Y+r-.452)/8
         for(let i=0;i<9;i++){
           const u=(i+.49)*r/9
           if(y>Y+Math.sqrt(r*r-u*u)-.076)continue
@@ -97,7 +117,7 @@ function kiosk(g,X,w,y,isMain,main=0){
   })
 }
 function buildGate(g,l){
-  const ports=[[-7.22,1.84,3.532],[0,2.177,3.665],[7.22,1.84,3.532]]
+  const ports=[[-7.22,1.595,1.968],[0,1.828,2.11],[7.22,1.595,1.968]]
   let left=-12.145
   for(const [x,r,Y] of ports){
     wall(g,left,x-r)
@@ -105,21 +125,23 @@ function buildGate(g,l){
     left=x+r
   }
   wall(g,left,12.145)
-  roof(g,{w:25.51,d:4.27,y:top,h:1.073,kind:'straight',scale:.721,lift:.046})
-  g.box(0,top-.161,0,24.521,.191,3.61,red2,M.plaster,1.47)
-  kiosk(g,0,5.57,7.58,true,1)
-  for(let v of sides){
-    kiosk(g,v*7.22,4.86,7.14,true)
-    kiosk(g,v*3.793,1.992,6.033,false)
-    kiosk(g,v*10.82,2.35,5.89,false)
-    if(l){
-      const x=v*4.01
-      g.lathe(x,.068,5.11,[[0,.731],[.243,.71],[.306,.809],[.348,.837]],slab,M.marble,12)
-      g.lathe(x,.411,5.11,[[0,.412],[.06,.53],[.092,.538],[.22,.639],[.616,.788],[.756,.757],[.81,.719],[.847,.834],[.909,.854],[.937,.727],[.821,.682],[.669,.746]],0x594638,M.bronze,24)
-      g.post(x,1.067,5.11,.735,.015,0x182327,M.water,21)
+  for(const a of [0,Math.PI])g.at(0,0,0,a,()=>{
+    kiosk(g,0,5.57,5.922,true,1)
+    for(let v of sides){
+      kiosk(g,v*7.22,4.86,5.328,true)
+      kiosk(g,v*3.793,1.992,4.64,false)
+      kiosk(g,v*10.82,2.35,4.58,false)
     }
-  }
+  })
+  for(const v of sides)vat(g,v*3.929,.06,4.339,false,.952,{single:true,angle:-.003,code:'portal'})
+}
+function wings(g){
+  for(const v of sides)wall(g,v<0?-40.145:12.145,v<0?-12.145:40.145)
+  g.box(0,top-.161,0,80.337,.191,3.61,red2,M.plaster,1.47)
+  g.box(0,top-.24,0,80.32,.108,3.493,0x23725e,M.enamel,1.61)
+  roof(g,{w:80.3,d:4.27,y:top,h:.946,kind:'straight',scale:.69,lift:.033})
 }
 export function eastGate(world){
-  world.add('皇极门',292.62,-61.67,15.29,36,(g,l)=>g.at(292.62,0,-61.67,0,()=>buildGate(g,l)),{y:5.6})
+  world.add('皇极门',292.62,-61.67,15.29,36,(g,l)=>g.at(292.62,0,-61.67,0,()=>buildGate(g,l)),{y:4.131})
+  world.add('皇极门翼墙',292.62,-61.67,42,36,g=>g.at(292.62,0,-61.67,0,()=>wings(g)),{y:4,detail:1})
 }

@@ -349,6 +349,9 @@ export function engraving(style=0){
       pixels[o+2]=byte(h*3.1);pixels[o+3]=byte(218-concave*34)
     }
   }
+  return installCarving(style,{size,rows,height,pixels})
+}
+export function installCarving(style,{size,rows,height,pixels}){
   // Vertices sample the same sculpt in a small low-pass footprint. Broad
   // contours cast real shadows; sub-grid tooling remains in the normal map.
   const sample=(u,v,width=0)=>{
@@ -356,7 +359,7 @@ export function engraving(style=0){
     const i=y*size+x,a=Math.min(width,x,y,size-1-x,rows-1-y),d=a*size
     return (height[i]*4+height[i-a]+height[i+a]+height[i-d]+height[i+d])*.125
   }
-  return designs[style]={pixels,sample,size,rows}
+  return designs[style]={pixels,sample,size,rows,height}
 }
 export function reliefMesh(g,width,run,drop,level,style,reverse){
   const {sample,size}=engraving(style)
@@ -384,4 +387,3 @@ export function reliefMesh(g,width,run,drop,level,style,reverse){
     last=row
   }
 }
-

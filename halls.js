@@ -172,6 +172,26 @@ function threshold(g,xx,D,y,h,r,sign){
       const Z=outer?D*.477:z
       const sill=y+h*.269
       const screen=(Z,back)=>{
+        if(!taihe){
+          // Sill, side lights and the wider central field are framed separately.
+          const a=back?-1:1,H=top-sill
+          g.box(x,y,Z,w,sill-y,.49*s,C.white,M.bond,2.27)
+          g.box(x,sill,Z,w,H,.19*s,C.white,M.fangyan,1.232,false,.922)
+          horizontal(x,sill-.16*s,Z,w,.186*s,C.post,M.wood)
+          horizontal(x,top-.19*s,Z,w,.194*s,C.red,M.wood)
+          if(!g.level)return
+          for(const k of [-.5,-.266,.266,.5]){
+            const X=x+k*L
+            g.box(X,sill,Z+.155*s*a,.153*s,H,.152*s,C.post,M.wood)
+            if(g.level===2)for(const v of sides)g.box(X+v*.066*s,sill,Z+.236*s*a,.014*s,H,.018*s,0xdcad50,M.gilt)
+          }
+          for(const k of [.025,.812,.928]){
+             const Y=sill+H*k
+             g.box(x,Y,Z+.169*s*a,L,.129*s,.131*s,C.red,M.wood)
+             if(g.level===2)g.box(x,Y+.043*s,Z+.241*s*a,L,.014*s,.018*s,0xe4b955,M.gilt)
+          }
+          return
+        }
         const wall=taihe?0xaa4228:0x84807b
         g.box(x,y,Z,w,sill-y,.49*s,wall,taihe?M.plaster:M.stone,1.95)
         g.box(x,sill,Z,w,top-sill,.19*s,C.white,taihe?M.lattice:M.window,0,false,.846)
@@ -181,8 +201,6 @@ function threshold(g,xx,D,y,h,r,sign){
         const a=back?-1:1
         for(let k=0;k<=4;k++)g.box(x+(k/4-.5)*L,sill,Z+.127*s*a,.109*s,top-sill,.13*s,C.post,M.wood)
         for(let k of [.13,.71,.88])g.box(x,sill+(top-sill)*k,Z+.154*s*a,L,.071*s,.13*s,C.red,M.wood)
-        if(!taihe&&g.level===2)for(let k=1;k<21;k++)
-          g.box(x+(k/21-.5)*L,sill,Z+.099*s*a,.039*s,top-sill,.057*s,0xbb492b,M.wood)
       }
       screen(Z,false)
       if(outer){
@@ -195,6 +213,8 @@ function threshold(g,xx,D,y,h,r,sign){
     }
     horizontal(x,lintel,z,w,top-lintel,C.white,M.beam)
     horizontal(x,lintel-.093*s,z,w,.113*s,C.red,M.wood)
+    // The central pair is closed. Cover the joint with the vertical meeting stile.
+    if(delta===0)g.box(x,y+.048*s,z+.054*s,.121*s,lintel-y-.142*s,.174*s,C.post,M.wood)
     for(const v of sides){
       const X=x+v*L*.5,open=delta!==0,ang=open?1.45*v:0
       const W=L*.498,H=lintel-y-.164*s
@@ -342,6 +362,9 @@ export function hall(g,opt){
     belt(g,ix,iz,Y,w2,d2,s,true,ornate)
     g.box(0,y-.24*s,0,uw-.2,2.65*s,ud-.2,C.white,M.brocade,1.7)
     if(sign>=0&&front)plaque(g,sign,0,y+1.384*s,ud/2+(d2-ud)*.481,1.52*s,(sign===5?1.719:1.931)*s,.155)
+  }else if(sign===6&&front){
+    for(const v of sides)g.box(v*.357,b0-.273,.034,.045,.32,.046,C.post,M.wood)
+    plaque(g,sign,0,b0-.966,.068,1.281,1.522,.077)
   }else if(sign>=0&&front){
     plaque(g,sign,0,eave-(sign===4?2.23:2.334)*s,D/2+edge*(sign===4||sign===8?.592:.918),1.39*s,(sign===30?2.09:sign===4?1.355:sign===8?1.493:2.152)*s,sign===30?.078:.095)
   }

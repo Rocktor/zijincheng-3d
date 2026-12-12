@@ -60,14 +60,8 @@ export function installControls(canvas,api){
   },{passive:false})
   document.addEventListener('keydown',e=>{
     if(e.ctrlKey||e.altKey||e.metaKey||!api.live()||document.querySelector('dialog[open]'))return
-    const keys={ArrowLeft:[38,0],ArrowRight:[-38,0],ArrowUp:[0,-24],ArrowDown:[0,24]}
-    if(api.pov()&&(e.key==='ArrowUp'||e.key==='ArrowDown'))return
     if(e.key==='Escape'&&api.pov()){api.go(api.ui.id);return}
-    if(keys[e.key]){
-      const [dx,dy]=keys[e.key]
-      if(e.shiftKey)api.pan(dx,dy)
-      else api.rotate(dx,dy)
-    }else if(e.key==='+'||e.key==='=')api.zoom(.804)
+    if(e.key==='+'||e.key==='=')api.zoom(.804)
     else if(e.key==='-'||e.key==='_')api.zoom(1.24)
     else if(e.key==='Home')api.go(-1,0)
     else if(e.key==='Escape')api.ui.immerse(false)
@@ -79,43 +73,99 @@ export function installControls(canvas,api){
   })
 }
 
-// Listen on the thumb control independently so a second finger can look around.
-export function installWalking(pad,api){
-  const keys=new Set(),knob=pad.querySelector('i')
-  let touch=null,x=0,z=0,previous=0,raf=0
-  const codes=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ShiftLeft','ShiftRight']
-  function reset(){
-    keys.clear();touch=null;x=0;z=0;previous=0
-    knob.style.transform='translate(0px,0px)'
-    if(raf)cancelAnimationFrame(raf)
-    raf=0
+// Integrate a velocity in seconds. The browser's repeat delay never sets
+// the speed. A tap that ends between two frames is integrated up to keyup.
+export class Steering{
+  constructor(){
+    this.v=new Float64Array(4)
+    this.goal=new Float64Array(4)
+    this.delivered=new Float64Array(4)
+    this.clear()
   }
-  function frame(t){
-    raf=0
-    if(!api.pov()||!api.live()||document.querySelector('dialog[open]'))return reset()
-    const dt=previous?clamp((t-previous)/1000,0,.12):1/40
-    previous=t
-    const key=(...codes)=>Number(codes.some(k=>keys.has(k)))
-    const dx=x+key('KeyD')-key('KeyA')
-    const dz=z+key('KeyW','ArrowUp')-key('KeyS','ArrowDown')
-    const f=dt*(key('ShiftLeft','ShiftRight')?6.5:3.1)/Math.max(1,Math.hypot(dx,dz))
-    if(dx||dz)api.walkStep(dx*f,dz*f)
-    if(touch!==null||keys.size)raf=requestAnimationFrame(frame)
-    else previous=0
+  clear(){
+    this.v.fill(0);this.goal.fill(0);this.delivered.fill(0)
+    this.last=null;this.since=0
   }
-  function run(){if(!raf)raf=requestAnimationFrame(frame)}
-  const arrow=(e,down)=>{
-    if(!down){keys.delete(e.code);return}
-    if(!api.pov()||!api.live()||document.querySelector('dialog[open]')||e.ctrlKey||e.altKey||e.metaKey)return
-    if(!codes.includes(e.code))return
-    e.preventDefault()
-    if(!keys.has(e.code)){
-      keys.add(e.code);run()
-      if(!e.code.startsWith('Shift')){
-        const right=e.code==='KeyD'?1:e.code==='KeyA'?-1:0
-        api.walkStep(right*.13,right?0:e.code==='KeyW'||e.code==='ArrowUp'?.13:-.13)
-      }
+  set(time,x,z,yaw,pitch){
+    this.integrate(time)
+    this.goal.set([x,z,yaw,pitch])
+  }
+  integrate(time){
+    if(this.last===null){this.last=time;return}
+    if(time<=this.last)return
+    // Cap a catch-up after a blocked compositor. Never teleport across
+    // the courtyard or rotate through an unseen angle after a slow frame.
+    const dt=Math.max(0,Math.min((time-this.last)*.001,.0667-this.since))
+    this.last=time;this.since+=dt
+    for(let i=0;i<4;i++){
+      const previous=this.v[i],target=this.goal[i]
+      if(previous===target){this.delivered[i]+=previous*dt;continue}
+      const tau=target===0?.026:Math.sign(target)!==Math.sign(previous)&&previous!==0?.04:.055
+      const amount=-Math.expm1(-dt/tau)
+      this.delivered[i]+=target*dt+(previous-target)*tau*amount
+      const speed=previous+(target-previous)*amount
+      this.v[i]=target===0&&Math.abs(speed)<.004?0:speed
     }
+  }
+  read(now){
+    this.integrate(now)
+    const [x,z,yaw,pitch]=this.delivered
+    const active=this.goal.some(Boolean)||this.v.some(Boolean)
+    const dt=this.since
+    this.since=0;this.delivered.fill(0)
+    if(!active)this.last=null
+    return {x,z,yaw,pitch,active,dt}
+  }
+}
+
+// Share one frame clock between keyboard, virtual joystick and camera.
+// The thumb pad is independent of the canvas so another finger can look.
+export function installWalking(pad,api){
+  const keys=new Set(),knob=pad.querySelector('i'),motion=new Steering()
+  let touch=null,x=0,z=0
+  const codes=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'])
+  const control=(...codes)=>Number(codes.some(k=>keys.has(k)))
+  const suspended=()=>!api.live()||document.hidden||document.querySelector('dialog[open]')
+  function reset(){
+    keys.clear();touch=null;x=0;z=0
+    motion.clear()
+    knob.style.transform='translate(0px,0px)'
+  }
+  function refresh(){
+    const horizontal=control('ArrowRight')-control('ArrowLeft')
+    const vertical=control('ArrowUp')-control('ArrowDown')
+    const shift=control('ShiftLeft','ShiftRight')
+    const t=performance.now()
+    if(api.pov()){
+      const a=x+control('KeyD')-control('KeyA')
+      const b=z+control('KeyW','ArrowUp')-control('KeyS','ArrowDown')
+      const speed=(shift?6.5:3.1)/Math.max(1,Math.hypot(a,b))
+      motion.set(t,a*speed,b*speed,horizontal*1.18,0)
+    }else if(shift){
+      motion.set(t,horizontal*.413,vertical*.413,0,0)
+    }else motion.set(t,0,0,horizontal*1.073,-vertical*.729)
+    api.queue()
+  }
+  reset.read=()=>{
+    if(motion.last===null)return
+    if(suspended()){reset();return}
+    return motion.read(performance.now())
+  }
+  const key=(e,down)=>{
+    const code=e.code||(['w','a','s','d'].includes(e.key.toLowerCase())?'Key'+e.key.toUpperCase():e.key)
+    if(!codes.has(code))return
+    if(!down){
+      if(keys.delete(code))refresh()
+      return
+    }
+    if(e.isComposing||e.ctrlKey||e.altKey||e.metaKey||suspended()||
+      e.target?.matches?.('input,textarea,select,[contenteditable]'))return
+    if(code.startsWith('Key')&&!api.pov())return
+    if(!code.startsWith('Shift'))e.preventDefault()
+    if(keys.has(code)||e.repeat)return
+    keys.add(code)
+    if(code.startsWith('Shift')&&keys.size===1&&touch===null)return
+    refresh()
   }
   const update=e=>{
     if(e.pointerId!==touch)return
@@ -124,20 +174,22 @@ export function installWalking(pad,api){
     const len=Math.max(1,Math.hypot(dx,dz))
     x=dx/len;z=dz/len
     knob.style.transform='translate('+x*k+'px,'+(-z*k)+'px)'
+    refresh()
   }
   pad.addEventListener('pointerdown',e=>{
-    if(touch!==null||!api.pov())return
+    if(touch!==null||!api.pov()||suspended())return
     e.preventDefault();touch=e.pointerId;pad.setPointerCapture(touch)
     update(e)
-    if(x||z)api.walkStep(x*.14,z*.14)
-    run()
   })
   pad.addEventListener('pointermove',update)
   for(const evt of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(evt,e=>{
-    if(e.pointerId===touch){x=z=0;touch=null;knob.style.transform='translate(0px,0px)'}
+    if(e.pointerId===touch){
+      x=z=0;touch=null;knob.style.transform='translate(0px,0px)'
+      refresh()
+    }
   })
-  document.addEventListener('keydown',e=>arrow(e,true))
-  document.addEventListener('keyup',e=>arrow(e,false))
+  document.addEventListener('keydown',e=>key(e,true))
+  document.addEventListener('keyup',e=>key(e,false))
   window.addEventListener('blur',reset)
   document.addEventListener('visibilitychange',reset)
   return reset

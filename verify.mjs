@@ -1,0 +1,305 @@
+import {decodeLetters} from './tablet.js'
+import {dragonView,positions as wallDragons,WX,WZ,wallAngle} from './screen.js'
+import {fall,streams} from './rain.js'
+import {hero,spouts,mouth,rainStops} from './dragon.js'
+// Run with npm test. This suite does not access a network or an external browser.
+import {strict as assert} from 'node:assert'
+import {readFileSync,readdirSync,existsSync} from 'node:fs'
+import {build} from './model.js'
+import {camera,raycast} from './scene.js'
+import {entry,places,city,route,sourceLink} from './atlas.js'
+import {axisData,framePlan,innerGrid} from './frames.js'
+import {panorama,panoUrl} from './viewsources.js'
+import {aim,views,subject,jumpTo,vessels,looks,registry,stabilize,roofStops,roofIndex,crest,rainStopIndex} from './shots.js'
+import {M} from './geometry.js'
+import {Pedestrian,landings} from './walk.js'
+import {taihe,taiheGrid} from './halls.js'
+import {procession} from './figures.js'
+import {floorH} from './stone.js'
+import {spans} from './terrain.js'
+import {exhibits,nearestExhibit} from './exhibits.js'
+import {Raster} from './raster.js'
+import {signs} from './materials.js'
+import {installControls,Steering} from './controls.js'
+const get=name=>readFileSync(name,'utf8')
+const html=get('index.html'),letters=new Set(get('tools/characters.txt'))
+const book=readFileSync('assets/calligraphy.bin')
+assert.equal(decodeLetters(book.buffer.slice(book.byteOffset,book.byteOffset+book.byteLength)),signs.filter(Boolean).length)
+const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1])
+assert.equal(ids.length,new Set(ids).size,'Duplicate ids')
+for(const a of [...get('interface.js').matchAll(/\$\('([^']+)'\)/g),...get('app.js').matchAll(/\$\('([^']+)'\)/g)])assert.ok(ids.includes(a[1]),a[1])
+for(const link of html.matchAll(/(?:href|src)="\.\/([^"]+)"/g))assert.ok(existsSync(''+link[1].split('?')[0]))
+for(const file of readdirSync('.').filter(s=>s.endsWith('.js'))){
+  for(const link of get(''+file).matchAll(/from '\.\/(.*?)'/g))assert.ok(existsSync(''+link[1]),file)
+}
+for(const asset of ['ashlar','ashlar-n','flags','flags-n','brick','brick-n','plaster','plaster-n','sky','evening']){
+  const file=readFileSync('assets/'+asset+'.webp')
+  assert.equal(file.subarray(8,12).toString(),'WEBP')
+}
+const photo=readFileSync('assets/shenwumen.jpg')
+assert.equal(photo.readUInt16BE(),0xffd8)
+assert.equal(photo.readUInt16BE(photo.length-2),0xffd9)
+assert.equal(readFileSync('kai.ttf').readUInt32BE(),0x10000)
+assert.match(get('OFL-kai.txt'),/OPEN FONT LICENSE/i)
+assert.match(get('inscription.js'),/creativecommons\.org\/licenses\/by-sa\/2\.0/)
+
+const data=JSON.parse(get('plan.json'))
+assert.match(data.source,/OpenStreetMap/)
+assert.ok(data.halls.length>800&&data.water.length&&data.ground.length)
+assert.equal(spans.length,5)
+assert.equal(taiheGrid.x.length,11)
+assert.equal(taiheGrid.z.length,5)
+assert.ok(Math.abs(taihe.w-60.11)+Math.abs(taihe.d-33.33)<1e-8)
+assert.ok(Math.abs(taihe.height+3*floorH-35.05)<1e-9)
+for(const [id,outer,omit] of [[4,20,0],[5,10,6],[7,10,2],[8,0,0],[9,10,0]]){
+ const plan=framePlan(id,axisData[id].n,axisData[id].m),inside=innerGrid(plan)
+ assert.equal(plan.posts.filter(p=>p.role==='eave').length,outer,'Eave columns '+id)
+ assert.equal(inside.filter(p=>p.reduced&&p.front).length,omit,'Front reduction '+id)
+ assert.ok(!inside.some(p=>p.reduced&&!p.front))
+ if(id===4){
+   assert.equal(plan.front.length,3)
+   assert.ok(plan.ring&&plan.posts.filter(p=>p.z===plan.D/2&&p.role==='eave').length===6)
+ }
+ if(id===5)assert.ok(!plan.ring&&plan.sides==='solid')
+}
+for(const [name,r] of Object.entries(panorama)){
+ assert.match(r,/^\d+ \d+ \d+ \d+$/)
+ assert.ok(panoUrl(name).endsWith(r.split(' ')[3]))
+}
+for(const id of vessels){
+ assert.ok(registry.some(a=>a.kind==='vessel'&&a.id===id))
+ for(const k of ['vat','rim'])assert.equal(subject(id,jumpTo(id,k)).slug,k)
+}
+for(const [id,slug,,c,ref] of looks){
+ assert.ok(panoUrl(ref),ref)
+ assert.equal(c.length,9)
+ assert.equal(subject(id,jumpTo(id,slug)).slug,slug)
+}
+assert.equal(route.length,12)
+assert.equal(places.length,51)
+assert.equal(procession.length,11)
+for(const [i,u] of wallDragons.entries()){
+  const p=(h,d)=>[WX+u*Math.cos(wallAngle)-d*Math.sin(wallAngle),h,WZ+u*Math.sin(wallAngle)+d*Math.cos(wallAngle)]
+  assert.equal(dragonView(p(2.8,.28)),2+i)
+  assert.equal(dragonView(p(2.8,-.28)),-1)
+  assert.equal(dragonView(p(.62,.44)),-1)
+}
+assert.equal(new Set(roofStops).size,45)
+assert.equal(new Set(rainStops).size,21)
+for(const id of rainStops)assert.ok(rainStopIndex(id)>0&&spouts.some(p=>p.id===id),entry(id).name)
+const closeUps={
+ '3/14':'檐角走兽','3/15':'垂兽','3/16':'正脊大吻','3/17':'勾头与滴水','3/19':'套兽',
+ '3/21':'云龙御路石','3/22':'云龙御路石','3/23':'金漆宝座','3/24':'沥粉贴金云龙柱',
+ '3/25':'金漆宝座','3/26':'蟠龙藻井','5/5':'九龙大石雕','5/6':'九龙大石雕',
+ '11/2':'故宫博物院题字','10/4':'连理柏','36/2':'垂莲柱','35/0':'琉璃蟠龙'
+}
+assert.equal(exhibits.length,6)
+assert.ok(hero&&spouts.length>700)
+for(const p of spouts){
+  const a=fall(p),b=fall(p,false)
+  assert.deepEqual(a.at(0),mouth(p))
+  assert.ok(a.width>b.width && a.speed>b.speed)
+  assert.ok(Math.abs(a.at(a.end)[1]-a.ground)<1e-8)
+  assert.ok(a.ground>=p.tier*floorH)
+}
+assert.equal(new Set(places.map(p=>p.slug)).size,places.length)
+for(const [i,p] of places.entries()){
+  assert.equal(p.id,i)
+  assert.equal(entry(i),p)
+  assert.ok(p.story.length>12)
+  assert.match(sourceLink(p),/https:\/\/www\.dpm\.org\.cn\/explore\/building\/\d+\.html/)
+  if(i>0&&i<12)assert.ok(route[i-1].z>p.z)
+}
+const world=build(data)
+const checked=new WeakSet()
+const fn=v=>Number.isFinite(v)
+function validMesh(m){
+  if(checked.has(m))return
+  const p=m.data,b=new Uint8Array(p.buffer,p.byteOffset,p.byteLength)
+  assert.equal(p.length%21,0,m.geo.name)
+  assert.ok(m.bounds.every(fn),m.geo.name)
+  // Last two 32-bit words hold bytes, not floating point values.
+  for(let i=0;i<p.length;i+=7){
+    if(!fn(p[i])||!fn(p[i+1])||!fn(p[i+2])||!fn(p[i+3])||!fn(p[i+4])||b[i*4+23]>M.last)
+      throw Error('Invalid vertex in '+m.geo.name+' at word '+i)
+  }
+  checked.add(m)
+}
+let cases=0,peak=0,evicted=0,markers=false
+function recycle(){world.evict(()=>{evicted++},92000000)}
+for(const p of [city,...places]){
+  const choices=views(p.id)
+  for(let j=0;j<choices.length;j++)for(const [w,h] of [[1364,936],[390,844],[568,320]]){
+    const s=aim(p.id,j,w,h,world),c=camera(s,w,h)
+    const context=[p.name,j,w,h].join('/')
+    assert.ok(c.eye.every(fn)&&c.eye[1]>.7,context)
+    const [x,y,d]=c.project(s.x,s.y,s.z)
+    assert.ok(Math.abs(x-c.cx)+Math.abs(y-c.cy)+Math.abs(d-c.dist)<1e-6,context)
+    if((p.id===0||p.id===3)&&j===1)assert.ok(Math.abs(c.eye[1]-1.65)<.00001)
+    if(p.id===-1&&j<2){
+      for(let X of [-448,448])for(let Z of [-552,573]){
+        const [a,b]=c.project(X,0,Z)
+        assert.ok(a>0&&b>0&&a<w&&b<h,context+' overview extent')
+      }
+    }
+    const v=world.visible(c)
+    assert.ok(v.length,context)
+    for(let m of v)validMesh(m)
+    const hit=raycast(c,v,c.cx,c.cy)
+    if(choices[j][10]?.kind==='plaque')assert.ok(hit.part.startsWith('匾额 · '),context+' '+hit.part)
+    const spot=choices[j][10]
+    if(spot?.kind==='vessel')assert.match(hit.part,/铜缸|铁缸/,context+' '+hit.part)
+    if(spot?.kind==='study'){
+      const q={stone:'云龙御路石',flower:'琉璃团花',screen:'琉璃团花',shrine:'鎏金铜亭',burner:'鎏金香炉'}[spot.slug]
+      if(q)assert.equal(hit.part,q,context)
+    }
+    const focus=closeUps[p.id+'/'+j]
+    if(focus)assert.equal(hit.part,focus,context)
+    if(roofStops.includes(p.id)&&j===roofIndex(p.id)){
+      const marks=crest(world,p.id).marks
+      assert.ok(marks.length>=4&&marks.length<=11,context)
+      for(const a of marks){
+        const [x,y,z]=c.project(...a)
+        assert.ok(x>0&&x<w&&y>0&&y<h&&z>0,context+' procession bounds')
+      }
+    }
+    if(rainStops.includes(p.id)&&j===rainStopIndex(p.id)){
+      assert.equal(hit.part,'排水螭首',context)
+      const ribbon=streams(c,v,true)
+      assert.ok(ribbon.data.length>0&&ribbon.data.length%21===0,context+' stream')
+    }
+    const shared=['三大殿','后三宫','广场','横街','回望','桥上','甬路','门洞']
+    if(p.id===3&&j>=11&&j<=13){
+      const wet=streams(c,v,true)
+      assert.ok(wet.data.length>0&&wet.data.length%21===0)
+      for(let k=0;k<wet.data.length;k+=7)assert.ok(Number.isFinite(wet.data[k]+wet.data[k+1]+wet.data[k+2]))
+      if(j===11)assert.equal(hit.part,'排水螭首',context)
+    }
+    if(p.id>=0&&!shared.includes(choices[j][0]))assert.equal(hit.id,p.id,context+' '+hit.part)
+    if(p.id===3&&j===3){
+      const a=v.find(m=>m.geo.name==='太和殿')
+      assert.equal(a.markers.length,procession.length)
+      assert.equal(a.level,3,context)
+      for(let P of a.markers){
+        const [x,y,z]=c.project(...P)
+        assert.ok(x>0&&x<w&&y>0&&y<h&&z>0)
+      }
+      markers=true
+    }
+    if(p.id===3&&j>=5&&j<=10){
+      assert.equal(hit.part,j===10?'鎏金铜缸':'丹陛陈设',context)
+      assert.equal(nearestExhibit(hit.point),j,context)
+    }
+    peak=Math.max(peak,v.reduce((n,m)=>n+m.data.length/21,0))
+    recycle();cases++
+  }
+}
+assert.ok(markers&&evicted>0)
+console.log('Model and camera checks:',cases,'views across 3 screen sizes,',peak,'peak triangles.')
+// A pause in a gesture must never change the set of drawn meshes or their detail.
+for(const [id,j] of [[3,0],[3,3],[1,2],[0,0],[-1,0],[3,22],[3,24],[11,2],[5,5],[35,6],[36,2],[10,4],[7,roofIndex(7)]]){
+  for(const sw of [false,true]){
+    const cam=camera(aim(id,j,390,844,world),390,844)
+    const levels=active=>world.visible(cam,active,sw).map(m=>[m.geo.key,m.level])
+    assert.deepEqual(levels(true),levels(false))
+    recycle()
+  }
+}
+assert.ok(stabilize({x:999,y:-1,z:999,yaw:0,pitch:-2,span:0,lens:.6}).span>=1.75)
+const walker=new Pedestrian(world)
+assert.equal(landings.length,route.length)
+for(const p of route){
+  assert.ok(walker.start(p.id),p.name)
+  for(const [w,h] of [[1364,936],[390,844],[568,320]]){
+    const cam=camera(walker.state(w,h),w,h)
+    assert.ok(Math.abs(cam.eye[1]-walker.y-1.65)<.00001)
+    assert.ok(Math.abs(cam.eye[0]-walker.x)<.00001&&Math.abs(cam.eye[2]-walker.z)<.00001)
+    const meshes=world.visible(cam)
+    assert.ok(meshes.some(m=>m.geo.id===p.id),p.name)
+    recycle()
+  }
+  assert.ok(walker.step(0,1),p.name)
+}
+walker.start(0)
+walker.step(0,154.2)
+assert.ok(Math.abs(walker.z-399.8)<.001&&walker.y>1.26&&walker.y<1.35,'on the central bridge')
+walker.step(0,110)
+assert.ok(walker.z>298&&walker.z<301&&walker.y>4.2,'blocked by closed central gate')
+walker.start(1)
+walker.step(0,23);walker.step(10,0)
+assert.ok(walker.x>2.5&&walker.x<3.9,'stays inside the bridge rail')
+walker.start(3)
+walker.step(0,75)
+assert.ok(Math.abs(walker.y-8.13)<.001,'climbs three terraces')
+walker.step(0,100)
+assert.ok(walker.z>100&&walker.z<108,'stops at the hall door')
+console.log('Walk tests passed for all 12 starts, ground elevation, steps, walls, gates and bridge rails.')
+// Exercise the rasterizer directly with a synthetic neutral surface palette.
+globalThis.devicePixelRatio=1
+let pixelData
+const ctx={createLinearGradient:()=>({addColorStop(){}}),fillRect(){},
+  getImageData:(x,y,w,h)=>({data:new Uint8ClampedArray(w*h*4)}),
+  putImageData:image=>{pixelData=image.data}}
+const palette=Array(M.last+1).fill(new Uint8Array(256*256*4).fill(255))
+const fallback=new Raster({getContext:()=>ctx},palette)
+for(let id of [-1,0,1,3,10,11]){
+  const c=camera(aim(id,0,304,226),304,226)
+  const v=world.visible(c,false,true)
+  fallback.render(world,c,v,false)
+  const settled=pixelData.slice()
+  fallback.render(world,c,world.visible(c,true,true),true)
+  assert.deepEqual(pixelData,settled,'Drag/release changed software pixels')
+  assert.ok(pixelData.some((v,i)=>v>0&&i%4<3),entry(id).name)
+  if(id>=0)assert.equal(raycast(c,v,c.cx,c.cy).id,id,'software '+entry(id).name)
+}
+// Input unit test. A second pointer may zoom or pan but must not trigger a tap.
+const listeners=new Map()
+let rotation=0,zoom=1,pan=0,clicks=0
+const canvas={addEventListener:(name,callback)=>listeners.set(name,callback),setPointerCapture(){}}
+globalThis.document={addEventListener(){}}
+installControls(canvas,{pause(){},live:()=>true,rotate:dx=>rotation+=dx,pan:dx=>pan+=dx,
+  zoom:f=>zoom*=f,pick:()=>clicks++})
+const input=(name,id,x,y)=>listeners.get('pointer'+name)({button:0,pointerId:id,clientX:x,clientY:y,preventDefault(){}})
+input('down',1,100,100);input('move',1,120,104);input('down',2,220,100);input('move',2,245,101)
+input('up',2,245,101);input('up',1,120,104)
+assert.equal(rotation,20);assert.ok(zoom<.9&&pan>10);assert.equal(clicks,0)
+input('down',1,99,101);input('up',1,99,101)
+input('down',1,100,101);input('up',1,100,101)
+assert.equal(clicks,1)
+console.log('Software depth rasterization, selection, rotation, pinch, pan and double-tap passed.')
+// Integrate at several refresh rates. The first tick, maximum yaw per
+// frame, diagonal movement, and the release tail are bounded independently.
+function drive(hz,diagonal=false){
+  const c=new Steering(),total=[0,0,0,0],angle=[],move=[]
+  const s=diagonal?3.1/Math.sqrt(2):3.1
+  c.set(0,diagonal?s:0,s,1.18,0)
+  for(let i=1;i<=hz*2;i++){
+    const a=c.read(1000*i/hz)
+    if(i===hz)c.set(1000,0,0,0,0)
+    total[0]+=a.x;total[1]+=a.z;total[2]+=a.yaw;total[3]+=a.pitch
+    move.push(Math.hypot(a.x,a.z));angle.push(a.yaw)
+    if(i>hz*1.25)assert.equal(a.active,false)
+  }
+  assert.ok(Math.max(...angle)<=1.18/hz+.00001)
+  assert.ok(move[0]<3.1/hz*.39)
+  assert.ok(angle.slice(0,hz).every(a=>a>0))
+  assert.ok(move.slice(hz).reduce((a,b)=>a+b)<.085)
+  return [Math.hypot(total[0],total[1]),total[2]]
+}
+const reference=drive(60)
+for(const hz of [20,30,45,60,90,120,144]){
+  for(const diag of [true,false]){
+    const list=drive(hz,diag)
+    assert.ok(Math.abs(list[0]-reference[0])<.00023)
+    assert.ok(Math.abs(list[1]-reference[1])<.00018)
+  }
+}
+const tap=new Steering()
+tap.set(3,0,3.1,1.18,0);tap.set(12,0,0,0,0)
+const firstTap=tap.read(16.66)
+assert.ok(firstTap.z>0&&firstTap.z<.02&&firstTap.yaw<.01)
+tap.set(70,0,6.5,-1.18,0)
+const lost=tap.read(1500)
+assert.ok(Math.abs(lost.yaw)<.08&&lost.z<.441)
+tap.clear();assert.equal(tap.read(1540).active,false)
+console.log('Continuous movement passed at 20, 30, 45, 60, 90, 120 and 144 Hz.')

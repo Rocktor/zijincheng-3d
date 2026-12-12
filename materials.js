@@ -6,7 +6,7 @@ import {paintBoard,layer,signs} from './tablet.js'
 export {signs}
 export const SZ=256
 export function textures(inscription,tiles){
-  const c=document.createElement('canvas');c.width=c.height=SZ
+  const c=typeof document==='undefined'?new OffscreenCanvas(SZ,SZ):document.createElement('canvas');c.width=c.height=SZ
   const ctx=c.getContext('2d',{willReadFrequently:true})
   const random=rng(7723),out=[]
   function fill(col,x=0,y=0,w=256,h=256){ctx.fillStyle=col;ctx.fillRect(x,y,w,h)}
@@ -777,5 +777,6 @@ export function textures(inscription,tiles){
     }
     glaze(a,17,7)
   }
+  for(const m of [M.vatGold,M.vatWear,M.vatCopper,M.vatIron,M.bail])out[m]=out[M.copper]
   return out
 }

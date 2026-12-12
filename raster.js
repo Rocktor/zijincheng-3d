@@ -32,6 +32,9 @@ export class Raster{
     this.maps=textures.map(pyramid);this.dusk=0;this.software=true
     this.backend='兼容模式 · 软件光栅化'
   }
+  replaceLayers(first,layers){
+    layers.forEach((layer,i)=>this.maps[first+i]=pyramid(layer))
+  }
   render(world,cam,visible){
     const {canvas,ctx,maps,dusk,snow,wet,strong}=this
     const storm=snow||wet,amount=strong?1:.52
