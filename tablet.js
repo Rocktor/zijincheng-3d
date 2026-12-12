@@ -1,4 +1,5 @@
 import {C,M,TAU,sides,norm,cross,sub,add,mul,clamp,tip} from './geometry.js'
+import {uvAt} from './domains.js'
 import {resource} from './resource.js'
 import {sculpt} from './ceramic.js'
 
@@ -70,7 +71,7 @@ export function paintBoard(ctx,i){
    }
    ctx.fill('evenodd')
  }
- if(topSeal(i)){
+ if(topSeal(i)&&i!==36){
    ctx.fillStyle=i===36||i===39?'#9c3223':'#d9a34f'
    const w=isPanel(i)?11:34,h=isPanel(i)?32:23
    ctx.fillRect(128-w*.5,8,w,h)
@@ -317,7 +318,12 @@ function panel(g,l,i,w,h){
  const p=(u,v)=>[w*u,h*v,0]
  g.quad(p(-.5,.5),p(.5,.5),p(.5,-.5),p(-.5,-.5),high?ground:C.white,high?M.board:layer(i),[0,0,1,1],1.034,[0,0,1])
  if(high)relief(g,i,w,h,l)
- if(topSeal(i)&&high){
+ if(i===36){
+   // Four small characters and the superimposed mark follow the
+   // photograph without inferring the seal script under the overprint.
+   const s=w*.03644,T=h*.486,B=h*.245,D=.0041
+   g.quad([-s,T,D],[s,T,D],[s,B,D],[-s,B,D],C.white,M.chased,uvAt('seal'),1,[0,0,1])
+ }else if(topSeal(i)&&high){
    const d=inside?h*.172:min(h*.115,w*.152)
    g.at(0,h*.5-d*.641,.0006,0,()=>square(g,d,min(.007,.01*Z),i,l))
  }

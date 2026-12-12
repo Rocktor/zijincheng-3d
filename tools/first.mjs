@@ -10,7 +10,7 @@ const [slug,num]=location.hash.slice(1).split('/')
 const [id,name,base,views,links,variants]=Object.prototype.hasOwnProperty.call(routes,slug)?routes[slug]:routes.taihe
 const idx=Object.prototype.hasOwnProperty.call(links,num)?links[num]:+num||0
 const exact=id===-1||!num||!!views[idx]
-const inside=idx>0&&(links.motto===idx||links.inside===idx||links.room===idx||id===3&&idx===23)
+const inside=idx>0&&(links.motto===idx||links.inside===idx||links.room===idx||id===3&&([23,24,25,26,links.scales,links.talon,links.eastgold,links.plinth,links.posts,links.crane,links.votive,links.runner,links.elephant,links.luduan,links.tower,links.chair,links.dais].includes(idx)))
 const pack=id+(variants[idx]||(inside&&hashes[id+'i']?'i':''))
 const weather=new URL(location.href).searchParams.get('weather')
 const snow=weather==='snow'||weather==='flurry'||!weather&&id===6&&idx===4,wet=weather==='rain'||weather==='drizzle',dusk=weather==='evening'
@@ -175,6 +175,17 @@ function controls(){
     status.textContent='正在前往新视角'
   })
 }
+// Start the requested mesh as soon as its route and digest can be read.
+// The common palette and sky follow in the very next HTML chunk.
+let receive
+const images=new Promise(r=>{receive=r})
+window.palaceImages=value=>{receive(value);delete window.palaceImages}
+function localBytes(data){
+  if(Uint8Array.fromBase64)return Uint8Array.fromBase64(data)
+  const src=atob(data),a=new Uint8Array(src.length)
+  for(let k=0;k<a.length;k++)a[k]=src.charCodeAt(k)
+  return a
+}
 async function response(name,tag){
   const r=await fetch('./assets/'+name+'?v='+tag,{priority:'high',cache:'force-cache',signal:listeners.signal})
   if(!r.ok)throw Error(name+' '+r.status)
@@ -195,6 +206,10 @@ async function mesh(){
   return {pos,scale,card,size,data,picture:await picture}
 }
 async function texture(name,tag){
+  try{
+    const a=localBytes((await images)[name==='swatch'?0:1])
+    return await createImageBitmap(new Blob([a],{type:'image/webp'}))
+  }catch{}
   const r=await response(name+'.webp',tag)
   return createImageBitmap(await r.blob())
 }
@@ -396,7 +411,7 @@ function raster({data,size,pos:origin,scale,card,picture},sheet,horizon){
     return levels
   }
   const base=pyramid(sheet,32,16,round(sheet.height*16/sheet.width))
-  const wall=card===255,detail=picture&&pyramid(picture,wall?128:256,wall?3:1,wall?3:1)
+  const wall=card===255,detail=picture&&pyramid(picture,wall?128:card===170?512:256,wall?3:1,wall?3:1)
   const ctx=el.getContext('2d',{alpha:false,willReadFrequently:true})
   const points=new Int16Array(data.buffer)
   let depth

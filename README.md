@@ -48,6 +48,9 @@
 | #taihe/15 至 #taihe/20 | 垂兽、大吻、瓦当、斗栱、套兽、彩椽 |
 | #taihe/21、#taihe/22 | 太和殿前御路全貌、石龙近景 |
 | #taihe/23 至 #taihe/26 | 太和殿内、金柱、宝座、藻井 |
+| #taihe/posts、#taihe/scales、#taihe/talon、#taihe/eastgold、#taihe/plinth | 六柱、鳞甲、龙爪、东柱、柱脚 |
+| #taihe/chair、#taihe/dais、#taihe/runner | 椅圈、座毯、踏跺与龙毯 |
+| #taihe/votive、#taihe/crane、#taihe/elephant、#taihe/luduan、#taihe/tower | 珐琅、仙鹤、宝象、甪端、香亭 |
 | #baohe/5、#baohe/6 | 保和殿后九龙大石雕、双龙与海水江崖 |
 | #garden/2、#garden/4 | 万春亭、连理柏 |
 | #shenwu/2 | 神武门外的「故宫博物院」石匾 |
@@ -87,6 +90,7 @@
 
 - [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) 提供建筑、庭院、水系、道路等开放地图要素。提取范围为东经 116.3852° 到 116.3967°、北纬 39.9115° 到 39.9221°。原始来源为 [OSM API](https://api.openstreetmap.org/api/0.6/map?bbox=116.3852,39.9115,116.3967,39.9221)。衍生数据库 [plan.json](plan.json) 以 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供。游览说明可下载这份数据。不要从界面或导出图片删除署名。
 - 地面、墙面和天空素材取自 Poly Haven 的 [CC0 库](https://polyhaven.com/license)。使用 [Pavement 01](https://polyhaven.com/a/pavement_01)、[Seaworn Stone Tiles](https://polyhaven.com/a/seaworn_stone_tiles)、[Red Plaster Weathered](https://polyhaven.com/a/red_plaster_weathered)、[Stone Floor](https://polyhaven.com/a/stone_floor)、[Kloofendal 48d Partly Cloudy Puresky](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) 和 [Belfast Sunset Puresky](https://polyhaven.com/a/belfast_sunset_puresky)。已将纹理打包为本地 WebP。天空素材用于环境照明，不能据此判断当地天气或日期。
+- 太和殿明间的[尺寸依据、用图与推定范围](CREDITS.html#gold)可从金柱与宝座的介绍直接查阅。六柱共用一幅按公开照片重绘的云龙展开图，左右反向。柱背、绕柱的圈数、起伏高度和各柱的差异未实测。金柱可用 `node tools/powder.mjs assets` 重新生成。宝座、藻井与天花的浮雕图集改编自秋水平湖在 Wikimedia Commons 发布的三张原图，采用 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 许可。先下载[宝座原图](https://commons.wikimedia.org/wiki/File:太和殿皇帝寶座.JPG)和[藻井原图](https://commons.wikimedia.org/wiki/File:太和殿藻井和軒轅鏡.JPG)和[明间原图](https://commons.wikimedia.org/wiki/File:太和殿內景.JPG)，用 `node tools/chasing.mjs throne.jpg assets well.jpg hall.jpg` 生成。两项离线工具需要 sharp 0.34.5。
 - 神武门北侧五块石匾采用[郭沫若题字](https://www.dpm.org.cn/classify_detail/157426.html)的实景笔迹。图源为 Nikolaj Potanin（2012）的 [Exit from the Forbidden City](https://commons.wikimedia.org/wiki/File:Exit_from_the_Forbidden_City_%288094079975%29.jpg)，[本地副本](assets/shenwumen.jpg)保留 Wikimedia 提供的 1920 像素版本。inscription.js 在浏览器中逐块校正透视、提取墨迹并更换底色。原照及这些衍生字面纹理均以 [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) 提供。单独使用或改编该部分时请保留作者、出处、许可和修改说明。
 - 部分补绘文字和界面题字使用 [Ma Shan Zheng](https://github.com/google/fonts/tree/main/ofl/mashanzheng) 及 [LXGW WenKai TC](https://github.com/google/fonts/tree/main/ofl/lxgwwenkaitc) 子集。两者均按 SIL OFL 1.1 许可分发，见 [OFL.txt](OFL.txt) 与 [OFL-kai.txt](OFL-kai.txt)。本地字体分别存为 brush.ttf 和 kai.ttf。门窗、和玺彩画和瓦当纹样为程序绘制。
 - 铜龟的外形参考[故宫博物院藏图](https://img.dpm.org.cn/Uploads/Picture/dc/1607%5B1024%5D.jpg)及[实景照片](https://commons.wikimedia.org/wiki/File:Beijing_China_Forbidden-City-03.jpg)。仅用于观察形制，照片未作为模型贴图分发。
@@ -107,7 +111,9 @@
 | dragon.js、rain.js | 各处台基排水螭首、落水轨迹、飞溅与水面折射 |
 | ceramic.js、eaves.js、chiwen.js、joinery.js | 琉璃雕塑、檐角瓦当、正脊大吻、斗栱和椽头 |
 | arbor.js、pavilion.js | 树干、枝叶群、连理柏、万春亭与千秋亭 |
-| relief.js、fret.js、court.js | 御路石雕、木石纹饰、太和殿内金柱、宝座与藻井 |
+| relief.js、fret.js、court.js | 御路石雕、木石纹饰、明间柱网与梁架 |
+| powder.js、tools/powder.mjs | 云龙柱的高低精度浮线、金箔和柱础 |
+| seat.js、relics.js、coffers.js、domains.js、tools/chasing.mjs | 宝座与座屏、御座陈设、藻井与轩辕镜、材质分区 |
 | frames.js、rooms.js | 各殿柱列、墙面与室内陈设 |
 | tablet.js、anchors.js、guardians.js | 匾额、视角锚点、铜狮和角兽 |
 | screen.js、east.js、inscription.js | 九龙壁、皇极门与神武门北侧题字 |
@@ -128,7 +134,7 @@
 
 可直接打开[御座上方的横匾](https://rocktor.github.io/zijincheng-3d/#taihe/motto)、[中和殿](https://rocktor.github.io/zijincheng-3d/#zhonghe/plaque)、[保和殿内](https://rocktor.github.io/zijincheng-3d/#baohe/inside)、[太和门铜狮](https://rocktor.github.io/zijincheng-3d/#taihemen/lion)。
 
-改动模型后运行 node tools/catalog.mjs 更新视角锚点，再运行 node bundle.mjs。tools/ 下的 facsimile.mjs 和 jiulong.mjs 记录离线字形和壁面重建方法，按文件头说明提供原图和依赖，公开版输出目录使用 ./assets。
+改动模型后运行 node tools/catalog.mjs 更新视角锚点，再运行 node bundle.mjs。tools/ 下的 powder.mjs、chasing.mjs、facsimile.mjs 和 jiulong.mjs 记录离线字形和壁面重建方法，按文件头说明提供原图和依赖，公开版输出目录使用 ./assets。
 
 
 ### 首屏与操作
@@ -136,3 +142,10 @@
 首帧直接绘制由建筑模型生成的可转动三维网格。按视点读取一个入口包。原分辨率纹理随后按需加载，漫游时可同时按 WASD 和左右方向键，松开会平滑停止。可直接看[乾清门兽环](https://rocktor.github.io/zijincheng-3d/#qianqingmen/bail)、[皇极门](https://rocktor.github.io/zijincheng-3d/#huangjimen)、[保和殿东侧](https://rocktor.github.io/zijincheng-3d/#baohe/east)和[铜亭](https://rocktor.github.io/zijincheng-3d/#qianqing/shrine)。
 
 首屏网格、色样表和清单由 tools/arrival.mjs、first.mjs、compact.mjs 和 swatches.json 生成。日常改动使用 Node 22 或更新版本，依次运行 node tools/catalog.mjs、npm run build 和 npm test。修改图案的源数据时可用 python3 tools/swatches.py 重新取样，需安装 Playwright 和 Chromium。仅浏览页面无需构建。
+
+### 太和殿明间
+
+在[明间六柱](https://rocktor.github.io/zijincheng-3d/#taihe/posts)可切换[龙首](https://rocktor.github.io/zijincheng-3d/#taihe/24)、[龙爪](https://rocktor.github.io/zijincheng-3d/#taihe/talon)、鳞甲和柱础。可从[宝座](https://rocktor.github.io/zijincheng-3d/#taihe/25)进入陈设近景，或仰看[蟠龙藻井](https://rocktor.github.io/zijincheng-3d/#taihe/26)。
+
+
+请先重绘两个金柱高度文件，再生成座屏材质与首屏小样。更新美术资源后运行一次 npm run build 和 npm test。

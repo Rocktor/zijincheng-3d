@@ -2,7 +2,7 @@ import {entry,places,route,numbers,sourceLink} from './atlas.js'
 import {rainStops} from './dragon.js'
 import {signs} from './tablet.js'
 import {relation,panoUrl} from './viewsources.js'
-import {looks,vessels,subject,detailIndex,boards,animals,roomsInTour,views,rainStopIndex,rainView,roofStops,ridgeView,roofIndex} from './shots.js'
+import {looks,postStudies,courtStudies,vessels,subject,detailIndex,boards,animals,roomsInTour,views,rainStopIndex,rainView,roofStops,ridgeView,roofIndex} from './shots.js'
 import {procession,notes} from './figures.js'
 import {exhibits,exhibitAt} from './exhibits.js'
 const hallFocus=[
@@ -10,8 +10,8 @@ const hallFocus=[
   ['云龙御路石','顺着长尾往上找，龙身从海水江崖间盘起。试着把视角压低，观察龙鳞、五爪和云头投在石面上的阴影。再往北到保和殿，殿后还有一块著名的大石雕。'],
   ['太和殿明间','面向宝座，左右各有三根贴金云龙柱。宝座前陈设宝象、甪端、仙鹤和香亭。匾额上的四字自右向左读作“建極綏猷”。'],
   ['贴金云龙柱','六根直径约一米的金柱上，以沥粉勾出凸起的云龙，再贴上深浅不同的金箔。转动视角，看纹饰如何沿圆柱延展。'],
-  ['金漆宝座','宝座立在殿内高台上，身后是金色围屏。先看扶手和靠背上的盘龙，再沿中间的踏步看向两旁的陈设。'],
-  ['蟠龙藻井','仰望宝座上方，天花由方框向八角、圆井逐层收进。蟠龙以身体环绕井心，龙头下探，口衔宝珠。']
+  ['金漆宝座','宝座通高 172.5 厘米，座宽 158.5 厘米。椅背与扶手盘龙相接，身后另有七扇云龙纹座屏。'],
+  ['蟠龙藻井','在明间仰望，两道方框交叠成八角，内侧逐层收进圆井。蟠龙探首，口下悬一颗大珠，周围有六颗小珠。']
 ]
 export const $=id=>document.getElementById(id)
 export const pad=n=>String(n).padStart(2,'0')
@@ -254,6 +254,14 @@ export class Interface{
         return b
       })
       $('views').replaceChildren(button('返回',()=>this.go(3)),...group)
+    }else if(id===3&&(idx===24||idx===25)){
+      const title=hallFocus[idx-21][0]
+      $('district').textContent='太和殿 · 明间'
+      $('name').textContent=title
+      $('name').classList.add('long')
+      $('details').setAttribute('aria-label','查看'+title+'介绍')
+      this.goldMenu(idx)
+      $('hint').textContent=idx===24?'拖动绕柱 · 缩放细看贴金纹样':'拖动旋转 · 细看宝座两旁陈设'
     }else if(id===3&&idx>=21&&idx<27){
       const [title]=hallFocus[idx-21]
       $('district').textContent=idx<23?'太和殿 · 三台':'太和殿 · 明间'
@@ -502,6 +510,8 @@ export class Interface{
       b.append(grid)
     }
     group('太和殿 · 从御路到宝座',hallFocus.map(([t],j)=>[['三台御路','石龙','殿内','盘龙金柱','宝座','藻井'][j],3,21+j]))
+    group('御座前的陈设',courtStudies.map(([slug,t])=>[t,3,detailIndex(3,slug)]))
+    group('太和殿 · 沥粉贴金',postStudies.map(([slug,t])=>[t,3,detailIndex(3,slug)]))
     const compare=el('div','row')
     compare.append(button('各处飞檐 · 看'+roofStops.length+'处檐角',()=>this.corners(),'action'))
     b.append(compare)
@@ -569,6 +579,17 @@ export class Interface{
       grid('角与蹄爪',animals.filter(a=>a.side===1&&a.kind==='auspice').map(a=>[a.id,'bronze',entry(a.id).name+' · '+a.type]))
     }
   }
+  goldMenu(j){
+    const dais=subject(3,j)?.a?.dais
+    const items=courtStudies.map(([slug],i)=>[['珐琅','仙鹤','龙毯','宝象','甪端','香亭','椅圈','座毯'][i],detailIndex(3,slug)])
+    const others=items.slice(3,6).some(([,k])=>k===j)||items[1][1]===j
+    const options=dais||j===25?(others?[['殿内',23],['宝座',25],items[1],...items.slice(3,6),['金柱',24]]:[['殿内',23],['宝座',25],...items.slice(6),items[0],items[2],items[1]]):
+      [['殿内',23],['龙首',24],...postStudies.map(([slug,t])=>[t,detailIndex(3,slug)])]
+    $('views').replaceChildren(...options.map(([title,i])=>{
+      const c=button(title,()=>this.go(3,i))
+      c.setAttribute('aria-pressed',String(j===i));return c
+    }))
+  }
   showSubject(id,j,q){
     const {title,slug,kind,a}=q
     $('counter').textContent=kind==='plaque'?pad(boards.indexOf(a)+1)+' / '+boards.length:kind==='room'?'殿内':kind==='vessel'?'门海':kind==='study'?'细看':a.gilded?'鎏金':'铜兽'
@@ -605,6 +626,7 @@ export class Interface{
       for(const [t,k] of [['缸身','vat'],['衔环','bail'],['缸口','rim']])add(t,k)
       row.append(button('各处',()=>this.album('vessel')))
     }else if(kind==='study'){
+      if(id===3&&a.inside){this.goldMenu(j);$('hint').textContent='拖动旋转 · 点名称看实景出处';return}
       const short={terrace:'月台',burner:'香炉',shrine:'铜亭',stone:'御路',screen:'影壁',flower:'团花',east:'山墙',rear:'柱列'}
       for(const [owner,k,t] of looks)if(owner===id)add(short[k]||t,k)
       if(vessels.includes(id))add('门海','vat')
@@ -628,11 +650,13 @@ export class Interface{
       b.append(el('p','',kind==='bronze'?a.type==='麒麟'?'慈宁门前的麒麟有一对角，足下有分开的蹄瓣。':'天一门的獬豸头顶独角，足下有爪。':
         (a.gilded?'近看鎏金下露出铜色的起伏。':'看鬃毛上的螺旋与铸铜表面的斑驳。')+'面向宫门，东侧雄狮足下是绣球，西侧雌狮正抚着仰卧的幼狮。'),el('p','note','据公开资料建模。鬃纹、项饰和背面细节为推定。'))
     }
+    if(id===3&&a.inside)b.append(link('金柱与宝座 · 制作依据','CREDITS.html#gold','source'))
     if(a.ref&&panoUrl(a.ref))b.append(link('全景故宫 · '+a.ref+' ↗',panoUrl(a.ref),'source'))
     else this.realLink(b,id,kind==='room'||a.inside)
     b.append(link('故宫博物院 · 建筑资料',sourceLink(p),'source'))
     const row=el('div','row')
-    row.append(button('回到建筑',()=>this.go(id),'outline'),button('同类导览',()=>this.album(kind==='study'?'vessel':kind==='bronze'?'lion':kind),'action'))
+    if(id===3&&kind==='study'&&a.inside)row.append(button('看龙首',()=>this.go(3,24),'outline'),button('回明间',()=>this.go(3,23),'action'))
+    else row.append(button('回到建筑',()=>this.go(id),'outline'),button('同类导览',()=>this.album(kind==='study'?'vessel':kind==='bronze'?'lion':kind),'action'))
     b.append(row)
   }
   realLink(b,id,inside=false){
@@ -730,9 +754,10 @@ export class Interface{
     if(this.id===3&&id===3&&this.idx>=21&&this.idx<27){
       const i=this.idx,[title,description]=hallFocus[i-21]
       const body=this.panel(title,i<23?'太和殿  ·  汉白玉三台':'太和殿  ·  明间')
-      const note=i<23?'台基总高依据故宫博物院公开资料。各段坡度和浮雕布局参照实景重新绘制。':'室内仅表现太和殿明间及周边。金柱数量和直径依据故宫博物院资料，匾联为字体排写，陈设与照明为示意。'
+      const note=i===24?'直径与数量据故宫博物院资料。龙首、宝珠、鳞片与柱脚据实景重绘，绕柱圈数、背面纹样、爪位和沥粉厚度为推定。':i<23?'台基总高依据故宫博物院公开资料。各段坡度和浮雕布局参照实景重新绘制。':'室内仅表现太和殿明间及周边。金柱数量和直径依据故宫博物院资料，横匾参照照片描摹，楹联按释文排写，陈设与照明为示意。'
       body.append(el('p','',description),el('p','note',note),link('故宫博物院 · 太和殿',sourceLink(p),'source'))
       const row=el('div','row')
+      if(i>=23)body.append(link('金柱与宝座 · 制作依据','CREDITS.html#gold','source'),link('全景故宫 · 太和殿宝座 ↗',panoUrl('太和殿宝座'),'source'))
       row.append(button('建筑细看',()=>this.craft(),'outline'),button('看'+views(3)[i===26?21:i+1][0],()=>this.go(3,i===26?21:i+1),'action'))
       body.append(row);return
     }

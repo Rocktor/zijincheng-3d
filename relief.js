@@ -305,7 +305,7 @@ function nineDragonField(){
   return F
 }
 const designs=[]
-export const carvingSize=896,styles=3
+export const carvingSize=896,styles=2
 export function engraving(style=0){
   if(designs[style])return designs[style]
   const F=style===3?nineDragonField():field(carvingSize),{size,rows,height}=F
@@ -318,11 +318,11 @@ export function engraving(style=0){
         if(random()>.32)F.spiral(x+51,y-28,9+random()*11,3.6,1,1.25,9.1)
       }
     }
-    if(style!==2){sea(F);frame(F)}
+    sea(F);frame(F)
     if(style===1){
       cloudDragon(F,272,422,.491,.744,1,.16)
       cloudDragon(F,728,422,.491,.744,-1,-.16)
-    }else cloudDragon(F,500,style===2?508:454,.997,style===2?1.166:1,1,0)
+    }else cloudDragon(F,500,454,.997,1,1,0)
   }
   // Centre differences plus short- and long-range inscattering in the cuts.
   // R,G encode the slope, B the relief depth and A the crevice occlusion.
@@ -331,7 +331,7 @@ export function engraving(style=0){
   for(let y=0;y<rows;y++){
     for(let x=0;x<size;x++){
       const i=y*size+x
-      height[i]*=clamp(Math.min(x,y,size-1-x,rows-1-y)/(style===2?43:3),0,1)
+      height[i]*=clamp(Math.min(x,y,size-1-x,rows-1-y)/3,0,1)
     }
   }
   for(let y=0;y<rows;y++){

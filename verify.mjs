@@ -13,7 +13,9 @@ import {panorama,panoUrl} from './viewsources.js'
 import {aim,views,subject,jumpTo,vessels,looks,registry,stabilize,roofStops,roofIndex,crest,rainStopIndex} from './shots.js'
 import {M} from './geometry.js'
 import {Pedestrian,landings} from './walk.js'
-import {taihe,taiheGrid} from './halls.js'
+import {seatDimensions} from './seat.js'
+import {TW,TH,tiles} from './domains.js'
+import {taihe,taiheGrid,taiheAxes} from './halls.js'
 import {procession} from './figures.js'
 import {floorH} from './stone.js'
 import {spans} from './terrain.js'
@@ -32,7 +34,7 @@ for(const link of html.matchAll(/(?:href|src)="\.\/([^"]+)"/g))assert.ok(existsS
 for(const file of readdirSync('.').filter(s=>s.endsWith('.js'))){
   for(const link of get(''+file).matchAll(/from '\.\/(.*?)'/g))assert.ok(existsSync(''+link[1]),file)
 }
-for(const asset of ['ashlar','ashlar-n','flags','flags-n','brick','brick-n','plaster','plaster-n','sky','evening']){
+for(const asset of ['ashlar','ashlar-n','flags','flags-n','brick','brick-n','plaster','plaster-n','sky','evening','post-study','post-relief','carved-seat','hall-preview']){
   const file=readFileSync('assets/'+asset+'.webp')
   assert.equal(file.subarray(8,12).toString(),'WEBP')
 }
@@ -49,6 +51,19 @@ assert.ok(data.halls.length>800&&data.water.length&&data.ground.length)
 assert.equal(spans.length,5)
 assert.equal(taiheGrid.x.length,11)
 assert.equal(taiheGrid.z.length,5)
+assert.equal(seatDimensions.height,1.725)
+assert.equal(seatDimensions.width,1.585)
+assert.equal(seatDimensions.seat,.49)
+assert.equal(seatDimensions.foot,.30)
+for(const [name,[x,y,w,h]] of Object.entries(tiles)){
+ assert.ok(x>0&&y>0&&x+w<TW&&y+h<TH,'Texture coordinates for '+name)
+ for(const [other,[i,j,s,t]] of Object.entries(tiles))if(other!==name)
+   assert.ok(x+w<i||i+s<x||y+h<j||j+t<y,name+' overlaps '+other)
+}
+for(const axis of ['x','z']){
+  const X=taiheAxes[axis]
+  assert.ok(X.every((x,j)=>Math.abs(x+X.at(-1-j))<1e-6))
+}
 assert.ok(Math.abs(taihe.w-60.11)+Math.abs(taihe.d-33.33)<1e-8)
 assert.ok(Math.abs(taihe.height+3*floorH-35.05)<1e-9)
 for(const [id,outer,omit] of [[4,20,0],[5,10,6],[7,10,2],[8,0,0],[9,10,0]]){
@@ -150,9 +165,36 @@ for(const p of [city,...places]){
     const spot=choices[j][10]
     if(spot?.kind==='vessel')assert.match(hit.part,/铜缸|铁缸/,context+' '+hit.part)
     if(spot?.kind==='study'){
-      const q={stone:'云龙御路石',flower:'琉璃团花',screen:'琉璃团花',shrine:'鎏金铜亭',burner:'鎏金香炉'}[spot.slug]
+      const q={stone:'云龙御路石',flower:'琉璃团花',screen:'琉璃团花',shrine:'鎏金铜亭',burner:'鎏金香炉',
+        posts:'沥粉贴金云龙柱',plinth:'沥粉贴金云龙柱',scales:'沥粉贴金云龙柱',eastgold:'沥粉贴金云龙柱',talon:'沥粉贴金云龙柱',
+        crane:'仙鹤与海水山石',runner:'宝座前陈设',votive:'蓝地珐琅器与曲腿高几',chair:'金漆宝座',
+        elephant:'宝象与嵌饰高几',luduan:'甪端香熏与方几',tower:'盘龙香亭',dais:'金漆宝座'}[spot.slug]
       if(q)assert.equal(hit.part,q,context)
     }
+    if(p.id===3&&spot?.slug==='posts'){
+      const columns=v.filter(m=>m.geo.name==='沥粉贴金云龙柱')
+      assert.equal(columns.length,6,context+' all shafts in frustum')
+      for(const {geo:o} of columns){
+        const x=o.x,z=o.z
+        assert.ok(Math.abs(Math.abs(o.x)-taiheAxes.x[6])<1e-5)
+        assert.ok(taiheAxes.z.slice(1,4).some(t=>Math.abs(z-89.52-t)<1e-5))
+        // The rear couplets conceal the centres of two columns. At
+        // least one exposed section of the correct shaft must be visible.
+        assert.ok([13.17,16,9.32,17.73,15.63].some(Y=>[0,.299,-.291,.392,-.398].some(offset=>{
+          const [a,b,d]=c.project(x+c.a[0]*offset,Y,z+c.a[2]*offset)
+          if(d<0||a<0||b<0||a>=w||b>=h)return false
+          const pick=raycast(c,v,a,b)
+          return pick.part===o.name&&Math.hypot(pick.point[0]-x,pick.point[2]-z)<.527
+        })),context+' occlusion '+x+','+z)
+      }
+    }
+    if(p.id===3&&j===23){
+      assert.equal(v.filter(m=>m.geo.name==='蓝地珐琅器与曲腿高几').length,4,context)
+      assert.equal(v.filter(m=>m.geo.name==='仙鹤与海水山石').length,2,context)
+      for(const name of ['宝象与嵌饰高几','甪端香熏与方几','盘龙香亭'])assert.equal(v.filter(m=>m.geo.name===name).length,2,context+' '+name)
+      assert.ok(v.every(m=>m.geo.id===3)&&c.courtInterior,context)
+    }
+
     const focus=closeUps[p.id+'/'+j]
     if(focus)assert.equal(hit.part,focus,context)
     if(roofStops.includes(p.id)&&j===roofIndex(p.id)){

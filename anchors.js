@@ -7,7 +7,7 @@ export const anchors=[
   {"id":2,"x":-25.71,"y":4.98688,"z":316.15,"s":0.88,"alloy":1,"wear":"soft","code":"","yaw":0,"kind":"vessel"},
   {"id":2,"x":25.71,"y":4.98688,"z":316.15,"s":0.88,"alloy":1,"wear":"soft","code":"","yaw":0,"kind":"vessel"},
   {"id":3,"x":0,"y":21.60244,"z":107.049,"i":3,"w":1.56689,"h":1.99858,"angle":0.15378,"yaw":0,"inside":false,"kind":"tablet"},
-  {"id":3,"x":0,"y":17.502,"z":88.386,"i":36,"w":6.102,"h":2.104,"angle":0.02699,"yaw":0,"inside":true,"kind":"tablet"},
+  {"id":3,"x":0,"y":17.403,"z":77.23642,"i":36,"w":6.102,"h":2.104,"angle":0.02699,"yaw":0,"inside":true,"kind":"tablet"},
   {"id":3,"x":-30.9,"y":8.956,"z":110.51,"s":1,"alloy":2,"wear":"scored","code":"front","yaw":0,"kind":"vessel"},
   {"id":3,"x":-33.2,"y":8.956,"z":79.82,"s":1,"alloy":2,"wear":"scored","code":"north","yaw":0,"kind":"vessel"},
   {"id":3,"x":30.9,"y":8.956,"z":110.51,"s":1,"alloy":2,"wear":"scored","code":"front","yaw":0,"kind":"vessel"},

@@ -460,6 +460,7 @@ export function textures(inscription,tiles){
   for(let i=0;i<out[M.gilt].length;i+=4){
     out[M.gilt][i+1]=183;out[M.gilt][i+2]=62
   }
+  out[M.powder]=out[M.gilt].slice()
   // Insignia of the Hall of Supreme Harmony. Each tablet has a local
   // traditional CJK typeface even on devices without Chinese system fonts.
   function letter(c,x,y,size){
@@ -667,17 +668,90 @@ export function textures(inscription,tiles){
     for(const [j,c] of [...motto[i]].entries())letter(c,32+(j%4)*64,32+Math.floor(j/4)*64,57)
     glaze(M.legend+i+3,7,4)
   }
+  // The wainscoting seen behind the crane. One seamless run of
+  // quatrefoils, with alternate dark centres and pale green grounds.
+  fill('#375c50')
+  for(let i=-1;i<=5;i++)for(let j=-1;j<=5;j++){
+    const x=i*64+32*(j&1),y=j*64
+    for(const [R,c] of [[30,'#243b3f'],[25,'#8b9769'],[21,'#214a49']]){
+      ctx.fillStyle=c;ctx.beginPath()
+      for(let k=0;k<=8;k++){
+        const a=(k+.5)*TAU/8
+        ctx.lineTo(x+R*Math.cos(a),y+R*Math.sin(a))
+      }
+      ctx.fill()
+    }
+    flowers(x,y,18,6,'#6c9168','#314336')
+    disc(x,y,5,'#b09254')
+  }
+  glaze(M.wainscot,16,7)
   fill('#fff5ea');glaze(M.gold,19,12)
   fill('#c0c2c4')
   frame('#615549',6,0,0,256,256)
   frame('#e5dccc',2,4,4,248,248)
   glaze(M.floor,11,16)
-  fill('#a92d21')
-  for(let i=0;i<20;i++)cloud(random()*252,random()*255,.57,'#e6a669',3)
-  paintedDragon(127,129,1.042,true)
-  frame('#573623',7,4,4,248,248)
-  frame('#e0b563',3,9,9,238,238)
-  glaze(M.carpet,12,14)
+  // Two dragons on the stair runner, one dark and one yellow. The
+  // entire stepped surface shares one UV interval from top to bottom.
+  fill('#c14530')
+  for(let i=0;i<28;i++)cloud(random()*250,random()*225,.26+random()*.45,i%2?'#e4b358':'#803235',2.013)
+  const cream='#f8dfa3',indigo='#15344a'
+  for(const [x,y,s] of [[41,25,.73],[102,40,.48],[184,20,1],[218,115,.59],[96,208,.781],[19,141,.68],[239,169,.47]]){
+    cloud(x,y,s,indigo,10);cloud(x,y,s,cream,5)
+  }
+  function serpent(golden){
+    const ground=golden?'#e8b34d':'#223849',stroke=golden?'#804218':'#132737'
+    ctx.save()
+    if(golden){ctx.translate(256,251);ctx.rotate(Math.PI)}
+    const pts=[]
+    for(let k=0;k<=96;k++){
+      const t=k/96
+      pts.push([77+24*Math.sin(t*6.73)-19*Math.sin(t*10.02),35+t*134])
+    }
+    line(stroke,18,...pts.flat());line(cream,16,...pts.flat());line(ground,12,...pts.flat())
+    for(let i=4;i<96;i+=4){
+      const [x,y]=pts[i],[u,v]=pts[i-4],a=Math.atan2(y-v,x-u)
+      ctx.save();ctx.translate(x,y);ctx.rotate(a)
+      for(const q of [-4,0,4])line(cream,1.379,1,q-2,-1.7,q,1,q+2)
+      line(cream,2,0,-6,-6,-11);ctx.restore()
+    }
+    for(const [k,s] of [[18,1],[29,-1],[52,1],[83,-1]]){
+      const [x,y]=pts[k],u=x+s*37,v=y-21
+      line(stroke,7,x,y,x+s*19,y+7,u,v)
+      line(cream,4,x,y,x+s*19,y+7,u,v)
+      for(let j=-2;j<=2;j++)line(cream,1.8,u,v,u+s*12*Math.cos(j*.597+.2),v+12*Math.sin(j*.597+.2))
+    }
+    const [x,y]=pts[96]
+    ctx.translate(x,y);ctx.rotate(-.077)
+    for(let s of [-1,1]){
+      for(let j=0;j<6;j++)line(j%2?cream:'#4c6949',2.7,-11,7*s,j*-4-21,s*(8+j*1.7),j*-3-32,s*(14-j*1.344))
+      line(cream,2.7,-4,7*s,-11,15*s,-22,19*s,-19,13*s)
+      line(cream,1.5,16,6*s,27,10*s,34,6*s,46,16*s)
+    }
+    disc(0,0,13,ground,cream,2)
+    for(let s of [-1,1]){
+      disc(3,6*s,4,cream,stroke,2)
+      disc(5,6*s,1.8,indigo)
+    }
+    line(cream,5,6,6,14,8,24,7)
+    line(cream,8,8,-2,19,-3,24,-1)
+    disc(22,-4,1.793,indigo)
+    ctx.restore()
+  }
+  serpent(false);serpent(true)
+  disc(128,119,10,cream,indigo,2)
+  for(let j=0;j<9;j++){
+    ctx.save();ctx.translate(128,119);ctx.rotate(j*TAU/9)
+    line(cream,2,0,-9,5,-14,3,-20,9,-23);ctx.restore()
+  }
+  for(let j=0;j<3;j++)for(let k=-1;k<8;k++){
+    const x=k*43-j*8,y=243+j*9
+    disc(x,y,31,indigo,cream,4);disc(x,y,22,'#70907c',cream,4);disc(x,y,13,indigo,cream,3)
+  }
+  for(let j=4;j>=0;j--){
+    line(j%2?cream:indigo,5,78+j*7,257,95+j*6,225+j,107+j*3,209+j,128,201+j*5,149-j*3,209+j,161-j*6,225+j,178-j*7,257)
+  }
+  frame('#904029',4,1,1,254,254)
+  glaze(M.carpet,15,11)
   fill('#197455')
   for(let row=-1;row<=4;row++)for(let col=-1;col<=8;col++){
     const x=col*32+(row%2)*16,y=row*64
@@ -778,5 +852,63 @@ export function textures(inscription,tiles){
     glaze(a,17,7)
   }
   for(const m of [M.vatGold,M.vatWear,M.vatCopper,M.vatIron,M.bail])out[m]=out[M.copper]
+  // Three groups of small, gilded petals surround each pale lotus.
+  // Reduce the repeat on the porcelain shoulder and neck by using
+  // a complete, seamless run of eight symmetrically spaced sprays.
+  for(const kind of [M.chintz,M.paleBlue,M.inlaid]){
+    const pewter=kind===M.chintz,panel=kind===M.inlaid
+    const gold='#ddb05e',edge=pewter?'#7a663d':panel?'#704219':'#587984'
+    fill(panel?'#afcbbe':pewter?'#8caa99':'#75b8ca')
+    if(panel){
+      frame('#6d4524',16,6,6,244,244)
+      frame('#c19363',5,22,22,212,212)
+    }
+    const sx=panel?1:6,sy=panel?1:3
+    for(let j=panel?0:-1;j<=sy;j++)for(let i=panel?0:-1;i<=sx;i++){
+      const x=panel?128:(i+(j%2)*.5)*256/sx,y=panel?128:j*256/sy
+      ctx.save();ctx.translate(x,y)
+      ctx.scale(panel?3.6:.69,panel?3.6:1.29)
+      for(let k=0;k<2;k++){
+        ctx.rotate(Math.PI)
+        for(const [c,w] of [[edge,2.7],[gold,1.24]]){
+          traverse([[1,7],[-3,16,-20,17,-27,9],[-32,-2,-19,-14,-17,-6],[-16,2,-22,6,-23,-1]],c,w)
+          traverse([[3,7],[8,14,9,23,21,26],[27,29,31,23,29,18]],c,w)
+        }
+        flowers(0,26,6.5,7,'#e2c464',edge)
+        flowers(17,14,4.5,5,edge,'#ddb871')
+      }
+      for(let j=0;j<11;j++){
+        ctx.rotate(TAU/11);ctx.beginPath();ctx.ellipse(0,6.2,2.04,6.8,.13,0,TAU)
+        ctx.fillStyle=j%2?'#e8c986':'#f7dfb1';ctx.fill()
+        ctx.strokeStyle='#96702c';ctx.lineWidth=.84;ctx.stroke()
+      }
+      disc(0,0,4,pewter?'#b04822':'#edc872','#94633b',1.1)
+      ctx.restore()
+      if(panel)break
+    }
+    glaze(kind,12,13)
+  }
+  // Fret border and paired indigo cloud terminals on the throne platform.
+  fill('#b18249')
+  frame('#67411e',3,4,4,248,248)
+  for(let j=0;j<4;j++){
+    ctx.save();ctx.translate(128,128);ctx.rotate(TAU*j/4);ctx.translate(-128,-128)
+    line('#382324',1.8,11,9,245,9,245,26,10,26)
+    for(let i=0;i<13;i++){
+      const x=11+i*18
+      line('#462621',2,x,10,x,22,x+13,22,x+13,14,x+4,14,x+4,18,x+9,18)
+      line('#402121',1.7,x+13,14,x+17,14,x+17,25)
+    }
+    for(let v of [-1,1]){
+      ctx.save();if(v<0)ctx.transform(0,1,1,0,0,0)
+      const p=[[30,30],[40,30,123,30,121,30],[96,32,86,36,78,42],[63,56,43,53,46,44],[48,39,55,45,59,40],[50,34,42,35,38,43],[31,53,39,64,45,65],[30,82,32,94,30,120]]
+      for(const [c,w] of [['#674126',6],['#e9c284',4],['#162e46',2]]){traverse(p,c,w);ctx.fillStyle=c;ctx.fill()}
+      ctx.restore()
+    }
+    ctx.restore()
+  }
+  glaze(M.throneMat,27,14)
+  out[M.chased]=out[M.fret]
+  out[M.mirrorOrb]=out[M.plain]
   return out
 }

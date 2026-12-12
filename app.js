@@ -1,3 +1,5 @@
+import {trackSeat} from './seat.js'
+import {trackPowder} from './powder.js'
 import {signs} from './tablet.js'
 import {work,initialArt,smallMaps,upgrade} from './supply.js'
 import {resource} from './resource.js'
@@ -133,6 +135,8 @@ function frame(){
   visible=world.visible(cam,false,!!gpu.software)
   gpu.trackScreen?.(cam,visible,queue)
   trackMaps?.(cam,visible)
+  trackPowder(gpu,world,cam,visible,queue)
+  trackSeat(gpu,world,cam,visible,queue)
   if(gpu.software&&gpu.wet){
     const m=streams(cam,visible,strong)
     gpu.render(world,cam,[...visible,m])
@@ -267,7 +271,7 @@ function pick(x,y,detail){
     if(idx>=2&&(ui.id!==35||ui.idx!==idx))return go(35,idx)
   }
   if(hit.id===3&&!walker.active){
-    const focus={'沥粉贴金云龙柱':24,'金漆宝座':25,'建极绥猷':23,'蟠龙藻井':26,'云龙御路石':22}[hit.part]
+    const focus={'沥粉贴金云龙柱':24,'金漆宝座':25,'蓝地珐琅器与曲腿高几':detailIndex(3,'votive'),'仙鹤与海水山石':detailIndex(3,'crane'),'建极绥猷':23,'蟠龙藻井':26,'云龙御路石':22}[hit.part]
     if(focus&&(ui.id!==3||ui.idx!==focus)&&!(focus===22&&hit.point[2]<145))return go(3,focus)
   }
   if(hit.part==='九龙大石雕'&&!walker.active&&!(ui.id===5&&ui.idx>=5))return go(5,5)

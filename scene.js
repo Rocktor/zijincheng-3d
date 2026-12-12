@@ -21,7 +21,24 @@ export function camera(s,w,h){
     const u=X*a[0]+Z*a[2],v=X*b[0]+Y*b[1]+Z*b[2]
     return Math.abs(u)<cx*f+r&&v<cy*f+r&&-v<(h-cy)*f+r
   }
-  return {...s,w,h,aspect:w/h,a,b,c,dist,focal,eye,cx,cy,project,intersects}
+  // The inside lining is closed, including paper-backed door leaves.
+  // Test the eye, never the selected route or the camera target. Outside
+  // this small inset volume keep the normal exterior and its casters.
+  const courtInterior=Math.abs(eye[0])<24.55&&Math.abs(eye[2]-89.52)<12.04&&eye[1]>8.521&&eye[1]<19.011
+  // Tall columns have slender profiles. A sphere as wide as their height
+  // would rebuild hidden carving behind the camera on every close-up.
+  const planes=courtInterior?[
+    a.map((v,i)=>v+c[i]*cx/focal),a.map((v,i)=>-v+c[i]*cx/focal),
+    b.map((v,i)=>v+c[i]*cy/focal),b.map((v,i)=>-v+c[i]*(h-cy)/focal)
+  ]:null
+  function containsBox(p,reflected=false){
+    const dx=p.x-eye[0],dy=(reflected?16.96-p.y:p.y)-eye[1],dz=p.z-eye[2]
+    const [hx,hy,hz]=p.half
+    for(const [u,v,w] of planes)
+      if(dx*u+dy*v+dz*w>Math.abs(u)*hx+Math.abs(v)*hy+Math.abs(w)*hz+.17)return false
+    return true
+  }
+  return {...s,w,h,courtInterior,containsBox,aspect:w/h,a,b,c,dist,focal,eye,cx,cy,project,intersects}
 }
 export class World{
   constructor(){this.items=[];this.loaded=new Set();this.serial=0;this.bytes=0;this.frame=0}
@@ -62,6 +79,7 @@ export class World{
     this.frame++
     const [X,Y,Z]=cam.eye,view=[]
     for(const obj of this.items){
+      if(cam.courtInterior&&obj.name!=='太和殿内')continue
       if(!cam.intersects(obj)||obj.distant&&(cam.span>288||cam.pitch>.56))continue
       const dist=Math.hypot(obj.x-X,obj.y-Y,obj.z-Z),d=Math.max(6,dist-obj.r*.44)
       if(!obj.distant&&cam.span<215&&d>925)continue
@@ -102,17 +120,25 @@ export class World{
         const roofView=cam.place===3&&obj.id===3&&(cam.framing===3||cam.framing>=14)
         level=roofView&&obj.name==='太和殿'?2:Math.min(level,1)
       }
-      level=Math.min(level,obj.detail)
+      level=cam.courtInterior?Math.max(1,Math.min(level,obj.detail)):Math.min(level,obj.detail)
       if(level===2&&!cam.walking&&Math.min(cam.span,cam.span*cam.aspect*1.38)<=21&&cam.span<28&&near<obj.r*1.22&&obj.id>=0&&(obj.name!=='丹陛陈设'||cam.framing>=5)&&!['三台','内廷连台','午门墩台','内金水河','内金水桥'].includes(obj.name))level=3
       if(partial&&!obj.cache[level])yield
       const entry=this.mesh(obj,level)
       if(entry.data.length)view.push(entry)
       for(const p of entry.pieces){
-        if(p.snowOnly&&!cam.snow||!cam.intersects(p,1.18))continue
+        let reflected=false
+        if(p.half&&cam.courtInterior){
+          if(!cam.containsBox(p)){
+            if(cam.pitch+.51/cam.lens<=0||!cam.containsBox(p,true))continue
+            reflected=true
+          }
+        }else if(p.snowOnly&&!cam.snow||!cam.intersects(p,1.18))continue
         const depth=Math.max(.2,Math.hypot(p.x-X,p.y-Y,p.z-Z)-p.r*.42)
         const px=cam.focal*p.scale/depth
         if(px<p.drop)continue
-        const detail=p.name==='琉璃蟠龙'?(px>209?3:px>82?2:px>27?1:0):p.guardian?(px>289?3:px>106?2:px>40?1:0):px>201?3:px>64?2:px>22?1:0
+        const detail=reflected?0:p.name==='金漆宝座'?(px>235?3:px>101?2:px>28?1:0):
+          p.name==='明间天花'?(px>175?2:px>22?1:0):p.name==='蟠龙藻井'?(px>211?3:px>108?2:px>26?1:0):
+          p.name==='琉璃蟠龙'?(px>209?3:px>82?2:px>27?1:0):p.guardian?(px>289?3:px>106?2:px>40?1:0):px>201?3:px>64?2:px>22?1:0
         if(partial&&!p.cache[detail])yield
         view.push(this.mesh(p,software?Math.min(2,detail):detail))
       }

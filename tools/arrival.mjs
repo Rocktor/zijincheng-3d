@@ -106,6 +106,19 @@ function surroundings(id,x,z,items){
 }
 // Position, UV, material, baked AO and RGB are kept as separate streams.
 // Gzip benefits from locality, so triangles from repeated bays are cheap.
+const {tiles:domains,TW,TH}=await source('domains.js')
+// local picture rect in the embedded 512px atlas. The interior is the
+// only first-frame pack where the post and board share one sampler.
+const marks=[['runner',198,119,139,148],['centre',343,119,164,148],['vault',198,272,226,234],['coffer',430,275,78,79],['rail',431,359,75,39]]
+function artUV(material,u,v){
+  if(material===M.powder)return [4+184*u,4+504*v]
+  if(material===layer(36))return [202+302*u,4+106*v]
+  if(material!==M.chased)return
+  for(const [k,x,y,w,h] of marks){
+    const [a,b,c,d]=domains[k]
+    if(u*TW>a&&u*TW<a+c&&v*TH>b&&v*TH<b+d)return [x+3+(w-6)*(u*TW-a)/c,y+3+(h-6)*(v*TH-b)/d]
+  }
+}
 function encode(arrays,focus,far,card,inside,precision){
   const [x,y,z]=focus,step=precision||(far?32:inside?384:128)
   const count=arrays.reduce((n,l)=>n+l.length/7,0)
@@ -126,6 +139,19 @@ function encode(arrays,focus,far,card,inside,precision){
         dst.setInt16(t+6,round(l[i+3]*128),true)
         dst.setInt16(t+8,round(l[i+4]*128),true)
         packed.set(raw.subarray(i*4+20,i*4+24),t+10)
+        if(packed[t+13]>=M.chintz)packed[t+13]=packed[t+13]===M.throneMat?M.imperialMat:M.enamelware
+        if(packed[t+13]===M.wainscot)packed.set([48,94,78,M.plain],t+10)
+        if(packed[t+13]===M.chased){packed.set(l[i+3]>.649&&l[i+4]>.471&&l[i+4]<.711?[181,61,33,M.plain]:[169,95,48,M.plain],t+10)}
+        if(packed[t+13]===M.powder){packed.set([188,124,64,M.plain],t+10)}
+        if(card===M.powder){
+          const uv=artUV(raw[i*4+23],l[i+3],l[i+4])
+          if(uv){
+            // A 512px atlas divided by the fixed-point UV unit 128.
+            dst.setInt16(t+6,round(uv[0]/4),true)
+            dst.setInt16(t+8,round(uv[1]/4),true)
+            packed.set([255,255,255,M.powder],t+10)
+          }
+        }
         const a=i*4+24,nx=(raw[a]-127)/126,ny=(raw[a+1]-127)/126,nz=(raw[a+2]-127)/126
         const diffuse=max(0,-.52*nx+.53*ny+.67*nz)
         const light=inside?.808+ny*.133:.631+.107*ny+.348*Math.sqrt(diffuse)
@@ -145,7 +171,7 @@ function encode(arrays,focus,far,card,inside,precision){
   stream.writeUInt16LE(step,12);stream.writeUInt16LE(card==='wall'?255:card||0,14)
   stream.writeUInt32LE(n,16)
   for(let k=0;k<16;k++)for(let i=0;i<n;i++)stream[20+k*n+i]=packed[i*16+k]
-  const artwork=card&&paint[card]?Buffer.from(paint[card],'base64'):Buffer.alloc(0)
+  const artwork=card===M.powder?read('assets/hall-preview.webp'):card&&paint[card]?Buffer.from(paint[card],'base64'):Buffer.alloc(0)
   return gzipSync(Buffer.concat([stream,artwork]),{level:9})
 }
 let total=0
@@ -246,7 +272,7 @@ for(const p of landmarks){
     const slug=id===3&&i===23?'inside':v[10]?.slug
     if(slug==='motto'||slug==='inside'||slug==='room'||id===3&&i===23)inside ||= v
     if(slug||id===35||
-       id===3&&[1,2,4,21,23].includes(i)||[0,1,2,4,5,7,8,9,11].includes(id)&&i===1||slug==='lion'){
+       id===3&&[1,2,4,21,22,23,24,25,26].includes(i)||[0,1,2,4,5,7,8,9,11].includes(id)&&i===1||slug==='lion'){
       keys[i]=row(v)
       if(slug)ids[slug]=i
     }
@@ -259,10 +285,10 @@ for(const p of landmarks){
       if(o.name==='太和殿内')list.push(mesh.data)
       for(const part of mesh.pieces){
         if(part.tablet?.inside)ink=layer(part.tablet.i)
-        if(part.tablet?.inside||part.hall||/御座|宝座|陈设|明间天花|云龙柱|建极绥猷/.test(part.name))list.push(silhouette(part,0).data)
+        if(part.tablet?.inside||part.hall||/御座|宝座|陈设|明间天花|云龙柱|建极绥猷|蓝地珐琅器|仙鹤与海水|盘龙香亭|甪端香熏|宝象与嵌饰|蟠龙藻井/.test(part.name))list.push(silhouette(part,0).data)
       }
     }
-    if(list.length)save(id+'i',encode(list,inside.slice(1,4),false,ink,true))
+    if(list.length)save(id+'i',encode(list,inside.slice(1,4),false,id===3?M.powder:ink,true))
   }
   manifest[p.slug]=[id,p.name,row(scene),keys,ids,subjects(id,list,members,ids)]
 }
@@ -270,6 +296,8 @@ const metadata=roundAll({routes:manifest,hashes,skin:sha(skin),sky:sha(sky)})
 const script=read(home+'first.mjs','utf8').replace('__CONTENT__',JSON.stringify(metadata))
 const args=['--yes','esbuild@0.25.12','--format=iife','--target=es2020','--minify','--charset=utf8','--log-level=warning']
 const packed=run(process.platform==='win32'?'npx.cmd':'npx',args,{input:script,encoding:'utf8',maxBuffer:2048000})
-const html=read('index.html','utf8').replace(/<!-- fast-open -->[\s\S]*?<!-- fast-close -->/,()=>read(home+'arrival.html','utf8').trim().replace('__BOOT__',()=>packed.trim()))
+const embedded=[skin,sky].map(x=>x.toString('base64'))
+const embed=packed.trim()+'</script>\n<script>window.palaceImages?.('+JSON.stringify(embedded)+')'
+const html=read('index.html','utf8').replace(/<!-- fast-open -->[\s\S]*?<!-- fast-close -->/,()=>read(home+'arrival.html','utf8').trim().replace('__BOOT__',()=>embed))
 write('index.html',html)
 console.log('First view packs:',Object.keys(hashes).length,'combined',round(total/1024),'KiB. Requests use a single pack.')

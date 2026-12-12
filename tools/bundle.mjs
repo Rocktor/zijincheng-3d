@@ -11,7 +11,7 @@ function firstDigest(){
   const entries=readdirSync('assets').filter(n=>/^entry-?\d+[a-z]?\.bin$/.test(n)).sort()
   if(!entries.length)throw Error('Run npm run build to generate first-frame meshes.')
   for(const f of ['arrival.mjs','arrival.html','first.mjs','swatches.json'])h.update(readFileSync(new URL(f,tools)))
-  for(const f of ['plan.json','assets/swatch.webp','assets/horizon.webp',...entries.map(n=>'assets/'+n)])h.update(f).update(readFileSync(f))
+  for(const f of ['plan.json','assets/swatch.webp','assets/horizon.webp','assets/hall-preview.webp',...entries.map(n=>'assets/'+n)])h.update(f).update(readFileSync(f))
   for(const f of ['distance','base','north','sky-base','evening-base'])h.update(readFileSync('assets/'+f+'.webp'))
   const body=readFileSync('index.html','utf8').match(/<!-- fast-open -->([\s\S]*?)<!-- fast-close -->/)
   if(!body||!body[1].includes('<canvas id="first"'))throw Error('Missing first-frame bootstrap')
