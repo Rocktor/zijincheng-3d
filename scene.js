@@ -24,7 +24,7 @@ export function camera(s,w,h){
   return {...s,w,h,aspect:w/h,a,b,c,dist,focal,eye,cx,cy,project,intersects}
 }
 export class World{
-  constructor(){this.items=[];this.serial=0;this.bytes=0;this.frame=0}
+  constructor(){this.items=[];this.loaded=new Set();this.serial=0;this.bytes=0;this.frame=0}
   add(name,x,z,r,id,maker,options={}){
     const obj={name,x,z,r,id,make:maker,y:options.y??9,detail:options.detail??2,range:options.range??1,
       cast:options.cast??true,leaves:options.leaves??(name==="御花园"||name==="古树"),distant:!!options.distant,cache:[],key:this.serial++,last:0}
@@ -37,7 +37,9 @@ export class World{
       m.macro=level===3
       obj.make(m,m.level)
       const data=m.finish()
-      const mesh={data,level,markers:m.markers,geo:obj,stamp:this.frame,bounds:bounds(data),buffer:null}
+      const mesh={data,level,drips:m.drips,markers:m.markers,geo:obj,stamp:this.frame,bounds:bounds(data),buffer:null}
+      mesh.pieces=m.pieces.map(p=>({...p,id:p.owner??obj.id,cast:obj.cast,cache:[],key:this.serial++,host:mesh}))
+      this.loaded.add(mesh)
       obj.cache[level]=mesh;this.bytes+=data.byteLength
     }
     const mesh=obj.cache[level]
@@ -68,11 +70,22 @@ export class World{
       if(cam.span<42&&near<obj.r+10&&pp>10)level=2
       if(cam.span<26&&Math.abs(cam.y-obj.y)>cam.span*1.2&&obj.r>95)level=1
       if(cam.span>530)level=0
-      if(software)level=Math.min(level,1)
+      if(software){
+        const roofView=cam.place===3&&obj.id===3&&(cam.framing===3||cam.framing>=14)
+        level=roofView&&obj.name==='太和殿'?2:Math.min(level,1)
+      }
       level=Math.min(level,obj.detail)
       if(level===2&&!cam.walking&&Math.min(cam.span,cam.span*cam.aspect*1.38)<=21&&cam.span<28&&near<obj.r*1.22&&obj.id>=0&&(obj.name!=='丹陛陈设'||cam.framing>=5)&&!['三台','内廷连台','午门墩台','内金水河','内金水桥'].includes(obj.name))level=3
       const entry=this.mesh(obj,level)
       if(entry.data.length)view.push(entry)
+      for(const p of entry.pieces){
+        if(p.snowOnly&&!cam.snow||!cam.intersects(p,1.18))continue
+        const depth=Math.max(.2,Math.hypot(p.x-X,p.y-Y,p.z-Z)-p.r*.42)
+        const px=cam.focal*p.scale/depth
+        if(px<p.drop)continue
+        const detail=px>201?3:px>64?2:px>22?1:0
+        view.push(this.mesh(p,software?Math.min(2,detail):detail))
+      }
     }
     return view.sort((a,b)=>{
       const d=({geo:g})=>g.cast?Math.hypot(g.x-X,g.y-Y,g.z-Z)-g.r*.33:5000
@@ -81,10 +94,15 @@ export class World{
   }
   evict(cleanup,limit){
     if(this.bytes<limit)return
-    const old=this.items.flatMap(o=>o.cache).filter(m=>m&&m.stamp<this.frame)
+    const old=[...this.loaded].filter(m=>m.stamp<this.frame)
     old.sort((a,b)=>a.stamp-b.stamp||b.level-a.level)
     for(const m of old){
-      cleanup(m);this.bytes-=m.data.byteLength;m.geo.cache[m.level]=null
+      const free=t=>{
+        if(!this.loaded.delete(t))return
+        for(const p of t.pieces)for(const child of p.cache)if(child)free(child)
+        cleanup(t);this.bytes-=t.data.byteLength;t.geo.cache[t.level]=null
+      }
+      free(m)
       if(this.bytes<limit*.8)break
     }
   }

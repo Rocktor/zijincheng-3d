@@ -1,3 +1,5 @@
+import {screen} from './screen.js'
+import {eastGate} from './east.js'
 import {addSpouts} from './dragon.js'
 import {World} from './scene.js'
 import {terrain} from './terrain.js'
@@ -12,6 +14,8 @@ export function build(data){
  axis(world)
  addSpouts(world)
  morePalaces(world)
+ screen(world)
+ eastGate(world)
  garden(world)
  lands(world,data)
  return world

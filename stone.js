@@ -1,6 +1,35 @@
-import {C,M,clamp,sides,lerp,norm,sub,cross} from './geometry.js'
+import {reliefMesh} from './relief.js'
+import {C,M,clamp,sides,TAU,lerp,norm,sub,cross} from './geometry.js'
 const limestone=0xe6dece,alabaster=0xfff6e5,plinth=0xe1d6c2
 // Balustrade along a sloping 3D line, with carved relief panels and posts.
+// Each finial narrows into a waist above the square post. The band of
+// volutes is modelled once more around the back, visible from the stair.
+function capital(g,l,s){
+  const rows=[[0,.137],[.024,.192],[.054,.191],[.066,.152],[.132,.159],[.155,.184],
+    [.184,.181],[.203,.159],[.266,.175],[.289,.184],[.317,.179],[.329,.147],
+    [.379,.17],[.397,.133],[.427,.099],[.437,.039],[.441,0]]
+  g.lathe(0,-.211*s,0,rows.map(([y,r])=>[y*s,r*s]),0xf7efdc,M.marble,l>1?14:9)
+  if(l<2)return
+  const n=l>2?7:5
+  for(let j=0;j<n;j++){
+    const theta=j*TAU/n
+    g.at(0,-.211*s,0,theta,()=>{
+      for(let b=0;b<(l>2?2:1);b++){
+        let prev
+        for(let i=0;i<=10;i++){
+          const f=i/10,a=f*7.8-.6,r=(1-f*.856)*.085*s
+          const x=r*Math.cos(a),y=(.238-b*.127)*s+r*.637*Math.sin(a)
+          const p=[x,y,.17*s-x*x*1.9/s]
+          if(prev)g.rod(prev,p,.022*s,alabaster,M.marble,5,.019*s)
+          prev=p
+        }
+      }
+      const v=[-.011*s,.342*s,.131*s]
+      g.rod(v,[.023*s,.377*s,.107*s],.031*s,C.marble,M.marble,6,.026*s)
+    })
+  }
+}
+
 export function rail(g,a,b,{s=1,gap=2.52,skip=0}={}){
   const L=Math.hypot(b[0]-a[0],b[2]-a[2])
   if(L<.09)return
@@ -30,13 +59,13 @@ export function rail(g,a,b,{s=1,gap=2.52,skip=0}={}){
         g.box(x,y+1.05*s,0,w*1.23,.27*s,w*1.23,C.marble,M.cloud);continue
       }
       g.box(x,y+1.03*s,0,w*1.28,.092*s,w*1.28,C.marble,M.stone)
-      g.box(x,y+1.127*s,0,w*1.11,.265*s,w*1.11,C.marble,M.cloud)
-      g.lathe(x,y+1.39*s,0,[[0,.168*s],[.067*s,.141*s],[.09*s,0]],C.marble,M.marble,6)
+      g.lathe(x,y+1.125*s,0,[[0,.148*s],[.257*s,.144*s],[.356*s,.088*s],[.376*s,0]],C.marble,M.cloud,8)
+      g.piece('望柱',x,y+1.336*s,0,.39*s,0,(m,l)=>capital(m,l,s),.434*s,15)
       g.box(x,y+.04*s,0,w*1.4,.16*s,w*1.4,alabaster,M.marble)
     }
   })
 }
-export function stair(g,x,y,z,w,drop,run,{rot=0,center=0,rails=false,s=1,lanes=[],level=0,step=.147}={}){
+export function stair(g,x,y,z,w,drop,run,{rot=0,center=0,rails=false,s=1,lanes=[],level=0,step=.147,reliefs=null,owner}={}){
   // Positive Z is the direction of descent. Landings are provided by the deck.
   if(!drop||!run||w<.01)return
   const count=Math.ceil(drop/step),r=run/count,h=drop/count,lod=g.level
@@ -57,15 +86,14 @@ export function stair(g,x,y,z,w,drop,run,{rot=0,center=0,rails=false,s=1,lanes=[
         plane(half*q,(half+.27)*q,.217,M.cloud,C.marble)
         if(lod)g.rod([half*q,.195,0],[half*q,.195-drop,run],.063,C.stone,M.marble,6)
       }
-      if(lod===2&&center>2){
-        // Model the central relief as individual inset stone bays with carved motifs.
-        const pieces=Math.max(1,Math.round(run/center))
-        for(let i=0;i<pieces;i++){
-          const t=i/pieces,u=(i+1)/pieces
-          const l=half*.912
-          g.quad([-l,.203-drop*t,run*t],[l,.203-drop*t,run*t],[l,.203-drop*u,run*u],[-l,.203-drop*u,run*u],
-            0xe5d7c5,M.dragon,[0,0,1,1],1,norm([0,run,drop]))
-        }
+      if(lod&&center>1.32){
+        const panels=reliefs||Array.from({length:Math.max(1,Math.round(run/(center*1.32)))},(_,i)=>[i%2,!!(i%2)])
+        const r=run/panels.length,d=drop/panels.length
+        panels.forEach(([style,flip],i)=>{
+          const w=center-.056
+          g.piece(style===3?'九龙大石雕':'云龙御路石',0,.198-d*(i+.5),r*(i+.5),Math.hypot(w,r,d)*.552,0,
+            (m,l)=>reliefMesh(m,w,r,d,l,style,flip),w*(style===3?1:.506),5.8,owner)
+        })
       }
     }
     const outer=w/2
@@ -152,8 +180,19 @@ export function platforms(g){
     box(F,S,L);box(S,A,W);box(A,B,N);box(B,R,W)
     rings(i,(a,b)=>rim(g,a,b,y,h,true,.98))
   }
-  stair(g,0,8.13,149,27.8,8.065,29.4,{rails:true,center:4.5,lanes:[-7.42,7.42],s:1.03})
-  stair(g,0,8.13,-51.7,26.4,8.065,29.5,{rails:true,center:4.6,rot:Math.PI,lanes:[-7,7]})
+  // Three distinct approaches; leave the two level landings open to the
+  // side terraces. The north apron includes the nine-dragon stone.
+  for(const [i,start,run,panels] of [
+    [2,149,5.77,[[1,false]]],[1,156,7.3,[[0,true]]],[0,165.3,13.1,[[1,true],[0,false]]]]){
+    stair(g,0,(i+1)*floorH,start,27.8,floorH-(i===0?.065:0),run,
+      {rails:true,center:4.5,lanes:[-7.42,7.42],s:1.03,reliefs:panels})
+  }
+  for(const [i,start,run,w,panels] of [
+    [2,-51.7,5.09,3.9,[[1,true]]],[1,-57.9,5.48,3.8,[[0,false]]],
+    [0,-64.7,16.35,3.07,[[3,false]]]]){
+    stair(g,0,(i+1)*floorH,start,26.4,floorH-(i===0?.065:0),run,
+      {rails:true,center:w,rot:Math.PI,lanes:[-7,7],reliefs:panels,owner:5})
+  }
   for(let side of sides){
     stair(g,22.2*side,8.13,30.5,8,8.065,29,{rot:-side*Math.PI/2,rails:true})
     stair(g,53.8*side,8.13,110.5,7.2,8.065,22.3,{rot:-side*Math.PI/2,rails:true})

@@ -1,4 +1,7 @@
+import {tree} from './arbor.js'
+export {tree}
 import {C,M,clamp,rng,sides,TAU,lerp} from './geometry.js'
+import {eaveRun,bank} from './eaves.js'
 import {roof,finial} from './roof.js'
 import {rail} from './stone.js'
 import {hall} from './halls.js'
@@ -17,6 +20,14 @@ export function partition(g,w,h=3.8,depth=.69,{tile=C.tile,paint=C.wall,wallMat=
     const l=[-L,h,a*D],r=[L,h,a*D]
     g.quad([-L,h+H,0],[L,h+H,0],r,l,tile,M.tiles,[0,0,w/1.25,.57],1,[0,.78,a*.624])
     if(g.level)g.quad(l,r,[L,h-.15,D*a],[-L,h-.15,D*a],tile,M.ridge,[0,0,w,1],1,[0,0,a])
+    if(g.level===2&&depth>.92){
+      const k=Math.max(2,Math.round(w/.214)),step=w/k,scale=step/.267
+      const tips=Array.from({length:k},(_,i)=>[a*((i+.5)*step-w*.5),h,a*D])
+      const rot=a<0?Math.PI:0
+      bank(g,tips,rot,scale,step)
+      for(let i=0;i<tips.length;i+=7)eaveRun(g,tips.slice(i,i+7),rot,scale,step)
+      for(const p of tips)g.rod([p[0],h+H+.018,0],[p[0],h+.018,a*D],.067*scale,tile,M.roll,6)
+    }
     g.tri([-a*L,h,-D],[-a*L,h+H,0],[-a*L,h,D],paint,M.plaster,undefined,1,[-a,0,0])
   }
   if(g.level)g.box(0,h+H-.08,0,w,.22,.22,tile,M.ridge,1.6)
@@ -124,54 +135,6 @@ function clump(g,x,y,z,r,h,col,a,count,pine,shade){
       col,mat,[0,0,1,1],[shade*1.13,shade*1.13,shade*.68,shade*.68],[col1,col2,col3,col4])
   }
 }
-export function tree(g,x,z,r,seed,garden=false){
-  const rand=rng(seed),lod=g.level,sw=rand()>.61,c=tones[seed%tones.length]
-  const h=r*(sw?2.97+rand():1.75+rand()*.96)
-  const H=h*(sw?.46:.38),a=rand()*TAU
-  const x1=x+r*(rand()-.5)*.44,z1=z+r*(rand()-.5)*.38
-  if(!lod){
-    g.box(x,0,z,.15*r,h*.71,.16*r,0x574032,M.bark)
-    clump(g,x1,h*.68,z1,r*1.31,H*1.21,c,a,4,sw,.87)
-    for(let i=0;i<3;i++){
-      const t=a+i*2.4
-      clump(g,x1+r*.52*Math.cos(t),h*(.53+i*.116),z1+r*.52*Math.sin(t),r*.74,H*.62,c,t,2,sw,1.)
-    }
-    return
-  }
-  const W=(garden?.122:.089)*r
-  let last=[x,0,z]
-  const L=lod===2?8:3,anchor=[]
-  for(let j=1;j<=L;j++){
-    const k=j/L,t=k*.81,dx=Math.sin(k*8.72+a)*.06*r,dz=Math.cos(k*11.46)*.073*r
-    const p=[x+(x1-x)*k+dx,h*t,z+(z1-z)*k+dz]
-    g.rod(last,p,W*(1.15-k*.67),0x705e48,M.bark,lod===2?10:5,W*(1.05-k*.67))
-    last=p;anchor.push(p)
-  }
-  if(lod===2&&garden){
-    g.post(x,0,z,.54*r,.25,0xa6a18b,M.marble,8)
-    g.post(x,.25,z,.455*r,.08,0x704a34,M.grass,8)
-    for(let j=0;j<6;j++)g.rod([x,.83,z],[x+r*.39*Math.cos(j*1.05),.325,z+r*.39*Math.sin(j*1.05)],W*.83,0x594739,M.bark,6,W*.12)
-  }
-  const count=lod===2?18:8
-  for(let j=0;j<count;j++){
-    const t=(j+.1)/count,A=j*2.40+rand()*.56+a,rad=r*(.58+.32*rand())*(1-.73*t)
-    const dx=Math.cos(A)*rad,dz=Math.sin(A)*rad
-    const X=x1+dx,Y=h*(.418+t*.54)+r*rand()*.135,Z=z1+dz
-    const hh=r*(.36+rand()*.25)*(sw?1.31:.88),k=r*(.49+rand()*.29)*(1-t*.29)
-    const q=[x1+dx*.65,Y-hh*.41,z1+dz*.65]
-    const start=anchor[Math.max(0,Math.floor(L*(.31+.64*t))-1)]
-    g.rod(start,q,.048*r,0x635444,M.bark,lod===2?6:3,.029*r)
-    if(lod===2)g.rod(q,[X,Y,Z],.037*r,0x766453,M.bark,5,.012*r)
-    const tint=sw?tones[[2,6,7][j%3]]:tones[(seed+j%3)%tones.length]
-    clump(g,X,Y,Z,k*1.31,hh*1.32,tint,A,4,sw,.86+.18*t)
-    if(lod===2)for(let n=0;n<6;n++){
-      const t=TAU*n/6+rand()*.39,U=X+k*.72*Math.sin(t),V=Z+k*.72*Math.cos(t)
-      const u=k*(.29+rand()*.31),B=Y+(rand()-.39)*hh
-      if(n%2)g.rod(q,[U,B,V],.013*r,0x8a7150,M.bark,4,.004*r)
-      clump(g,U,B,V,u,hh*.57,tint,t,3,sw,1.06)
-    }
-  }
-}
 export function lands(world,p){
   // A narrow band of vegetation conceals the model edge from street level.
   // This is visual context, not a reconstruction outside the palace.
@@ -202,10 +165,11 @@ export function lands(world,p){
   for(const h of p.halls){
     const [x,z]=h
     // Skip abstract footprints replaced by bespoke side-halls and open platforms.
+    if(h[8]===41661998)continue // Huangjimen
     if(Math.abs(x-182)<20&&z>-199&&z<-130||Math.abs(x+113.73)<2&&Math.abs(z+177.99)<2)continue
     add(x,z,'halls',h)
   }
-  for(const [x,z,X,Z,h] of p.walls)add((x+X)/2,(z+Z)/2,'walls',[x,z,X,Z,h,.69])
+  for(const [x,z,X,Z,h,id] of p.walls)if(id!==41661995)add((x+X)/2,(z+Z)/2,'walls',[x,z,X,Z,h,.69])
   for(const [loop] of p.enclosures){
     for(let i=0;i<loop.length;i++){
       const [x,z]=loop[i],[X,Z]=loop[(i+1)%loop.length]

@@ -1,6 +1,6 @@
 // Perspective-correct software rasterizer for browsers where WebGL 2 is unavailable.
 // It reuses the same solids, texture atlas, camera and ray intersections as the GPU path.
-import {clamp,M} from './geometry.js'
+import {clamp,M,rng} from './geometry.js'
 function pyramid(pixels){
   const levels=[pixels]
   for(let size=128;size>=1;size>>=1){
@@ -28,12 +28,13 @@ function clip(A,B,C,near){
 }
 export class Raster{
   constructor(canvas,textures){
-    this.canvas=canvas;this.ctx=canvas.getContext('2d',{alpha:false})
+    this.canvas=canvas;this.ctx=canvas.getContext('2d',{alpha:false,willReadFrequently:true})
     this.maps=textures.map(pyramid);this.dusk=0;this.software=true
     this.backend='兼容模式 · 软件光栅化'
   }
   render(world,cam,visible){
-    const {canvas,ctx,maps,dusk}=this
+    const {canvas,ctx,maps,dusk,snow,wet,strong}=this
+    const storm=snow||wet,amount=strong?1:.52
     const {a,b,c,eye,span,dist}=cam
     const factor=Math.min(devicePixelRatio||1,Math.sqrt(740000/(cam.w*cam.h)))
     const w=Math.round(cam.w*factor),h=Math.round(cam.h*factor)
@@ -41,14 +42,14 @@ export class Raster{
     const near=Math.max(.1,.003*dist)
     const f=cam.focal*factor,cx=cam.cx*factor,cy=cam.cy*factor
     const sky=ctx.createLinearGradient(0,0,0,h)
-    sky.addColorStop(0,dusk?'#725875':span>450?'#b6c2b4':'#5e8ec4')
-    sky.addColorStop(.59,dusk?'#ffc894':span>450?'#788e89':'#e9e8df')
+    sky.addColorStop(0,snow?'#a5b4c6':wet?'#576c81':dusk?'#725875':span>450?'#b6c2b4':'#5e8ec4')
+    sky.addColorStop(.59,snow?'#e2e8ee':wet?'#a2b3c0':dusk?'#ffc894':span>450?'#788e89':'#e9e8df')
     sky.addColorStop(1,'#3d4e47')
     ctx.fillStyle=sky;ctx.fillRect(0,0,w,h)
     const img=ctx.getImageData(0,0,w,h)
     const rgb=img.data,depth=new Float32Array(w*h)
     const sun=dusk?[-.864,.303,.406]:[-.541,.65,.534]
-    let R,G,B,Ao,mat,tree,light,alpha
+    let R,G,B,Ao,mat,tree,snowCover
     const A=[],B1=[],C=[]
     function point(dest,src,t){
       const X=src[t]-eye[0],Y=src[t+1]-eye[1],Z=src[t+2]-eye[2]
@@ -84,11 +85,17 @@ export class Raster{
           const idx=(tx+size*ty)*4
           if(tree&&tex[idx+3]<96)continue
           depth[id]=depthV
-          const fog=clamp((d-dist*.79)*Math.min(.00162,.119/span),0,.91)
+          const fog=clamp((d-dist*.79)*(storm?Math.min(.00587,.249/span):Math.min(.00162,.119/span)),0,.91)
           const n=id*4
           rgb[n]=R*tex[idx]*(1-fog)+fog*(dusk?231:187)
           rgb[n+1]=G*tex[idx+1]*(1-fog)+fog*(dusk?177:201)
           rgb[n+2]=B*tex[idx+2]*(1-fog)+fog*(dusk?146:215)
+          if(snowCover>0){
+            const glow=(.674+.279*Ao)*(.874+.126*tex[idx+2]/255)
+            rgb[n]=rgb[n]*(1-snowCover)+snowCover*232*glow
+            rgb[n+1]=rgb[n+1]*(1-snowCover)+snowCover*242*glow
+            rgb[n+2]=rgb[n+2]*(1-snowCover)+snowCover*255*glow
+          }
         }
       }
     }
@@ -107,6 +114,18 @@ export class Raster{
         G=bytes[K+1]/255*Ao*Math.sqrt((dusk?.222:.368)+(dusk?.798:.886)*dot)
         B=bytes[K+2]/255*Ao*Math.sqrt(.414+(dusk?.338:.672)*dot)
         if(mat===M.water){R=.512;G=.642;B=.648}
+        snowCover=mat===M.snow?1:0
+        if(storm){
+          const overcast=(.902+ny*.093)*(.995-dot*.163)
+          R*=overcast*(wet?.849:.99)
+          G*=overcast*(wet?.913:1.038)
+          B*=overcast*(wet?1.025:1.136)
+          if(snow&&mat!==M.water&&mat!==M.caisson&&mat!==M.wood&&mat!==M.door&&mat!==M.plank&&mat<M.flyFace){
+            const angle=tree?.694:ny
+            const val=clamp((angle-.482-.215*(1-amount))*3.69,0,1)
+            snowCover=val*(tree?.67:.902)*(.46+.54*amount)
+          }
+        }
         if(Math.min(A[2],B1[2],C[2])>=near)tri(A,B1,C)
         else{
           const poly=clip(A,B1,C,near)
@@ -115,6 +134,22 @@ export class Raster{
       }
     }
     ctx.putImageData(img,0,0)
+    if(storm&&ctx.beginPath){
+      // Deliberately static in compatibility mode. Use the same sample
+      // pattern as the view changes so the storm cannot strobe on drag.
+      const seed=rng(17897)
+      const count=Math.ceil(w*h*(wet?.00191:.00109)*amount)
+      ctx.save()
+      ctx.strokeStyle='#dcebf6';ctx.fillStyle='#f5fbff';ctx.lineWidth=.9
+      for(let j=0;j<count;j++){
+        const x=seed()*w,y=seed()*h,size=.47+seed()**4*1.5
+        ctx.globalAlpha=(.128+seed()*.44)*(snow?1:.58)
+        ctx.beginPath()
+        if(snow){ctx.arc(x,y,size,0,Math.PI*2);ctx.fill()}
+        else{ctx.moveTo(x,y);ctx.lineTo(x+2*size,y+size*10);ctx.stroke()}
+      }
+      ctx.restore()
+    }
     world.evict(()=>{},66000000)
   }
 }

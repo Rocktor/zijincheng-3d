@@ -1,7 +1,9 @@
-import {rainView} from './dragon.js'
+import {rainView,rainStopIndex,crest,roofIndex,ridgeView} from './shots.js'
+import {dragonView} from './screen.js'
 import {streams} from './rain.js'
 import {camera,raycast} from './scene.js'
 import {clamp,TAU} from './geometry.js'
+import {inscription} from './inscription.js'
 import {textures} from './materials.js'
 import {GPU,surfaces} from './webgl.js'
 import {build} from './model.js'
@@ -12,8 +14,37 @@ import {installControls,installWalking} from './controls.js'
 import {Pedestrian} from './walk.js'
 import {nearestExhibit} from './exhibits.js'
 let canvas=$('view'),gpu,world,plan,cam,visible,ui,fence
-let state,pending=0,free=false,zoomAnchor,offline=false,sun=0
+let state,pending=0,free=false,zoomAnchor,offline=false
 const quiet=matchMedia('(prefers-reduced-motion:reduce)')
+const modes=['day','evening','rain','snow']
+let weather='day'
+const mode=()=>weather
+const storm=()=>weather==='rain'||weather==='snow'
+function initialWeather(id,j){
+  const key=new URL(location.href).searchParams.get('weather')
+  strong=key!=='flurry'&&key!=='drizzle'
+  const name=key==='flurry'?'snow':key==='drizzle'?'rain':key
+  setWeather(modes.includes(name)?name:rainView({place:id,framing:j})?'rain':id===6&&j===4?'snow':'day',false)
+}
+function setWeather(name,refresh=true){
+  if(!modes.includes(name)||offline)return
+  weather=name
+  gpu.dusk=+(name==='evening')
+  gpu.wet=name==='rain'
+  gpu.snow=name==='snow'
+  gpu.strong=strong
+  for(const m of modes)$(m).setAttribute('aria-pressed',String(name===m))
+  if(!storm())cancelAnimationFrame(waterID)
+  if(refresh&&ready()){
+    ui.conditions()
+    updateURL(ui.id,walker.active?'walk':ui.idx)
+    queue()
+  }
+}
+function switchFlow(){
+  strong=!strong
+  setWeather(weather)
+}
 let playing=!quiet.matches,strong=true,waterTime=0,lastWater=0,waterID=0
 function toggleWater(){
   playing=!playing
@@ -23,10 +54,10 @@ function toggleWater(){
 }
 function animateWater(){
   cancelAnimationFrame(waterID)
-  if(!ready()||!playing||!gpu.wet||!gpu.rain||document.hidden)return
+  if(!ready()||!playing||!storm()||!gpu.rain||document.hidden)return
   lastWater=performance.now()
   function drift(now){
-    if(!ready()||!playing||!gpu.wet||document.hidden)return
+    if(!ready()||!playing||!storm()||document.hidden)return
     if(now-lastWater>=39&&!pending&&!$('panel').open){
       waterTime+=Math.min(.082,(now-lastWater)/1000)
       lastWater=now
@@ -37,7 +68,7 @@ function animateWater(){
   waterID=requestAnimationFrame(drift)
 }
 document.addEventListener('visibilitychange',animateWater)
-quiet.addEventListener?.('change',()=>{if(quiet.matches&&playing){toggleWater();if(ui?.waterPlay)ui.waterPlay.textContent='播放'}})
+quiet.addEventListener?.('change',()=>{if(quiet.matches&&playing){toggleWater();ui?.conditions()}})
 let late=false,walker,resetWalk
 const size=()=>[$('stage').clientWidth||innerWidth,$('stage').clientHeight||innerHeight]
 const ready=()=>!!state&&!offline
@@ -47,8 +78,12 @@ function reference(){
   return [id,num==='walk'&&id>=0&&id<12?'walk':views(id)[Number(num)]?Number(num):0]
 }
 function updateURL(id,j){
-  const url='#'+entry(id).slug+(j?'/'+j:'')
-  if(location.hash!==url)try{history.replaceState(null,'',url)}catch{}
+  const url=new URL(location.href)
+  url.hash=entry(id).slug+(j?'/'+j:'')
+  const keep=rainView({place:id,framing:j})||id===6&&j===4
+  if(weather==='day'&&!keep)url.searchParams.delete('weather')
+  else url.searchParams.set('weather',strong||!storm()?weather:weather==='snow'?'flurry':'drizzle')
+  if(location.href!==url.href)try{history.replaceState(null,'',url.href)}catch{}
 }
 function pause(){zoomAnchor=undefined}
 function frame(){
@@ -66,13 +101,13 @@ function frame(){
     fence=null
   }
   cam=camera(state,...size())
+  cam.snow=gpu.snow&&gpu.strong
   visible=world.visible(cam,false,!!gpu.software)
-  gpu.wet=rainView(cam)
   if(gpu.software&&gpu.wet){
     const m=streams(cam,visible,strong)
     gpu.render(world,cam,[...visible,m])
   }else gpu.render(world,cam,visible)
-  if(gpu.wet&&gl)gpu.setRain(cam,visible,strong,waterTime)
+  if(storm()&&gl)gpu.setRain(cam,visible,strong,waterTime)
   animateWater()
   ui.frame(cam)
   if(gl){
@@ -96,7 +131,7 @@ function go(id,idx=0){
   if(idx==='walk')return enterWalk(id)
   const leaving=walker.active
   if(leaving){resetWalk();walker.active=false}
-  const to=aim(id,idx,...size())
+  const to=aim(id,idx,...size(),world)
   free=false
   ui.close()
   if(ui.immersed)ui.immerse(false)
@@ -118,14 +153,6 @@ function walkingFrame(){
 }
 function walkStep(x,z){
   if(walker.active&&walker.step(x,z))walkingFrame()
-}
-function lighting(n){
-  if(!ready())return
-  const changed=n!==sun
-  gpu.dusk=sun=n
-  $('day').setAttribute('aria-pressed',String(!n))
-  $('evening').setAttribute('aria-pressed',String(!!n))
-  if(changed){queue()}
 }
 function pan(dx,dy,pinching=false){
   if(walker.active)return walkStep(-dx*.025,dy*.025)
@@ -155,7 +182,7 @@ function zoom(f,x,y,reuse=false){
   if(walker.active){walker.zoom(f);return walkingFrame()}
   let current=camera(state,...size())
   x??=current.cx;y??=current.cy
-  const step=clamp(state.span*f,rainView(state)?.56:1.76,Math.min(5350,27900/state.lens))/state.span
+  const step=clamp(state.span*f,state.place===3&&(state.framing===3||state.framing>=11)?.324:1.76,Math.min(5350,27900/state.lens))/state.span
   if(!reuse||!zoomAnchor){
     const p=visible?raycast(current,visible,x,y):null
     const valid=p&&p.distance<current.dist*1.65&&p.distance>current.dist*.22
@@ -196,7 +223,26 @@ function pick(x,y,detail){
     if(walker.active){zoom(walker.scale>1.35?walker.scale:.55);return}
     focus(hit.point);return
   }
-  if(hit.part==='排水螭首'&&!rainView(cam))return go(3,11)
+  if(hit.id===35&&!walker.active){
+    const idx=dragonView(hit.point)
+    if(idx>=2&&(ui.id!==35||ui.idx!==idx))return go(35,idx)
+  }
+  if(hit.id===3&&!walker.active){
+    const focus={'沥粉贴金云龙柱':24,'金漆宝座':25,'建极绥猷':23,'蟠龙藻井':26,'云龙御路石':22}[hit.part]
+    if(focus&&(ui.id!==3||ui.idx!==focus)&&!(focus===22&&hit.point[2]<145))return go(3,focus)
+  }
+  if(hit.part==='九龙大石雕'&&!walker.active&&!(ui.id===5&&ui.idx>=5))return go(5,5)
+  if(hit.part==='连理柏'&&!walker.active&&!(ui.id===10&&ui.idx===4))return go(10,4)
+  if(hit.part==='故宫博物院题字'&&!walker.active&&!(ui.id===11&&ui.idx===2))return go(11,2)
+  if(hit.part==='排水螭首'&&!rainView(cam)){
+    const j=rainStopIndex(hit.id)
+    if(j>0)return go(hit.id,j)
+  }
+  if(hit.part==='檐角走兽'&&hit.id!==3&&roofIndex(hit.id)>0&&!walker.active&&!ridgeView(ui.id,ui.idx))return go(hit.id,roofIndex(hit.id))
+  if(hit.id===3&&!walker.active&&ui.idx!==3&&ui.idx<14){
+    const k={'檐角走兽':3,'垂兽':15,'正脊大吻':16,'飞椽与檐椽':20,'平身科斗栱':18,'柱头科斗栱':18,'勾头与滴水':17,'套兽':19}[hit.part]
+    if(k)return go(3,k)
+  }
   if(!walker.active&&hit.part==='丹陛陈设'){
     const idx=nearestExhibit(hit.point)
     if(idx&&(ui.id!==3||ui.idx!==idx)){go(3,idx);return}
@@ -211,9 +257,10 @@ function sculpture(p){
   if(!ready())return
   const [w,h]=size(),[x,y,z]=p
   free=true
-  const span=Math.max(1.82,1.67*h/w)
-  move(stabilize({...state,x,y,z,span,lens:3.97/span,dof:1.52,
-    yaw:-2.103,pitch:-.029,vp:h<425?.55:.48}))
+  const row=crest(world,ui.id),scale=ui.id===3?1:row.scale/1.09
+  const span=Math.max(1.346,1.03*h/w)*scale
+  move(stabilize({...state,x,y,z,span,lens:3.24*scale/span,dof:1.52*scale,
+    yaw:ui.id===3?-2.036:row.yaw,pitch:.037,vp:h<425?.533:.49}))
 }
 function capture(){
   if(!ready()||!cam)return
@@ -229,7 +276,7 @@ function capture(){
   c.toBlob(blob=>{
     if(!blob){notice('暂时无法保存画面');return}
     const a=document.createElement('a')
-    a.download='紫禁城-'+entry(ui.id).name+'-'+(walker.active?'漫游':views(ui.id)[ui.idx][0])+'.png'
+    a.download='紫禁城-'+({day:'日景',evening:'夕照',rain:'雨景',snow:'雪景'})[weather]+'-'+entry(ui.id).name+'-'+(walker.active?'漫游':views(ui.id)[ui.idx][0])+'.png'
     a.href=URL.createObjectURL(blob);a.click()
     setTimeout(()=>URL.revokeObjectURL(a.href),30000)
   },'image/png')
@@ -239,7 +286,7 @@ function resized(){
   pause()
   const [w,h]=size()
   if(walker.active)state=walker.state(w,h)
-  else if(!free)state=aim(ui.id,ui.idx,w,h)
+  else if(!free)state=aim(ui.id,ui.idx,w,h,world)
   else state.vp=w/h<.81?.432:.482
   queue()
 }
@@ -250,12 +297,13 @@ function failure(e){
   $('retry').hidden=false;$('retry').onclick=()=>location.reload()
 }
 async function start(){
+  const plaqueReq=inscription()
   const planReq=fetch('./plan.json').then(r=>{if(!r.ok)throw Error('轮廓数据加载失败');return r.json()})
   const gl=location.search.includes('compat=1')?null:canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:true,powerPreference:'high-performance'})
   const mapReq=gl?surfaces().catch(()=>null):null
-  await document.fonts.load('48px Brush','太和殿').catch(()=>{})
+  await Promise.all([document.fonts.load('48px Brush','太和殿'),document.fonts.load('48px Kai','紫禁城宮門')]).catch(()=>{})
   $('progress').textContent='正在绘制建筑纹样'
-  const assets=textures()
+  const assets=textures(await plaqueReq)
   plan=await planReq
   world=build(plan)
   const imgs=await mapReq
@@ -268,21 +316,22 @@ async function start(){
     gpu=new Raster(canvas,assets)
   }
   walker=new Pedestrian(world)
-  const api={go,pan,rotate,zoom,pov:()=>walker.active,walkStep,live:ready,pick,north,focus,pause,footprint,capture,lighting,
-    sculpture,markers:()=>visible?.find(m=>m.markers.length)?.markers,
-    toggleWater,flow:()=>{strong=!strong;queue();return strong},strong:()=>strong,playing:()=>playing,software:()=>gpu.software,
+  const api={go,pan,rotate,zoom,pov:()=>walker.active,walkStep,live:ready,pick,north,focus,pause,footprint,capture,setWeather,mode,
+    sculpture,markers:()=>ridgeView(ui.id,ui.idx)?crest(world,ui.id)?.marks:undefined,
+    toggleWater,flow:switchFlow,strong:()=>strong,playing:()=>playing,software:()=>gpu.software,
     backend:()=>gpu.backend,overlay:()=>ui?.frame(cam)}
   ui=api.ui=new Interface(api)
   const [id,idx]=reference()
+  initialWeather(id,idx)
   if(idx==='walk')enterWalk(id,true)
-  else{ui.label(id,idx);state=aim(id,idx,...size())}
+  else{ui.label(id,idx);state=aim(id,idx,...size(),world)}
   $('progress').textContent='正在生成'+entry(id).name+'视角'
   // Ignore resize notifications from browser chrome if the layout has not changed.
   window.addEventListener('resize',()=>{
     const [w,h]=size()
     if(!cam||cam.w!==w||cam.h!==h)resized()
   })
-  window.addEventListener('hashchange',()=>go(...reference()))
+  window.addEventListener('hashchange',()=>{const next=reference();initialWeather(...next);go(...next)})
   canvas.addEventListener('webglcontextlost',e=>{
     e.preventDefault();offline=true
     // Never loop through reloads on a device with an unstable graphics context.

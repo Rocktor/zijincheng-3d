@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#192121">
-  <meta name="description" content="以三维视角游览紫禁城的中轴与两翼，从午门到神武门，近看匾额、屋脊与庭院。">
+  <meta name="description" content="以三维视角游览紫禁城的中轴与两翼，从午门到神武门，晴雨雪中近看太和殿脊兽、千龙吐水和红墙白雪。">
   <title>紫禁城 · 中轴入画</title>
   <link rel="icon" type="image/svg+xml" href="./seal.svg">
   <link rel="preload" href="./brush.ttf" as="font" type="font/ttf" crossorigin>
@@ -16,7 +16,10 @@
   <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="symbols" aria-hidden="true"><defs>
     <symbol viewBox="0 0 24 24" id="ico-sun"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.22 4.22l2.12 2.12m11.32 11.32 2.12 2.12m0-15.56-2.12 2.12M6.34 17.66l-2.12 2.12"/></symbol>
     <symbol viewBox="0 0 24 24" id="ico-sunset"><path d="M2 16h20M5 20h14M6 16a6 6 0 0 1 12 0M12 3v3M1.6 11l2.3 1M22.4 11l-2.3 1M4.55 6.46l1.91 1.91m12.99-1.91-1.91 1.91"/></symbol>
-    <symbol viewBox="0 0 24 24" id="ico-hide"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></symbol>
+    <symbol viewBox="0 0 24 24" id="ico-rain"><path d="M5 14a4 4 0 0 1 .8-8 6.2 6.2 0 0 1 11.5 1.7 3.6 3.6 0 0 1 1.3 7H18M8 14l-1 3m6-3-2 6m6-3-1 3M6 20l-.4 1"/></symbol>
+    <symbol viewBox="0 0 24 24" id="ico-snow"><path d="M12 1v22M2.5 6.5l19 11m0-11-19 11M9 3l3 3 3-3M9 21l3-3 3 3M2.7 10.3l4.2-1.2-1.1-4.2m12.4 14.2-1.1-4.2 4.2-1.2M5.8 19.1l1.1-4.2-4.2-1.2m18.6-3.4-4.2-1.2 1.1-4.2"/></symbol>
+    <symbol viewBox="0 0 24 24" id="ico-eave"><path d="M1 15c5 1 10-4 12-9 2 5 5 7 10 8m-22 1c9 5 17 2 22-1M8 17v4m8-4v4M2 11l2 1m2-2 1.5 1.3m1.5-4 1.4 1.3"/></symbol>
+    <symbol viewBox="0 0 24 24" id="ico-hide" ><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></symbol>
     <symbol viewBox="0 0 24 24" id="ico-show"><path d="M3 8h5V3m8 0v5h5M3 16h5v5M16 21v-5h5"/></symbol>
     <symbol viewBox="0 0 24 24" id="ico-info"><circle cx="12" cy="12" r="9.25"/><path d="M12 11v6m0-10v.4"/></symbol>
     <symbol viewBox="0 0 24 24" id="ico-close"><path d="m5.5 5.5 13 13m0-13-13 13"/></symbol>
@@ -52,17 +55,27 @@
         <button id="brand" title="返回全城" aria-label="紫禁城 · 中轴入画，返回全城">
           <span>紫禁城</span><b aria-hidden="true">中轴<br>入画</b>
         </button>
-        <nav class="tools" aria-label="光照与显示">
-          <div class="light" aria-label="光照">
+        <nav class="tools" aria-label="天气与显示">
+          <div class="light" aria-label="时分与天气">
             <button id="day" aria-pressed="true" title="日景" aria-label="日景"><svg class="icon " aria-hidden="true" viewBox="0 0 24 24"><use href="#ico-sun"/></svg><span>日景</span></button>
             <button id="evening" aria-pressed="false" title="夕照" aria-label="夕照"><svg class="icon " aria-hidden="true" viewBox="0 0 24 24"><use href="#ico-sunset"/></svg><span>夕照</span></button>
+            <button id="rain" aria-pressed="false" title="下雨" aria-label="下雨"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#ico-rain"/></svg><span>下雨</span></button>
+            <button id="snow" aria-pressed="false" title="下雪" aria-label="下雪"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#ico-snow"/></svg><span>下雪</span></button>
           </div>
           <button id="tags" class="round" aria-pressed="false" aria-label="建筑标注" title="建筑标注"><svg class="icon " aria-hidden="true" viewBox="0 0 24 24"><use href="#ico-pin"/></svg></button>
           <button id="help" class="round" aria-label="操作与资料" title="操作与资料"><svg class="icon " aria-hidden="true" viewBox="0 0 24 24"><use href="#ico-info"/></svg></button>
           <button id="immerse" class="round" aria-label="隐藏界面" title="隐藏界面"><svg class="icon " aria-hidden="true" viewBox="0 0 24 24"><use href="#ico-hide"/></svg></button>
         </nav>
       </header>
-      <button id="toRain" hidden title="近看太和殿排水螭首"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C9 7 5 10 5 14a7 7 0 0 0 14 0c0-4-4-7-7-12ZM8 14q0 3 3 3"/></svg>千龙吐水</button>
+      <nav class="excursions" aria-label="景观特写">
+        <button id="toRain"  hidden title="近看太和殿排水螭首"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C9 7 5 10 5 14a7 7 0 0 0 14 0c0-4-4-7-7-12ZM8 14q0 3 3 3"/></svg><span id="rainLabel">千龙吐水</span></button>
+        <button id="toSnow" hidden title="看乾清门旁的红墙白雪"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-snow"/></svg>红墙白雪</button>
+        <button id="toRoof" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-eave"/></svg>飞檐细看</button>
+      </nav>
+      <nav class="weatherBar" id="weatherBar" aria-label="调整天气" hidden>
+        <button id="flow" title="切换雨雪大小"></button>
+        <button id="waterPlay" title="暂停或播放天气动画"></button>
+      </nav>
       <nav class="orbit" aria-label="视角工具">
         <button id="north" aria-label="朝北" title="朝北">
           <svg viewBox="0 0 56 56" aria-hidden="true" id="needle">

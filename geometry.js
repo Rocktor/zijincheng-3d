@@ -17,7 +17,7 @@ export const rng=initial=>{
 export const M={plain:0,tiles:1,wall:2,stone:3,pave:4,marble:5,wood:6,beam:7,door:8,gate:9,window:10,
   scroll:11,bronze:12,grass:13,water:14,ridge:15,lattice:16,rail:17,cloud:18,carving:19,
   leaf:20,plaster:21,stair:22,brocade:23,caisson:24,dragon:25,plank:26,rim:27,bark:28,studded:29,
-  tileFace:30,pebble:31,sign:32,foliage:65,needles:66,enamel:67,roll:68,jadeScreen:69,scales:70}
+  tileFace:30,pebble:31,sign:32,foliage:65,needles:66,enamel:67,roll:68,jadeScreen:69,scales:70,flyFace:71,roundFace:72,flowerBand:73,hexiPanel:74,hexiFlank:75,hexiPost:76,hexiBand:77,snow:78,letter:79,relief:84,gilt:85,legend:86,gold:92,floor:93,carpet:94,tortoise:95,springName:96,fret:98,lacquer:99}
 export const C={wall:0xc84932,red:0xb52e1c,rouge:0xe04b2b,post:0xb52e21,deep:0x7c231a,
   tile:0xffb441,gold:0xffce60,light:0xffdf8b,roof:0xffb135,stone:0xf4eee0,shadow:0xb9afa1,
   marble:0xfff9ea,jade:0x267871,green:0x175754,indigo:0x173458,bronze:0x52796d,white:0xffffff,
@@ -25,7 +25,7 @@ export const C={wall:0xc84932,red:0xb52e1c,rouge:0xe04b2b,post:0xb52e21,deep:0x7
 const standard=[0,0,1,1],full=[1,1,1,1]
 export class Mesh{
   constructor(level=0,cap=3000){
-    this.level=level;this.markers=[];this.data=new Float32Array(cap*21);this.n=0
+    this.level=level;this.markers=[];this.pieces=[];this.data=new Float32Array(cap*21);this.n=0
     this.bytes=new Uint8Array(this.data.buffer)
     this.tr=[0,0,0,1,0]
   }
@@ -34,6 +34,13 @@ export class Mesh{
     const [a,b,c,u,v]=old,C=Math.cos(rad),S=Math.sin(rad)
     this.tr=[a+x*u-z*v,b+y,c+x*v+z*u,u*C-v*S,u*S+v*C]
     draw();this.tr=old
+  }
+  // Keep heavy ornament meshes independent of the whole hall. The frame
+  // is captured here, so the close-up and building always use one location.
+  piece(name,x,y,z,r,angle,make,scale=1,drop=0,owner){
+    const [X,Y,Z,c,s]=this.tr
+    const a=X+x*c-z*s,b=Y+y,d=Z+x*s+z*c,t=Math.atan2(s,c)+angle
+    this.pieces.push({name,owner,x:a,y:b,z:d,r,scale,drop,make:(mesh,level)=>mesh.at(a,b,d,t,()=>make(mesh,mesh.macro?3:level))})
   }
   mark(x,y,z){
     const [X,Y,Z,c,s]=this.tr

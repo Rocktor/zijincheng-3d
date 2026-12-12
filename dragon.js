@@ -122,12 +122,86 @@ function head(g,detail){
     }
   }
 }
+
+// Smaller marble terraces have their own discharges. Positions follow the
+// divisions of each rank of balusters. Leave stair openings, adjoining decks
+// and the short spans beside the bronze lions clear. Counts are estimates.
+for(const p of spouts)p.id=p.z<6?5:p.z<53?4:3
+const selected=new Map()
+function outlets(id,x,z,H,yaw=0){
+  const c=Math.cos(yaw),s=Math.sin(yaw)
+  const local=(a,b)=>[a*c-b*s,b*c+a*s]
+  return (X,Z,endX,endZ,dx,dz,{style=1,ground=.081,skip=()=>false,guide=false}={})=>{
+    const n=Math.max(1,Math.round(Math.hypot(endX-X,endZ-Z)/(2.52*style)))
+    const [nx,nz]=local(dx,dz)
+    for(let j=1;j<n;j++){
+      const u=X+(endX-X)*j/n,v=Z+(endZ-Z)*j/n
+      if(skip(u,v))continue
+      const [a,b]=local(u,v)
+      const p={id,x:x+a,y:H,z:z+b,tier:0,angle:Math.atan2(-nx,nz),dx:nx,dz:nz,key:spouts.length,ground}
+      spouts.push(p)
+      if(guide&&(!selected.has(id)||Math.abs(j/n-.53)<selected.get(id).diff))selected.set(id,{p,diff:Math.abs(j/n-.53)})
+    }
+  }
+}
+function court(id,x,z,w,d,h,stair,style,back=false,yaw=0,base=.078){
+  const add=outlets(id,x,z,h,yaw),a=w*.5,b=d*.5
+  for(const v of sides){
+    const skip=(u,t)=>id===2&&Math.abs(Math.abs(u)-22.57)<1.56||[14,15].includes(id)&&Math.abs(Math.abs(u)-21.41)<3.06
+    add(stair*.5*v,b,a*v,b,0,1,{style,skip,guide:v===1&&id!==9,ground:base})
+    add(a*v,b,a*v,-b,v,0,{style})
+    if(back)add(stair*.5*v,-b,a*v,-b,0,-1,{style,skip,guide:id===9&&v===1})
+  }
+}
+court(2,0,303.8,56.51,30.49,4.26,19,1.02,true)
+court(6,0,-126.8,33.72,18.54,1.5,13.71,.925)
+court(9,0,-296.06,51.71,25.22,2.96,14.5,.826,true)
+court(10,0,-401.18,24.45,19.45,1.75,7.94,.882)
+// Only the two open ends of each flanking terrace are free to drain.
+for(const x of [-77,77])for(const z of [-33.14,101.34]){
+  const add=outlets(z<0?5:3,x,z,5.99)
+  for(const side of sides)for(const v of sides)add(6.405*side,v*9.21,10.905*side,v*9.21,0,v)
+}
+court(14,105,199.91,58.22,23.54,2.45,13.57,1,false,Math.PI/2)
+court(15,-105,198.5,58.22,23.54,2.45,13.57,1,false,-Math.PI/2)
+court(16,-220.43,287.31,30.51+3.48,14.31+3.54,2.01,9.28,.84)
+court(17,186.51,291.37,30.08+3.48,13.96+3.54,2.01,9.28,.84)
+const approach=outlets(7,0,-206.32,1.5)
+const inner=outlets(7,0,-226.94,2.96)
+const joint=outlets(8,0,0,2.96)
+for(const v of sides){
+  approach(4.9*v,14.48,15.42*v,14.48,0,1,{guide:v===1})
+  approach(21.63*v,14.48,28.07*v,14.48,0,1)
+  approach(28.07*v,14.48,28.07*v,-6.59,v,0)
+  inner(7.595*v,15.02,26.485*v,15.02,0,1,{style:.93,ground:1.515})
+  inner(26.485*v,15.02,26.485*v,-15.02,v,0,{style:.93,skip:(u,z)=>z>6.1})
+  joint(10.64*v,-242,10.64*v,-254.7,v,0,{style:.79,guide:v===1})
+  joint(10.64*v,-273.14,10.64*v,-283.67,v,0,{style:.79})
+}
+for(const [id,x,z,w] of [[20,-223.36,-117.01+20.13/2+7.51,37.21*.881],[21,292.45,-195+21.11/2+7.51,43.88*.881],[23,181.96,-161.74+24.41/2+7.51,40]]){
+  const add=outlets(id,x,z,1.93)
+  for(const v of sides){
+    add(4.41*v,6,(w*.5-3.67)*v,6,0,1,{guide:v===1})
+    add(v*w*.5,6,v*w*.5,-6,v,0)
+  }
+}
+for(const id of [4,5]){
+  const pick=id===4?p=>p.dx>.98&&p.z>16&&p.z<22:p=>p.dz<-.98&&p.x>17&&p.x<23
+  selected.set(id,{p:spouts.find(p=>p.id===id&&p.tier===0&&pick(p))})
+}
+export const rainStops=[2,3,4,5,6,7,8,9,10,14,15,16,17,20,21,23]
+export function outletShot(id){
+  const p=selected.get(id)?.p
+  if(!p)return
+  const yaw=Math.atan2(p.dx,p.dz)-.982
+  return ['吐水',p.x+p.dx*.788,p.y-.333,p.z+p.dz*.788,yaw,.046,2.851,1.642,1.128,2.43]
+}
+
 export function addSpouts(world){
   for(const p of spouts){
-    const obj=world.add('排水螭首',p.x,p.z,1.44,3,(g,l)=>g.at(p.x,p.y,p.z,p.angle,()=>head(g,g.macro?3:l)),{y:p.y-.22})
+    const obj=world.add('排水螭首',p.x,p.z,1.44,p.id,(g,l)=>g.at(p.x,p.y,p.z,p.angle,()=>head(g,g.macro?3:l)),{y:p.y-.22})
     obj.spout=p
   }
 }
 export const hero=spouts.find(p=>p.tier===0&&p.dz===1&&Math.abs(p.x-24.1)<.01&&p.z>160)
-export const rainView=c=>c.place===3&&c.framing>=11
 export const mouth=p=>[p.x+p.dx*.962,p.y-.316,p.z+p.dz*.962]

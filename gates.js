@@ -1,4 +1,5 @@
 import {C,M,sides,clamp,rng,TAU,lerp,norm} from './geometry.js'
+import {museumTablet} from './inscription.js'
 import {hall,plaque} from './halls.js'
 import {roof,finial} from './roof.js'
 import {rail,deck,stair} from './stone.js'
@@ -41,7 +42,7 @@ export function walls(world){
   }
 }
 // A recessed vault is set behind a square portal. Inside and outside are connected.
-function portal(g,w,H,d,h,open=true){
+function portal(g,w,H,d,h,open=true,north=false){
   const z=d/2,r=w/2,lod=g.level,n=lod?16:6
   const y=H-r
   for(let i=0;i<n;i++){
@@ -58,6 +59,7 @@ function portal(g,w,H,d,h,open=true){
   g.box(0,.062,0,w,.061,d+.34,0xa7a098,M.pave,2.6)
   for(let v of sides){
     g.box(v*(r-.081),.09,0,.176,H-.05,d-.12,0x937b65,M.stone,2.46)
+    if(north&&v===1)continue
     g.box(0,H-.26,v*(z+.08),w+.46,.34,.39,0xa97649,M.wood,2.2)
     g.box(0,H+.09,v*(z+.36),w+1.86,.24,.88,sign,M.tiles,1.4)
     g.box(0,H+.31,v*(z+.29),w+1.86,.132,.57,C.gold,M.ridge,1.4)
@@ -79,7 +81,7 @@ function portal(g,w,H,d,h,open=true){
     })
   }
 }
-function bastion(g,w,d,h,openings=[],foot=1.2,full=true){
+function bastion(g,w,d,h,openings=[],foot=1.2,full=true,north=false){
   const lod=g.level
   function part(a,b){
     const l=b-a,x=(a+b)/2
@@ -95,7 +97,7 @@ function bastion(g,w,d,h,openings=[],foot=1.2,full=true){
   let t=-w/2
   for(let [x,width,H,open] of openings){
     part(t,x-width/2)
-    g.at(x,0,0,0,()=>portal(g,width,H,d,h,open));t=x+width/2
+    g.at(x,0,0,0,()=>portal(g,width,H,d,h,open,north));t=x+width/2
   }
   part(t,w/2)
   g.box(0,h-.25,0,w+.205,.25,d+.26,cap,M.stone,2.33)
@@ -151,10 +153,18 @@ export function gates(world){
   for(const [id,x,Z,yaw,name] of [[11,0,-468.37,PI,'神武门'],[12,364.03,349.08,-PI/2,'东华门'],[13,-363.81,346.51,PI/2,'西华门']]){
     const north=id===11
     world.add(name+'城台',x,Z,64,id,g=>g.at(x,0,Z,yaw,()=>{
-      bastion(g,52,25.89,9.9,[[-9.31,4.73,5.43,false],[0,5.31,6.02,true],[9.31,4.73,5.43,false]],1.23)
+      bastion(g,52,25.89,9.9,[[-9.31,4.73,5.43,false],[0,5.31,6.02,true],[9.31,4.73,5.43,false]],1.23,true,north)
       if(north){
-        g.box(0,6.52,13.08,10.55,2.658,.43,0xead9b5,M.marble)
-        plaque(g,32,0,7.861,13.51,10.02,2.53,0)
+        museumTablet(g)
+        // Planed timber lintels over the three rectangular northern entrances.
+        for(const d of [-1,0,1]){
+          const y=d?5.394:5.971,w=d?6.801:7.36
+          g.box(9.31*d,y,13.382,w,.601,.147,0xe39140,M.wood,3.4,true)
+          if(g.level===2)for(let i=0;i<=21;i++){
+            const X=9.31*d+(i-10.5)*w/22
+            for(const a of [.083,.516])g.oval(X,y+a,13.462,.019,.021,.017,0x7d5127,M.bronze,6)
+          }
+        }
       }
       for(let v of sides)ramp(g,26*v,-9.2,v>0?0:PI,7.75,9.86,31.41)
     }),{range:.9})

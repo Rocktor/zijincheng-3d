@@ -1,44 +1,11 @@
+import {spring} from './pavilion.js'
 import {C,M,TAU,sides,rng,norm,cross,sub,lerp} from './geometry.js'
 import {hall} from './halls.js'
 import {roof,finial} from './roof.js'
+import {joinedCypress} from './arbor.js'
 import {tree,partition,row} from './district.js'
 import {deck,rail} from './stone.js'
 import {ding} from './bronze.js'
-function spring(g){
-  // Cross-shaped lower pavilions under a circular crown.
-  deck(g,14.44,14.44,.96,{stairs:4.8,run:1.85,back:true,rails:true,s:.8})
-  for(let i=0;i<4;i++)g.at(0,.96,0,TAU*i/4,()=>{
-    g.at(0,0,5.21,0,()=>{
-      g.box(0,.04,-.71,5.94,4.45,3.05,C.red,M.wood)
-      g.box(0,.05,.85,5.88,3.3,.24,C.white,M.door)
-      g.box(0,3.28,.77,6.12,1.07,.49,C.white,M.beam)
-      for(let a of sides){
-        g.post(a*2.86,0,.92,.179,4.87,C.post,M.wood,9)
-        g.post(a*2.86,0,.92,.256,.34,C.marble,M.marble,9)
-      }
-      roof(g,{w:8.32,d:5.78,y:4.56,h:2.28,kind:'gable',beasts:3,scale:.48,ornament:.91})
-    })
-  })
-  g.post(0,1.02,0,4.85,5.42,C.red,M.wood,24)
-  g.post(0,6.4,0,5.59,1.06,C.white,M.brocade,24)
-  const N=g.level===2?72:g.level?40:18
-  const point=(i,t)=>{
-    const a=TAU*i/N,r=7.11*(1-t)
-    return [r*Math.sin(a),7.53+4.53*(t*.52+t*t*.48),r*Math.cos(a)]
-  }
-  for(let i=0;i<N;i++){
-    let steps=g.level?7:3
-    for(let j=0;j<steps;j++){
-      const u=j/steps,v=(j+1)/steps,A=point(i,v),B=point(i+1,v),D=point(i,u),E=point(i+1,u)
-      const n=norm(cross(sub(D,A),sub(E,D)))
-      g.quad(A,B,E,D,i%9===1?0x4f8473:C.tile,M.tiles,[i*25/N,4.5*(1-v),(i+1)*25/N,4.5*(1-u)],1,n)
-      if(i%Math.round(N/8)===0)g.rod(A,D,.126,0xeaa33d,M.ridge,6)
-    }
-    const a=point(i,0),b=point(i+1,0)
-    g.rod(a,b,.14,C.gold,M.ridge,5)
-  }
-  finial(g,12.03,.75)
-}
 function rocks(g,x,z,r,seed,h){
   const rand=rng(seed)
   for(let i=0;i<(g.level?78:26);i++){
@@ -48,6 +15,7 @@ function rocks(g,x,z,r,seed,h){
   }
 }
 export function garden(world){
+  world.add('连理柏',0,-383.39,9.4,10,g=>g.at(0,0,-383.39,0,()=>joinedCypress(g)),{leaves:true,y:5.627})
   world.add('御花园',0,-381,85,10,g=>{
     for(const v of sides){
       g.at(v*13.71,0,-396.42,TAU/4,()=>partition(g,36.01,3.88))
@@ -71,7 +39,7 @@ export function garden(world){
       for(let v of sides)ding(g,7.18*v,0,9.34,.827)
     })
   })
-  for(let [x,z] of [[52.41,-381.44],[-54.93,-381.67]])world.add(x>0?'万春亭':'千秋亭',x,z,17,10,g=>g.at(x,0,z,0,()=>spring(g)))
+  for(let [x,z] of [[52.41,-381.44],[-54.93,-381.67]])world.add(x>0?'万春亭':'千秋亭',x,z,17,10,g=>g.at(x,0,z,0,()=>spring(g,x>0)))
   world.add('堆秀山与御景亭',29.25,-420.65,21,10,g=>{
     rocks(g,29.25,-418.5,9.87,649,10.84)
     g.at(29.25,8.31,-420.65,0,()=>{

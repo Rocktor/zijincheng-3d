@@ -1,3 +1,4 @@
+import {bracketSet} from './joinery.js'
 import {C,M,TAU,sides,clamp,lerp} from './geometry.js'
 import {roof} from './roof.js'
 
@@ -62,26 +63,23 @@ function post(g,x,z,y,h,r,detail,paint=C.post){
     g.post(x,y+h-.26*f,z,r*.99,.21*f,0xc88a45,M.bronze,n)
   }
 }
-function bracket(g,x,z,y,w,h,reach,fine,col){
-  // Tapered stacks of projecting arms alternate with transverse blocks.
-  const steps=fine?5:3,k=1/steps
-  for(let i=0;i<steps;i++){
-    const p=i*k,top=y+h*p,span=w*(.31+.65*p)
-    const l=z+reach*(p*.18),end=z+reach*(p+.15)
-    const paint=i%2?C.indigo:C.green
-    if(fine){
-      g.box(x,top,(l+end)*.5,span*.34,h*k*.48,end-l+.1,paint,M.plaster,0,true)
-      g.box(x,top+.25*h*k,end,span*.45,h*k*.4,.15,col,M.brocade,0,true)
-      g.box(x,top,end+.09,span*.32,h*k*.23,.055,0xddad56,0,0,true)
-    }else g.box(x,top,(l+end)*.5,span*.42,h*k*.43,end-l+.06,paint,0,0,true)
-    const z0=z+reach*p*.83
-    g.box(x,top+h*k*.46,z0,span,h*k*.45,Math.max(.11,w*.178),C.white,i%2?M.beam:M.brocade,0,true)
-    if(fine)for(const a of sides){
-      const X=x+a*span*.438
-      g.box(X,top+h*k*.84,z0,.19*w,h*k*.38,.21*w,0x5a9b88,M.plaster)
-      g.box(X,top+h*k*.74,z0+.02,.21*w,h*k*.14,.252*w,0xdeae56)
-    }
+function hexi(g,x,y,z,W,H,s){
+  const N=[0,0,1]
+  const strip=(u,v,a,b,m,U=0,V=1,depth=0,occl=1)=>g.quad(
+    [x+W*u,y+H*b,z+depth],[x+W*v,y+H*b,z+depth],
+    [x+W*v,y+H*a,z+depth],[x+W*u,y+H*a,z+depth],
+    C.white,m,[U,0,V,1],occl,N)
+  for(const d of sides){
+    const half=(l,r,a,b,m)=>d<0?strip(-r,-l,a,b,m):strip(l,r,a,b,m,1,0)
+    half(0,.245,.02,.986,M.hexiPanel)
+    half(.245,.412,.02,.986,M.hexiFlank)
+    half(.412,.5,.02,.986,M.hexiPost)
   }
+  const count=Math.max(2,Math.round(W/1.31/s))
+  strip(-.5,.5,-.203,.009,M.hexiBand,0,count,.012*s)
+  g.box(x,y-.208*H,z,W,.017*s,.069*s,0xc99857,M.wood,0,true)
+  g.box(x,y,z,W,.012*s,.046*s,0xefbd6b,M.wood,0,true)
+  g.box(x,y+H*.979,z,W,.029*s,.059*s,0xe8b761,M.wood,0,true)
 }
 function face(g,widths,z,yTop,edge,s,upper,extra=false){
   const grid=lines(widths),w=sum(widths),depth=z+edge,detail=g.level
@@ -96,7 +94,7 @@ function face(g,widths,z,yTop,edge,s,upper,extra=false){
   straight(w+.51*s,b0-.12*s,.22*s,z,.61*s,C.white,M.beam)
   straight(w+.7*s,b0+.24*s,.13*s,z,.81*s,C.gold,M.wood)
   straight(w+.87*s,arm-.1*s,.18*s,z,.91*s,0x38a19d,M.wood)
-  straight(w+edge*.54,cap-.2*s,.27*s,z+edge*.67,.46*s,C.white,M.scroll)
+  g.box(0,cap-.237*s,z+edge*.67,w+edge*.54,.285*s,.46*s,C.white,M.brocade,1.98*s,true)
   for(let v of sides){
     const A=[v*w*.495,arm+.18*s,z],B=[v*(w*.5+edge*.25),cap-.095*s,z+edge*.68],
         D=[v*(w*.5+edge*.818),cap+.89*s,z+edge*.818]
@@ -104,16 +102,24 @@ function face(g,widths,z,yTop,edge,s,upper,extra=false){
     g.rod(B,D,s*.204,C.green,M.beam,6,s*.151)
     g.rod(A,D,s*.198,C.indigo,M.brocade,6,s*.12)
   }
-  straight(w+edge*.2,cap-.4*s,.44*s,z,.43*s,C.white,M.brocade)
+  g.box(0,cap-.4*s,z,w+edge*.2,.44*s,.43*s,C.white,M.scroll,2.06*s,true)
   for(let i=0;i<widths.length;i++){
     const u=widths[i],x=(grid[i]+grid[i+1])*.5
-    const Z=z+.27*s,fine=detail===2&&extra
+    const Z=z+.27*s
     g.box(x,b0,Z-.3*s,u,arm-b0-.07*s,.56*s,C.white,M.beam,0,true)
-    const hh=arm-b0-.46*s,zz=Z-.01*s
-    for(let k of [.23,.77]){let X=x+u*(k-.5);g.quad([X-.5*hh,arm-.07*s,zz],[X+.5*hh,arm-.07*s,zz],[X+.5*hh,arm-.07*s-hh,zz],[X-.5*hh,arm-.07*s-hh,zz],C.white,M.caisson)}
-    g.box(x,b0-.05*s,Z-.21*s,u,.42*s,.56*s,C.white,M.brocade,0,true)
-    g.box(x,arm-.025*s,z-.38*s,u,cap-arm+.03*s,.4*s,C.white,M.caisson,0,true,.8)
-    g.box(grid[i],b0-.14*s,z+.29*s,.64*s,arm-b0,.27*s,C.white,M.brocade,0,true)
+    const hh=arm-b0-.33*s
+    g.box(x,b0-.05*s,Z-.338*s,u,.34*s,.578*s,C.white,M.brocade,0,true)
+    hexi(g,x,b0+.185*s,Z+.176*s,u,hh,s)
+    g.box(x,arm-.025*s,z-.38*s,u,cap-arm+.03*s,.4*s,0x95412d,M.wood,1.37,true,.86)
+    g.box(grid[i],b0-.14*s,z+.29*s,.64*s,arm-b0,.27*s,C.white,M.hexiPost,0,true)
+    if(i===widths.length-1)g.box(grid[i+1],b0-.14*s,z+.29*s,.64*s,arm-b0,.27*s,C.white,M.hexiPost,0,true)
+    if(detail===2){
+      const headlevel=cap-.245*s,zz=z+edge*.67+.242*s
+      hexi(g,x,headlevel,zz,u,.276*s,s)
+      const seal=grid[i]
+      g.box(seal,headlevel-.153*s,zz,.488*s,.524*s,.277*s,C.white,M.hexiPost,0,true,.97)
+      g.box(seal,headlevel-.169*s,zz,.503*s,.027*s,.289*s,0xf6be5e,M.wood,0,true)
+    }
     // Short decorative braces between the column head and the lower beam.
     if(!upper)for(let dir of sides){
       const X=grid[i+(dir<0?1:0)]
@@ -124,7 +130,13 @@ function face(g,widths,z,yTop,edge,s,upper,extra=false){
     const count=Math.max(1,Math.round(u/((detail===2?1.35:2.1)*s)))
     for(let j=0;j<count;j++){
       const X=grid[i]+u*j/count
-      bracket(g,X,z,arm+.02*s,Math.min(u/count,1.51*s),cap-arm-.05*s,edge*.78,fine,C.white)
+      const W=Math.min(u/count,1.51*s),H=cap-arm-.05*s
+      if(detail===2)bracketSet(g,X,z,arm+.02*s,W,H,edge*.719,upper,j===0)
+      else for(let i=0;i<3;i++){
+        const y=arm+H*i/3,tip=edge*.228*(i+1)
+        g.box(X,y,z+.5*tip,W*.21,H*.188,tip,C.green,M.wood,0,true)
+        g.box(X,y+H*.128,z+tip*.92,W*(.613+i*.146),H*.203,W*.22,C.white,M.brocade,0,true)
+      }
     }
   }
   return b0
@@ -221,6 +233,20 @@ function doors(g,xx,z,y,h,r,mode,back=false){
     const X=grid[i],x=X+xx[i]*.5,L=xx[i]-.05,gap=Math.abs(i-(xx.length-1)/2)
     const gate=mode==='gate',kunning=mode==='kunning'
     if(gate&&gap<1.51)continue
+    if(mode==='throne'&&!gap&&!back){
+      g.box(x,y+h*.826,z-.089,L,h*.174,.28,C.white,M.lattice)
+      g.box(x,y+h*.825,z,L,.106,.368,C.red,M.wood)
+      g.box(x,y,z,L,.125,.502,C.deep,M.wood)
+      for(const v of sides)for(let i=0;i<2;i++){
+        g.at(x+v*(L*.5-.631-i*.155),y+.119,z-.97,v*(Math.PI*.5-.132-i*.08),()=>{
+          g.box(0,0,0,L*.215,h*.81,.114,C.white,M.door)
+          for(let dir of sides)g.box(L*.103*dir,0,.063,.081,h*.81,.079,0xac381e,M.wood)
+          g.box(0,h*.31,.071,L*.214,.08,.06,0xeb9f3b,M.gold)
+          g.oval(v*L*.074,h*.304,.103,.076,.082,.055,0xffda71,M.gold,8)
+        })
+      }
+      continue
+    }
     const window=kunning?i!==Math.floor(xx.length/2)+1:gap>2.1
     const floor=window?h*.235:.12
     if(gate){
@@ -267,9 +293,9 @@ export function hall(g,opt){
   const ceremonial=mode==='gate'&&(sign===2||sign===6)
   if(ceremonial)threshold(g,xx,D,plinth,h+.14,radius,sign)
   if(mode!=='open'&&!ceremonial){
-    if(mode!=='gate')g.box(0,plinth,0,iw-.25,h+.15,id-.59,0x68231e,M.plaster,3)
+    if(mode!=='gate'&&(sign!==3||!lod))g.box(0,plinth,0,iw-.25,h+.15,id-.59,0x68231e,M.plaster,3)
     for(const side of sides){
-      g.at(0,0,0,side===1?0:Math.PI,()=>doors(g,portico?innerX:xx,id*.5,plinth,h+.14,radius,mode,side<0))
+      g.at(0,0,0,side===1?0:Math.PI,()=>doors(g,portico?innerX:xx,id*.5,plinth,h+.14,radius,sign===3&&lod?'throne':mode,side<0))
       if(closedSides)g.box(side*(iw*.5-.21),plinth,0,.44,h+.38,id+.35,C.wall,M.plaster,2.7)
       else g.at(0,0,0,-side*Math.PI/2,()=>doors(g,portico?innerZ:zz,iw*.5,plinth,h,radius,''))
     }
@@ -292,6 +318,10 @@ export function hall(g,opt){
     if(!outer&&mode==='open'&&xi!==1&&xi!==xx.length-1)continue
     if(!outer&&mode==='gate'&&!ceremonial&&Math.abs(Z[zi])<.55)continue
     const x=X[xi],z=Z[zi]
+    if(sign===3&&!outer){
+      if(Math.abs(x)<4.3&&Math.abs(z)<5.9)continue
+      if(Math.abs(z)<5.9){post(g,x,z,plinth,6.842,.472,1,col);continue}
+    }
     post(g,x,z,plinth,h+.29,radius,outer?lod:Math.min(lod,1),col)
   }
   let Y=eave,w2=roofW,d2=roofD

@@ -1,4 +1,5 @@
 import {C,M,TAU,sides,clamp,rng,lerp} from './geometry.js'
+import {court} from './court.js'
 import {roof,finial} from './roof.js'
 import {hall,taihe,plaque} from './halls.js'
 import {rail,stair,deck,platforms} from './stone.js'
@@ -158,6 +159,7 @@ export function axis(world){
   world.add('三台',0,48,158,3,platforms,{range:.87,y:5})
   world.add('丹陛陈设',0,101,126,3,paraphernalia,{range:.77,y:10})
   attach(world,3,'太和殿',0,89.52,8.13,0,taihe)
+  world.add('太和殿内',0,89.52,30.4,3,g=>g.at(0,8.46,89.52,0,()=>court(g)),{y:12.36})
   attach(world,4,'中和殿',0,25.18,8.13,0,{w:20.57,d:20.57,sign:4,n:3,m:3,eave:7.78,height:18.47,
     scale:.85,edge:2.52,kind:'point',beasts:7,dist:3.56,closedSides:false})
   attach(world,5,'保和殿',0,-33.48,8.13,0,{w:43.89,d:19.23,roofW:52.94,roofD:28.42,eave:8.32,sign:5,

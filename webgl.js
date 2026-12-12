@@ -1,3 +1,5 @@
+import {engraving,carvingSize,styles} from './relief.js'
+import {mantle} from './weather.js'
 import {Rain} from './rain.js'
 import {SZ} from './materials.js'
 import {clamp} from './geometry.js'
@@ -12,6 +14,7 @@ vec3 lightSpace(vec3 p,vec3 frame){
 const weather=`
 uniform sampler2D cloudMap;
 uniform float dusk;
+uniform vec2 climate;
 vec3 skyShade(vec3 D){
   float angle=atan(D.x,D.z)-atan(skyDir.x,skyDir.z);
   float u=angle/6.2831853+mix(.601,.664,dusk);
@@ -23,6 +26,14 @@ vec3 skyShade(vec3 D){
   vec3 sky=cloud*mix(vec3(.811,.978,1.145),vec3(1.07,.989,.918),dusk);
   sky=mix(sky,horizon,1.-smoothstep(-.063,.152,D.y));
   sky+=vec3(.251,.222,.158)*pow(g,12.)+vec3(.29,.185,.093)*pow(g,220.);
+  if(climate.x+climate.y>0.){
+    float density=dot(cloud,vec3(.206,.621,.173));
+    float horizonH=1.-smoothstep(-.03,.31,D.y);
+    float k=.61+.39*(climate.x+climate.y);
+    vec3 snowLayer=vec3(.847,.887,.951)*(.764+.247*density+.088*horizonH);
+    vec3 rainLayer=vec3(.651,.704,.76)*(.606+.404*density+.179*horizonH);
+    sky=mix(sky,climate.y>0.?snowLayer:rainLayer,k);
+  }
   return sky;
 }
 float hash(vec2 p){
@@ -82,10 +93,11 @@ uniform sampler2DArray diffuse;
 uniform sampler2DShadow shadow;
 uniform vec3 eye,rect,mirror;
 uniform vec4 env;
-uniform float dusk;
+uniform float dusk,mirrorLevel;
+uniform vec2 climate;
 ${shared}
 void main(){
-  if(mirror.z<0.&&world.y<=-1.)discard;
+  if(mirror.z<0.&&world.y<=mirrorLevel+.04)discard;
   float m=material;
   vec4 src=texture(diffuse,vec3(uv,m));
   bool tree=m>=65.&&m<=66.;
@@ -103,6 +115,8 @@ void main(){
   sky+=vec3(.02,.097,.16)*N.y;
   vec3 sun=mix(vec3(1.08,.917,.71),vec3(1.67,.85,.413),dusk);
   vec3 outColor=base*ao*sqrt(sky+sun*light*(.041+max(t,0.)));
+  outColor=mix(outColor,base*ao*vec3(.63,.69,.737),climate.x*.54);
+  outColor=mix(outColor,vec3(.87,.91,.96)*ao,smoothstep(.46,.91,N.y)*climate.y*.94);
   if(m==14.)outColor=mix(vec3(.27,.446,.451),vec3(.55,.631,.632),light*.75);
   float haze=1.-exp(-max(0.,distanceV-env.y)*env.z);
   vec3 farColor=mix(vec3(.754,.8,.842),vec3(.876,.707,.597),dusk);
@@ -139,15 +153,17 @@ in vec3 tint,N,world;
 in float ao,distanceV;
 flat in float material;
 out vec4 frag;
-uniform sampler2DArray diffuse,maps;
+uniform sampler2DArray diffuse,maps,carvedMap;
+uniform sampler2D rampMap;
 uniform sampler2D reflected;
 uniform sampler2DShadow shadow;
 uniform vec3 eye,rect;
 uniform vec4 env;
 uniform vec3 mirror;
-uniform float hasMaps,showers,carved;
+uniform float hasMaps,mirrorLevel,carved;
 ${shared}
 ${weather}
+${mantle}
 float lightAt(vec3 n){
  vec3 st=lightSpace(world,rect);
  float edge=max(abs(st.x-.5),abs(st.y-.5));
@@ -171,7 +187,7 @@ vec3 normalMap(vec3 n,vec2 st,vec2 b,float strength){
 float luma(vec3 C){return dot(C,vec3(.23,.61,.16));}
 void main(){
   float m=material;
-  if(mirror.z<0.&&world.y<=-1.)discard;
+  if(mirror.z<0.&&world.y<=mirrorLevel+.04)discard;
   vec3 n=normalize(N+vec3(.00000001));
   vec3 L=skyDir;
   vec3 V=normalize(eye-world);
@@ -183,7 +199,54 @@ void main(){
   vec3 base=tint*tex;
 
   bool ornate=m==17.||m==18.||m==19.||m==25.;
-  if(carved>.5){
+  if(m==84.||m==85.){
+    vec2 du=dFdx(uv),dv=dFdy(uv);
+    vec3 ax=dFdx(world),ay=dFdy(world);
+    float det=du.x*dv.y-du.y*dv.x;
+    float dir=sign(det);
+    vec3 T=(ax*dv.y-ay*du.y)*dir;
+    vec3 Q=(ay*du.x-ax*dv.x)*dir;
+    vec3 across=normalize(vec3(T.x,0.,T.z)+vec3(.000000001,0.,0.));
+    float style=floor(.5*uv.x+.02);
+    vec2 st=vec2(uv.x-2.*style,uv.y);
+    vec4 cut=style>2.5?textureGrad(rampMap,st,du,dv):textureGrad(carvedMap,vec3(st,style),du,dv);
+    vec2 slope=clamp((cut.rg-vec2(.50196))*5.795,vec2(-2.85),vec2(2.85));
+    float cavity=clamp(cut.a*1.172,.47,1.14);
+    vec2 p=vec2(world.x+world.z*.64,world.y+world.z*1.13);
+    float age=noise(p*2.68)*.495+noise(p*10.83)*.318+noise(p*45.1)*.187;
+    float grain=mix(noise(p*175.),.5,smoothstep(.003,.024,length(fwidth(p))));
+    if(m==84.){
+      vec3 down=normalize(vec3(Q.x,0.,Q.z)+vec3(0.,0.,.000000001));
+      float aspect=style>2.5?1.:clamp(length(T.xz)/max(.00000000000001,length(Q.xz)),.16,1.26);
+      vec3 detail=normalize(vec3(0.,1.,0.)+down*((style>2.5?.162:.332)+.81*slope.y*aspect)+across*slope.x*.81);
+      n=normalize(mix(n,detail,.872));
+      n=normalize(n+vec3(grain-.5,age-.5,.5-grain)*.085);
+      base=tint*(.768+age*.209+grain*.128+.022*cut.b)*mix(1.,cavity,.811);
+      base=mix(base,vec3(.397,.375,.303),.281*(1.-smoothstep(.16,.43,age))*(1.-cut.b));
+      rough=.76;
+    }else{
+      vec3 tangent=normalize(T+vec3(.000000001,0.,0.));
+      vec3 down=normalize(Q+vec3(0.,.000000001,0.));
+      n=normalize(n+.435*(slope.x*tangent+slope.y*down));
+      float leaf=clamp(.171+1.27*cut.b+age*.32+.17*(grain-.5),.0,1.);
+      base=mix(vec3(.665,.294,.061),vec3(1.,.84,.417),leaf)*cavity*tint;
+      rough=.55-.286*leaf;brass=.95;
+    }
+  }else if(m==98.||m==99.){
+    vec2 stepUV=vec2(.00390625,0.);
+    float x=luma(texture(diffuse,vec3(uv+stepUV,m)).rgb)-luma(texture(diffuse,vec3(uv-stepUV,m)).rgb);
+    float y=luma(texture(diffuse,vec3(uv+stepUV.yx,m)).rgb)-luma(texture(diffuse,vec3(uv-stepUV.yx,m)).rgb);
+    n=normalMap(n,uv,vec2(-x,y),.477);
+    rough=.51;brass=.71;
+  }else if(m>=79.&&m<84.){
+    // North-facing marble. The photographed inscription has already been
+    // separated from the light on the source stone; relight it in the scene.
+    vec2 du=vec2(.00390625,0.);
+    float ax=luma(texture(diffuse,vec3(uv+du,m)).rgb)-luma(texture(diffuse,vec3(uv-du,m)).rgb);
+    float ay=luma(texture(diffuse,vec3(uv+du.yx,m)).rgb)-luma(texture(diffuse,vec3(uv-du.yx,m)).rgb);
+    n=normalMap(n,uv,vec2(ax,ay),.227);
+    rough=.76;
+  }else if(carved>.5){
     vec2 p=vec2(world.x+world.z*.83,world.y+world.z*.51);
     float cloud=noise(p*6.)*.36+noise(p*19.)*.25+noise(p*43.)*.22+noise(p*183.)*.17;
     float patina=noise(p*2.9);
@@ -264,11 +327,49 @@ void main(){
       float spot=noise(vec2(world.x+world.y,world.z)*41.);
       rough=.186+.123*relief;
       base*=vec3(.937,.883,.909)*(.782+.239*relief+.165*spot);
-      if(m==68.)base*=vec3(.969,.942,.902);
-      if(m==67.)base=mix(base,vec3(.445,.281,.136),smoothstep(.68,.84,spot)*.45);
-      base+=vec3(.185,.162,.114)*smoothstep(.912,1.,spot)*.73;
+      if(m==68.){
+        // The overlap of two barrel tiles casts a narrow lip and a wider
+        // contact shadow. Fade it with the pixel footprint, not with input.
+        float t=uv.y*12.;
+        float width=fwidth(t);
+        float read=1.-smoothstep(.09,.44,width);
+        float joint=fract(t);
+        float lip=smoothstep(.921,.99,joint);
+        float under=1.-smoothstep(.007,.077,joint);
+        float fired=hash(vec2(floor(t),floor(world.x*.27+world.z*.24)));
+        float chips=1.-smoothstep(.026,.154,spot);
+        base*=vec3(.982,.959,.912)*(.973+read*(.07*(fired-.5)+lip*.094-under*.32));
+        base+=vec3(.218,.202,.197)*chips*read*.36;
+      }
+      if(m==67.){
+        // Glaze runs collect in grooves. Break up highlights in world space
+        // so a small sculpture never looks like evenly shaded painted wood.
+        vec2 p=vec2(world.x+.624*world.z,world.y-.69*world.z);
+        float pixel=length(fwidth(p));
+        float grit=noise(p*156.);
+        float wear=smoothstep(.61,.826,relief*.4+spot*.32+grit*.28);
+        float pits=smoothstep(.72,.93,grit)*(1.-smoothstep(.002,.012,pixel));
+        base=tint*vec3(.986,.942,.882)*(.909+.124*spot+.052*grit+.044*relief);
+        base=mix(base,vec3(.55,.323,.147),.5*wear);
+        base+=vec3(.149,.173,.181)*pits*.71;
+        n=normalize(n+vec3(grit-.5,spot-.5,.39-relief)*.052*(1.-smoothstep(.003,.025,pixel)));
+        rough=.221+.22*wear+.085*spot;
+      }else base+=vec3(.185,.162,.114)*smoothstep(.912,1.,spot)*.53;
     }else base*=vec3(.947,.98,1.08);
-  }else if(m==6.||m==12.||m==28.||m==29.||m==70.){
+  }else if(m==28.){
+    vec2 st=uv*vec2(6.973,1.774);
+    float h=noise(st*.63);
+    float roughness=noise(st*vec2(2.6,1.54)+h*1.694);
+    float strands=noise(st*vec2(7.9,1.473)+vec2(h*4.94,roughness*.583));
+    float cut=smoothstep(.519,.772,strands*.679+roughness*.321);
+    float lichen=smoothstep(.579,.769,noise(world.xz*3.626+world.y*.831)*.732+roughness*.268);
+    float age=noise(world.xy*1.46+world.z*1.21);
+    float closeRange=1.-smoothstep(.016,.111,length(fwidth(uv)));
+    base=tint*vec3(1.066,1.108,1.155)*(.758+.197*age+.361*roughness+(.284*strands-.336*cut)*closeRange);
+    base=mix(base,vec3(.449,.49,.362),lichen*.415);
+    n=normalMap(n,uv,vec2(.52-strands,roughness-.48),.297*closeRange);
+    rough=.898;
+  }else if(m==6.||m==12.||m==29.||m==70.){
     float edge=noise(world.xy*2.671+world.z*.66);
     if(m==12.||m==70.){
       brass=1.;
@@ -288,7 +389,10 @@ void main(){
       base*=.844+.127*edge+.124*fibres;
     }
   }else if(m==20.||m>=65.&&m<=66.){
-    base=mix(base,vec3(luma(base)),.18);
+    base=mix(base,vec3(luma(base)),.109);
+    float tip=noise(world.xz*3.265+world.y*1.25);
+    base*=vec3(1.292,1.224,1.104)*(.897+.187*tip);
+    base+=vec3(.016,.024,.017)*smoothstep(.423,.881,tip);
   }
   float light=lightAt(normalize(N+.00001));
   float sky=n.y*.5+.5,ndl=max(dot(n,L),0.);
@@ -297,13 +401,85 @@ void main(){
   vec3 upColor=mix(vec3(.317,.403,.546),vec3(.236,.286,.46),dusk);
   vec3 bounce=mix(vec3(.336,.248,.215),vec3(.279,.158,.114),dusk);
   vec3 ambiance=mix(bounce,upColor,sky);
+  if(m>=79.&&m<84.)ambiance+=vec3(.315,.353,.399);
+  bool polychrome=m==7.||m==23.||m==11.||m==24.||m>=71.&&m<78.||m==6.&&tint.b>tint.r;
+  if(polychrome){
+    float woodAge=noise(vec2(world.x+world.z*.746,world.y)*2.89);
+    float smallGrain=noise(vec2(world.x+world.z*.661,world.y)*77.);
+    float goldLeaf=smoothstep(.442,.78,base.r)*smoothstep(.103,.43,base.r-base.b);
+    float scuff=smoothstep(.54,.93,.49*woodAge+.51*smallGrain);
+    base*=vec3(1.03,1.08,1.118)*(.881+.137*woodAge+.097*smallGrain);
+    base=mix(base,vec3(.342,.25,.16),scuff*goldLeaf*.426);
+    ambiance=ambiance*1.19+vec3(.077,.117,.138);
+    ambiance*=.804+.24*sky+.056*woodAge;
+    ambiance+=goldLeaf*vec3(.156,.137,.097)*(.531+.46*woodAge);
+    rough=.664-.34*goldLeaf;
+  }
   vec3 solar=mix(vec3(1.13,.905,.675),vec3(1.591,.884,.402),dusk);
   // Less skylight reaches recessed doors and deep soffits than the outer court.
   float ambientCover=(m==8.||m==9.||m==10.||m==16.||m==29.)?.52:
       (m==7.||m==23.||m==24.||m==11.)?.924:(m==6.?.81:.955);
   vec3 irradiance=ambiance*mix(ambientCover,1.,light)+solar*(.024+.937*ndl)*light;
+  float storm=clamp((climate.x+climate.y)*.46+.54*step(.1,climate.x+climate.y),0.,1.);
+  vec3 diffuseSky=mix(vec3(.308,.289,.29),vec3(.536,.593,.692),sky);
+  diffuseSky*=mix(.769,1.,light)*mix(ambientCover,1.,light);
+  diffuseSky+=vec3(.126,.13,.132)*ndl*light;
+  irradiance=mix(irradiance,diffuseSky,storm*.916);
+  solar*=1.-.811*storm;
+  if(m==21.||m==6.||m==29.)base*=vec3(1.+storm*.174,1.-storm*.037,1.);
+  // Daylight enters through the latticed doors, leaving the gallery darker
+  // than the centre. The illumination is attached to the room, not the eye.
+  bool indoors=abs(world.x)<26.31&&abs(world.z-89.52)<13.085&&world.y>8.459&&world.y<16.714;
+  if(indoors){
+    vec3 P=world-vec3(0.,8.47,89.52);
+    float pool=exp(-.018*(P.x*P.x+.399*(P.z+2.4)*(P.z+2.4)));
+    float penumbra=1.-.384*smoothstep(3.98,7.94,P.y);
+    vec3 windowL=normalize(vec3(-.764,.17,.819));
+    vec3 windowR=normalize(vec3(.857,.06,.849));
+    float wrap=clamp(.178+.59*dot(n,windowL)+.265*dot(n,windowR)-.047*n.y,0.,1.);
+    float doorEdge=step(11.84,abs(P.z));
+    float inner=(1.-.238*dusk-.124*storm)*penumbra;
+    float skylight=clamp(.056+.279*pool+.075*smoothstep(4.,12.,P.z),0.,1.);
+    irradiance=vec3(.865,.676,.522)*inner*skylight*(.74+.926*wrap);
+    irradiance+=vec3(.067,.087,.117)*(.46+.54*abs(n.x))*inner;
+    if(m==85.||m==92.||m>=86.&&m<=91.||m==98.||m==99.){
+      float age=.939+.142*(noise(world.xy*3.439+world.z*.935)-.53);
+      base*=age;
+      irradiance+=vec3(.409,.311,.167)*(.225+.683*wrap+.227*pool)*inner;
+      irradiance+=vec3(.118,.102,.074)*clamp(n.z-.2,0.,1.);
+    }
+    if(m>=86.&&m<=91.)irradiance+=vec3(.372,.34,.22);
+    if(m==7.||m>=71.&&m<78.||m==24.)irradiance+=vec3(.078,.105,.139)*inner;
+    if(m==8.||m==16.){
+      float through=doorEdge*(1.-smoothstep(4.379,4.491,P.y))*smoothstep(1.627,1.879,P.y);
+      float paper=1.-smoothstep(.23,.485,tex.r);
+      base=mix(base,vec3(.803,.839,.93),through*paper);
+      irradiance+=vec3(.736,.832,.915)*paper*through*(1.-.62*dusk);
+    }
+    if(m==93.)irradiance*=.791;
+    light*=.154;
+  }
+  if(m==65.||m==66.){
+    float top=clamp(n.y*.51+.49,0.,1.);
+    irradiance+=vec3(.113,.188,.137)*top;
+  }
+  // The north-facing glazed wall is lit mostly by light reflected off the
+  // opposite gate and the courtyard. Elevation above the bedding clay
+  // modulates the sky fill, even when the sun is behind the screen.
+  bool glazedScreen=m==67.&&abs(world.x-294.47)<15.32&&abs(world.z+30.5)<1.12;
+  if(glazedScreen){
+    vec3 windowKey=normalize(vec3(.82,.65,-.44));
+    float bounced=max(0.,dot(n,windowKey));
+    float lift=smoothstep(.022,.189,-.282-(world.z+30.5)-.00518*(world.x-294.47));
+    vec3 diffuse=vec3(.164,.171,.188)+vec3(.791,.832,.828)*bounced;
+    irradiance=mix(irradiance,diffuse*(.8+.4*lift),(.815-.456*storm)*(1.-.52*dusk));
+  }
   vec3 lightBase=base*base;
   vec3 c=lightBase*irradiance*ao*ao;
+  if(glazedScreen){
+    float wetGlint=pow(max(0.,dot(reflect(-V,n),normalize(vec3(.563,.57,-.785)))),57.);
+    c+=vec3(.361,.347,.323)*wetGlint*(1.-.68*storm)*(1.-.68*dusk);
+  }
   // Broad highlights on worn surfaces, tight highlights on glazed clay and lacquer.
   float shininess=2./max(.001,pow(rough,4.))-2.;
   float reflection=.028+pow(1.-view,5.)*.134;
@@ -317,9 +493,14 @@ void main(){
   if(m==67.||m==68.){
     vec3 D=reflect(-V,n);
     vec3 reflectedSky=skyShade(D);
-    float fr=.035+.25*pow(1.-view,3.);
+    float fr=m==67.?.066+.38*pow(1.-view,3.):.035+.25*pow(1.-view,3.);
     c+=fr*reflectedSky*reflectedSky*smoothstep(-.04,.15,D.y);
     c+=solar*.061*light*pow(spec,48.);
+    if(m==67.){
+      c+=vec3(.24,.216,.165)*light*pow(spec,126.);
+      c+=vec3(.07,.076,.075)*pow(max(0.,dot(D,normalize(vec3(-.5,.31,.69)))),37.);
+      c+=base*base*vec3(.114,.089,.04)*(1.-light);
+    }
   }
   if(brass>.5){
     c+=vec3(.037,.038,.024)*pow(1.-view,3.);
@@ -331,7 +512,7 @@ void main(){
     vec3 d=normalize(vec3(wave*.15,1.,(noise(world.xz*2.)-.5)*.118));
     vec3 sky=skyShade(reflect(-V,d));
     vec3 reflectedRGB=sky;
-    if(mirror.z>0.){
+    if(mirror.z>0.&&mirrorLevel<-.98){
       vec2 pos=gl_FragCoord.xy*mirror.xy+vec2(.009*wave,.022*wave+.0015*sin(world.z*11.));
       reflectedRGB=mix(sky,texture(reflected,clamp(pos,.002,.998)).rgb,mirror.z);
     }
@@ -341,21 +522,52 @@ void main(){
     float wide=smoothstep(.22,1.8,length(fwidth(world.xz)));
     c=mix(c,vec3(.101,.213,.217)*(.744+.25*light+.114*noise(world.xz*.034)),wide);
   }
-  if(showers>.5){
-    // Rain-darkened stone and a broad sky reflection on polished ledges.
+  if(indoors){
+    vec3 P=world-vec3(0.,8.47,89.52);
+    vec3 d=reflect(-V,n);
+    float glint=pow(max(0.,dot(d,normalize(vec3(.62,.34,.99)))),16.);
+    glint+=.62*pow(max(0.,dot(d,normalize(vec3(-.337,-.174,.683)))),32.);
+    if(m==92.||m==85.||m==98.||m==99.){
+      if(m==98.||m==99.)glint*=tex.r;
+      c+=vec3(.225,.164,.079)*glint;
+      c+=vec3(.072,.054,.027)*pow(1.-view,2.);
+      c*=.842+.153*noise(world.xy*26.+world.z*12.);
+    }
+    if(m==93.){
+      float bay=pow(abs(cos((P.x+2.686)*.561)),12.);
+      float fade=1.-smoothstep(.5,11.,abs(P.z-7.));
+      float shade=1.-smoothstep(.02,1.016,max(abs(P.x)-3.31,P.z-.981));
+      c+=vec3(.11,.127,.163)*(.081+.441*bay+.29*glint)*fade;
+      c*=1.-.654*shade;
+    }
+  }
+  if(climate.x>0.&&m!=14.&&!indoors){
+    float exposure=cover(world);
     float flatness=smoothstep(.63,.94,n.y);
-    float wetness=.53+.37*noise(world.xz*1.94+world.y*.26);
+    float wetness=climate.x*(.53+.37*noise(world.xz*1.94+world.y*.26))*(.33+.67*exposure);
     float glazeWet=pow(1.-clamp(view,0.,1.),3.)*flatness;
-    c=mix(c,base*base*ao*ao*(.26+.44*sky)*vec3(.85,.962,1.05),.38);
-    c*=1.-.26*wetness;
-    c+=vec3(.48,.64,.74)*glazeWet*wetness*.57;
+    c*=1.-.375*wetness;
+    c+=vec3(.399,.481,.587)*glazeWet*wetness*.424;
     c+=vec3(.012,.013,.015)*wetness*pow(spec,11.);
+    if(mirror.z>0.&&mirrorLevel>-.1&&world.y<.245&&n.y>.69){
+      float pool=noise(world.xz*.52)*.36+noise(world.xz*.157)*.47+noise(world.xz*1.77)*.17;
+      vec2 ripple=vec2(noise(world.xz*vec2(2.,9.)),noise(world.xz*vec2(6.,17.)))-.5;
+      vec2 loc=gl_FragCoord.xy*mirror.xy+ripple*vec2(.002,.012);
+      vec3 puddle=texture(reflected,clamp(loc,.002,.998)).rgb;
+      float depth=smoothstep(.267,.659,pool)*(.178+.527*pow(1.-view,2.));
+      c=mix(c,puddle*puddle,mirror.z*wetness*depth*flatness);
+    }
+  }
+  if(climate.y>0.&&!indoors){
+    float snow=m==78.?1.:mantleAmount(m,world,normalize(N+vec3(.00001)),uv,climate.y,cover(world));
+    c=settledSnow(c,world,n,snow,light,ao,sky);
   }
   // Soft highlight shoulder, slight aerial perspective.
   c=sqrt(max(c,vec3(.0001)));
   c=c*(1.+.131*c)/(1.+.161*c*c);
   float haze=1.-exp(-max(0.,distanceV-env.y)*env.z);
   vec3 farColor=mix(vec3(.754,.8,.842),vec3(.876,.707,.597),dusk);
+  farColor=mix(farColor,climate.y>.0?vec3(.855,.9,.943):vec3(.613,.677,.732),storm);
   c=mix(c,farColor,min(.965,haze));
   frag=vec4(c,1.);
 }`
@@ -364,7 +576,7 @@ precision highp float;
 in vec2 st;
 uniform vec3 rightV,upV,axis,skyDir;
 uniform vec4 lens;
-uniform float overview,rainSky;
+uniform float overview;
 out vec4 frag;
 ${weather}
 void main(){
@@ -373,7 +585,6 @@ void main(){
  vec3 paper=mix(vec3(.199,.276,.263),vec3(.787,.825,.792),clamp(st.y*.41+.56,0.,1.));
  paper+=.035*(noise(st*4.)-.5);
  sky=mix(sky,paper,overview);
- sky=mix(sky,vec3(.654,.704,.734)*(.74+dot(sky,vec3(.086,.19,.034))),rainSky*.84);
  frag=vec4(sky,1.);
 }`
 const skyVS=`#version 300 es
@@ -416,11 +627,11 @@ void main(){
    occlusion+=max(.0,dot(n,gap)/max(.001,dist)-.092)*(1.-smoothstep(radius*.11,radius*1.6,dist));
    v=mat2(-.7374,.67549,-.67549,-.7374)*v;
   }
-  c*=1.-min(.295,occlusion*.111);
+  c*=1.-min(.39,occlusion*.143);
   vec3 around=(texture(beauty,p+vec2(pixel.x,0.)).rgb+texture(beauty,p-vec2(pixel.x,0.)).rgb+
     texture(beauty,p+vec2(0.,pixel.y)).rgb+texture(beauty,p-vec2(0.,pixel.y)).rgb)/4.;
   float edge=clamp(length(c-around)*2.9-.089,0.,1.);
-  c=mix(c,around,.084+.395*edge);
+  c=mix(c,around,.065+.33*edge);
 
  }
  if(focus.z>.01&&d<10000.){
@@ -497,6 +708,28 @@ export class GPU{
     gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
     const anis=gl.getExtension('EXT_texture_filter_anisotropic')
     if(anis)gl.texParameterf(gl.TEXTURE_2D_ARRAY,anis.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,gl.getParameter(anis.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
+    gl.activeTexture(gl.TEXTURE11)
+    const carvings=gl.createTexture()
+    // Bind a complete one-pixel placeholder while away from the rear stair.
+    gl.activeTexture(gl.TEXTURE12)
+    this.rampTex=gl.createTexture()
+    gl.bindTexture(gl.TEXTURE_2D,this.rampTex)
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,null)
+    for(const edge of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,edge,gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
+    gl.activeTexture(gl.TEXTURE11)
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY,carvings)
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY,1+Math.floor(Math.log2(carvingSize)),gl.RGBA8,carvingSize,carvingSize,styles)
+    for(let i=0;i<styles;i++){
+      const {pixels}=engraving(i)
+      gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,i,carvingSize,carvingSize,1,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
+    }
+    gl.generateMipmap(gl.TEXTURE_2D_ARRAY)
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
+    for(const edge of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D_ARRAY,edge,gl.CLAMP_TO_EDGE)
+    if(anis)gl.texParameterf(gl.TEXTURE_2D_ARRAY,anis.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,gl.getParameter(anis.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
     gl.activeTexture(gl.TEXTURE2)
     const array=gl.createTexture()
     gl.bindTexture(gl.TEXTURE_2D_ARRAY,array)
@@ -535,6 +768,17 @@ export class GPU{
     gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE)
     if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw new Error('Depth buffer unavailable')
     gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+    this.region=[0,0,1]
+    const overhead=this.overhead={size:this.low?1024:1536,tex:gl.createTexture(),fb:gl.createFramebuffer()}
+    gl.activeTexture(gl.TEXTURE10);gl.bindTexture(gl.TEXTURE_2D,overhead.tex)
+    gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,overhead.size,overhead.size)
+    for(const edge of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,edge,gl.CLAMP_TO_EDGE)
+    for(const term of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,term,gl.NEAREST)
+    gl.bindFramebuffer(gl.FRAMEBUFFER,overhead.fb)
+    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,overhead.tex,0)
+    gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE)
+    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw new Error('Shelter map unavailable')
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null)
     this.memory=this.low?53000000:88000000
     this.backend='WebGL 2'
   }
@@ -558,6 +802,8 @@ export class GPU{
     const dir=a=>invert?[a[0],-a[1],a[2]]:a
     gl.uniform3fv(u.rightV,dir(cam.a));gl.uniform3fv(u.upV,dir(cam.b));gl.uniform3fv(u.axis,dir(cam.c))
     gl.uniform4f(u.lens,2*cam.lens/cam.aspect,2*cam.lens,1-2*cam.vp,this.near)
+    const intensity=this.strong?1:.52
+    gl.uniform2f(u.climate,this.wet?intensity:0,this.snow?intensity:0)
     gl.uniform3fv(u.skyDir,this.sun);gl.uniform1i(u.cloudMap,3);gl.uniform1f(u.dusk,this.dusk)
   }
   target(name,w,h,texture){
@@ -601,14 +847,21 @@ export class GPU{
     this.uniforms(pass,cam,invert)
     const u=pass.u
     gl.uniform1f(u.rollFade,this.rollFade)
-    gl.uniform3fv(u.eye,invert?[eye[0],-2.08-eye[1],eye[2]]:eye)
+    gl.uniform3fv(u.eye,invert?[eye[0],2*this.mirrorLevel-eye[1],eye[2]]:eye)
     gl.uniform3fv(u.rect,this.rect)
     gl.uniform1i(u.diffuse,0);gl.uniform1i(u.shadow,1);gl.uniform1i(u.maps,2)
-    gl.uniform1f(u.showers,this.wet?1:0)
+    gl.uniform1f(u.mirrorLevel,this.mirrorLevel)
+    if(!invert){
+      gl.uniform3fv(u.coverRegion,this.region)
+      gl.uniform1i(u.coverMap,10);gl.uniform1i(u.carvedMap,11);gl.uniform1i(u.rampMap,12)
+    }
     gl.uniform1f(u.hasMaps,1-smoothstepJS(260,420,span))
     gl.uniform1i(u.reflected,mirror&&!invert?4:3)
     gl.uniform3f(u.mirror,1/out.w,1/out.h,invert?-1:mirror)
-    gl.uniform4f(u.env,1/this.res,cam.walking?74:dist*.79,cam.walking?.00168:Math.min(.00238,.154/span),invert?0:1)
+    const weather=this.wet||this.snow
+    const fog=weather?(this.snow?.00663:.00737)*(this.strong?1:.672):.00238
+    gl.uniform4f(u.env,1/this.res,cam.walking?(weather?13:74):dist*(weather?.73:.79),
+       cam.walking?(weather?fog:.00168):Math.min(fog,(weather?.267:.154)/span),invert?0:1)
     let isCarved=false
     gl.uniform1f(u.carved,0)
     for(const m of visible){
@@ -616,7 +869,7 @@ export class GPU{
       if(isCarved!==!!m.geo.spout){isCarved=!isCarved;gl.uniform1f(u.carved,isCarved?1:0)}
       this.draw(m,true)
     }
-    this.uniforms(this.sky,cam,invert);gl.uniform1f(this.sky.u.rainSky,this.wet?1:0);gl.uniform1f(this.sky.u.overview,clamp((span*Math.min(1,cam.aspect*1.57)-240)/411,0,1))
+    this.uniforms(this.sky,cam,invert);gl.uniform1f(this.sky.u.overview,clamp((span*Math.min(1,cam.aspect*1.57)-240)/411,0,1))
     gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3)
   }
   setRain(cam,visible,strong,time){
@@ -625,8 +878,38 @@ export class GPU{
     this.rain.stage(cam,visible,strong)
     this.rain.paint(time)
   }
+  shelter(cam,visible,key){
+    const gl=this.gl,{fb,size}=this.overhead
+    const width=cam.walking?148:clamp(cam.span*Math.max(1,cam.aspect)*1.91,32,1330)
+    const tile=width/size
+    const snap=x=>Math.round(x/tile)*tile
+    const region=cam.walking?[snap(cam.eye[0]),snap(cam.eye[2]),width]:[snap(cam.x),snap(cam.z),width]
+    const id=key+' '+region
+    if(this.coverKey===id)return
+    this.region=region;this.coverKey=id
+    gl.bindFramebuffer(gl.FRAMEBUFFER,fb)
+    gl.viewport(0,0,size,size)
+    gl.clear(gl.DEPTH_BUFFER_BIT)
+    const {p,u}=this.depth
+    gl.useProgram(p);gl.uniform3fv(u.rect,region);gl.uniform3fv(u.skyDir,[0,1,0])
+    gl.uniform1f(u.rollFade,this.rollFade)
+    for(const m of visible){
+      const a=m.geo
+      if(a.cast&&!a.leaves&&Math.abs(a.x-region[0])<=width*.5+a.r&&Math.abs(a.z-region[1])<=width*.5+a.r)this.draw(m,true)
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+  }
   render(world,cam,visible){
     const {w,h,span,dist}=cam,gl=this.gl
+    if(!this.rampReady&&visible.some(m=>m.geo.name==='九龙大石雕')){
+      const {size,rows,pixels}=engraving(3)
+      gl.activeTexture(gl.TEXTURE12)
+      gl.bindTexture(gl.TEXTURE_2D,this.rampTex)
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,size,rows,0,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
+      gl.generateMipmap(gl.TEXTURE_2D)
+      this.rampReady=true
+      gl.activeTexture(gl.TEXTURE0)
+    }
     world.evict(m=>{
       if(m.buffer){gl.deleteBuffer(m.buffer);gl.deleteVertexArray(m.vao)}
     },this.memory)
@@ -644,7 +927,7 @@ export class GPU{
     const height=cam.walking?10:cam.y
     const centerX=cam.eye[0]-reach*cam.c[0]-height*sun[0]/sun[1]
     const centerZ=cam.eye[2]-reach*cam.c[2]-height*sun[2]/sun[1]
-    const radius=cam.walking?(this.dusk?152:111):clamp(span*Math.max(1,cam.aspect)*.871,this.dusk?64:32,this.dusk?720:633)
+    const radius=cam.walking?(this.dusk?152:111):clamp(span*Math.max(1,cam.aspect)*.871,this.dusk?43:11,this.dusk?720:633)
     // Snap the shadow projection to world texels so slow pans do not shift its sample grid.
     const width=2*radius, unit=width/this.res
     const snap=n=>Math.round(n/unit)*unit
@@ -667,14 +950,18 @@ export class GPU{
       for(const m of visible)if(m.geo.cast&&m.geo.leaves)this.draw(m,true)
       gl.disable(gl.POLYGON_OFFSET_FILL);gl.bindFramebuffer(gl.FRAMEBUFFER,null)
     }
-    const mirror=(1-smoothstepJS(202,258,span))*smoothstepJS(0,1,cam.eye[1])*
+    if(this.wet||this.snow)this.shelter(cam,visible,key)
+    const river=(1-smoothstepJS(202,258,span))*smoothstepJS(0,1,cam.eye[1])*
       Math.max(smoothstepJS(257,316,cam.z),smoothstepJS(275,335,Math.abs(cam.x)),smoothstepJS(370,431,-cam.z))
+    const puddles=this.wet?(1-smoothstepJS(135,214,span))*(1-smoothstepJS(13,26,cam.y))*smoothstepJS(.1,1.2,cam.eye[1]):0
+    this.mirrorLevel=river>0?-1.04:0
+    const mirror=river>0?river:puddles
     const ref=mirror?this.target('reflection',Math.max(1,Math.round(W*.422)),Math.max(1,Math.round(H*.422)),4):null
     if(ref)this.pass(cam,visible,ref,true,0)
     const target=this.target('output',W,H,6)
     this.pass(cam,visible,target||{w:W,h:H,fb:null},false,ref?mirror:0)
     if(target){
-      const back=this.wet?this.target('still',W,H,8):null
+      const back=(this.wet||this.snow)?this.target('still',W,H,8):null
       gl.bindFramebuffer(gl.FRAMEBUFFER,back?.fb??null);gl.viewport(0,0,W,H)
       gl.disable(gl.DEPTH_TEST)
       const {p,u}=this.finish

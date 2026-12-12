@@ -1,11 +1,12 @@
 import {Mesh,TAU,norm,mul,add,rng,M} from './geometry.js'
+import {Skyfall} from './weather.js'
 import {mouth} from './dragon.js'
 import {floorH} from './stone.js'
 // Horizontal outlet speed is illustrative. Time of flight is solved from the
 // elevation of the next terrace. Radius decreases as the water accelerates.
 export function fall(p,strong=true){
   const src=mouth(p),s=rng(41+p.key*619),speed=(1.14+s()*.68)*(strong?1:.49)
-  const fall=.35,ground=p.tier*floorH+(p.tier===0?.005:.009)
+  const fall=.35,ground=p.ground??(p.tier*floorH+(p.tier===0?.069:.009))
   const end=(Math.sqrt(fall*fall+19.62*(src[1]-ground))-fall)/9.81
   const at=t=>[src[0]+p.dx*t*speed,src[1]-fall*t-4.905*t*t,src[2]+p.dz*t*speed]
   const width=(strong?.043:.024)*(.88+.26*s())
@@ -16,15 +17,15 @@ export function streams(cam,visible,strong){
   for(const {geo:{spout:p}} of visible){
     if(!p)continue
     const d=Math.hypot(p.x-cam.eye[0],p.z-cam.eye[2])
-    if(d>82)continue
+    if(d>138)continue
     const {speed,end,at,width,fall:dropSpeed}=fall(p,strong)
     const rng1=rng(p.key*436+71)
-    const A=[p.dz,0,-p.dx],n=d<7?24:d<20?12:7,parts=d<7?46:d<20?22:12
+    const A=[p.dz,0,-p.dx],n=d<7?24:d<20?12:d<43?7:4,parts=d<7?46:d<20?22:d<43?12:6
     const phase=rng1()*5
     let last
     for(let k=0;k<=parts;k++){
       const f=k/parts,t=end*f,center=at(t),down=dropSpeed+9.81*t
-      const radius=width*Math.sqrt(speed/Math.hypot(speed,down))*(1+f*.21)
+      const radius=width*Math.max(1,Math.min(1.57,d*.019))*Math.sqrt(speed/Math.hypot(speed,down))*(1+f*.21)
       const B=norm([p.dx*down,speed,p.dz*down])
       const row=[]
       for(let j=0;j<=n;j++){
@@ -64,6 +65,32 @@ export function streams(cam,visible,strong){
       }
     }
   }
+  // Short runnels and free-falling beads under the eaves. Absolute positions
+  // are supplied by the actual drip tiles, including the swept corners.
+  for(const {drips} of visible){
+    if(!drips)continue
+    for(const [x,y,z,dx,dz] of drips){
+      const d=Math.hypot(x-cam.eye[0],y-cam.eye[1],z-cam.eye[2])
+      if(d>23||!cam.intersects({x,y:y-1.5,z,r:2}))continue
+      const seed=rng(Math.floor(21357*x+947*z))
+      if(seed()>(strong?.86:.27))continue
+      const phase=seed(),length=.018+(strong?.23:.053)*seed()
+      const size=(.0033+seed()*.0038)*(strong?1:.68)
+      const a=[x,y+.008,z],b=[x+dx*.02,y-length,z+dz*.02]
+      g.rod(a,b,size*1.19,0xd3edfc,M.wood,5,size*.43)
+      const count=strong?5:2
+      for(let i=0;i<count;i++){
+        const t=phase+(i+.27*seed())/count
+        const r=size*(.46+.64*seed())
+        const long=.013+.047*seed()
+        const normal=[dx*(.085+.1*seed()),-.99,dz*(.085+.1*seed())]
+        for(const v of [[1,0,0],[0,0,1]]){
+          g.quad(add(b,[0,long,0]),add(b,mul(v,r)),add(b,[0,-long*.41,0]),add(b,mul(v,-r)),
+            0xc1eeff,M.stair,[t,0,t,0,t,0,t,0],1,normal)
+        }
+      }
+    }
+  }
   return {data:g.finish()}
 }
 
@@ -92,6 +119,12 @@ void main(){
     float a=uv.x*6.2831853;
     float f=(uv.y-clockV*.69);
     q+=normal*(.0026*sin(a*3.+f*42.)+.0012*sin(a*5.-f*112.));
+  }else if(kind==22.){
+    float u=fract(uv.x+clockV*1.074);
+    q+=normal*vec3(u,4.24*u*u+.52*u,u);
+    age=u;
+  }else if(kind==6.){
+    age=.174+.174*sin(uv.y*9.-clockV*17.);
   }else if(kind==4.){
     age=uv.x;
   }else if(kind==0.){
@@ -125,7 +158,17 @@ void main(){
     frag=vec4(col*vec3(.47,.56,.64),.68*(1.-smoothstep(.12,1.,age)));return;
   }
   if(kind!=14.){
-    float a=kind==0.?.64:.39;
+    if(kind==6.){
+      vec3 V=normalize(view);
+      float F=pow(1.-clamp(dot(normalize(normal),V),0.,1.),2.6);
+      if(dot(normalize(normal),V)<0.)discard;
+      float flow=tex.y-clockV*2.41;
+      float wave=.53*sin(flow*9.+tex.x*19.)+.27*sin(flow*31.+tex.x*5.);
+      vec3 tinted=texture(still,p+normal.xy*.008*(1.+.23*wave)).rgb*vec3(.74,.86,.92);
+      vec3 color=mix(tinted,vec3(.638,.797,.881),.195+F*.55)+.067*wave+.224*pow(.5+.5*sin(tex.x*6.283+wave),9.);
+      frag=vec4(color,.831*(1.-smoothstep(.66,1.,tex.y)));return;
+    }
+    float a=kind==0.?.64:kind==22.?.66:.39;
     frag=vec4(.87,.946,.97,a*(1.-smoothstep(.48,1.,age)));return;
   }
   vec3 N=normalize(normal),V=normalize(view);
@@ -150,6 +193,7 @@ export class Rain{
   constructor(gpu,compile,skyVS){
     this.gpu=gpu
     const gl=gpu.gl
+    this.skyfall=new Skyfall(gpu,compile)
     this.shader=compile(gl,vs,fs)
     this.back=compile(gl,skyVS,copy)
   }
@@ -157,7 +201,7 @@ export class Rain{
     const gpu=this.gpu,gl=gpu.gl
     this.cam=cam
     if(this.mesh?.buffer){gl.deleteBuffer(this.mesh.buffer);gl.deleteVertexArray(this.mesh.vao)}
-    this.mesh=streams(cam,visible,strong)
+    this.mesh=gpu.wet?streams(cam,visible,strong):null
     gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,gpu.still.color)
   }
   paint(t){
@@ -173,7 +217,8 @@ export class Rain{
     gl.uniform4f(u.lens,2*cam.lens/cam.aspect,2*cam.lens,1-2*cam.vp,gpu.near)
     gl.uniform1f(u.clockV,t)
     gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
-    gpu.draw(this.mesh)
+    if(this.mesh?.data.length)gpu.draw(this.mesh)
+    this.skyfall.paint(cam,t)
     gl.disable(gl.BLEND)
   }
 }
