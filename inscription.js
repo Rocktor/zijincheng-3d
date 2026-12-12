@@ -1,3 +1,4 @@
+import {resource} from './resource.js'
 import {M,C,sides,lerp} from './geometry.js'
 
 // Five stone slabs share a bevelled frame on the outside of Shenwumen.
@@ -17,8 +18,11 @@ const slabs=[
 ]
 export async function inscription(){
   const photo=new Image()
-  photo.src=new URL('./assets/shenwumen.jpg',import.meta.url).href
-  await photo.decode()
+  await resource('./assets/shenwumen.jpg',async response=>{
+    const url=URL.createObjectURL(await response.blob())
+    photo.src=url
+    try{await photo.decode()}finally{URL.revokeObjectURL(url)}
+  })
   const tmp=document.createElement('canvas')
   tmp.width=photo.naturalWidth;tmp.height=photo.naturalHeight
   const ctx=tmp.getContext('2d',{willReadFrequently:true})

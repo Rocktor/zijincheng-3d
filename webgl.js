@@ -1,3 +1,4 @@
+import {resource} from './resource.js'
 import {engraving,carvingSize,styles} from './relief.js'
 import {mantle} from './weather.js'
 import {Rain} from './rain.js'
@@ -656,9 +657,10 @@ void main(){
 }`
 const files=['flags','flags-n','ashlar','ashlar-n','plaster','plaster-n','brick','brick-n']
 async function bitmap(name,small=false){
- const res=await fetch(new URL('./assets/'+name+'.webp',import.meta.url))
- if(!res.ok)throw Error('材质读取失败 '+name)
- const blob=await res.blob()
+ const blob=await resource('./assets/'+name+'.webp',response=>{
+   if(response.headers.get('content-type')?.includes('text/html'))throw Error('材质读取失败 '+name)
+   return response.blob()
+ })
  const panorama=name==='sky'||name==='evening'
  const resolution=small?(panorama?2048:512):(panorama?3072:1024)
  try{

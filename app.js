@@ -1,3 +1,4 @@
+import {resource} from './resource.js'
 import {rainView,rainStopIndex,crest,roofIndex,ridgeView} from './shots.js'
 import {dragonView} from './screen.js'
 import {streams} from './rain.js'
@@ -298,13 +299,14 @@ function failure(e){
 }
 async function start(){
   const plaqueReq=inscription()
-  const planReq=fetch('./plan.json').then(r=>{if(!r.ok)throw Error('轮廓数据加载失败');return r.json()})
+  const planReq=resource('./plan.json',r=>r.json())
   const gl=location.search.includes('compat=1')?null:canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:true,powerPreference:'high-performance'})
   const mapReq=gl?surfaces().catch(()=>null):null
-  await Promise.all([document.fonts.load('48px Brush','太和殿'),document.fonts.load('48px Kai','紫禁城宮門')]).catch(()=>{})
+  const fonts=Promise.allSettled([document.fonts.load('48px Brush','太和殿'),document.fonts.load('48px Kai','紫禁城宮門')])
+  const [plaque,footprints]=await Promise.all([plaqueReq,planReq,fonts])
   $('progress').textContent='正在绘制建筑纹样'
-  const assets=textures(await plaqueReq)
-  plan=await planReq
+  const assets=textures(plaque)
+  plan=footprints
   world=build(plan)
   const imgs=await mapReq
   if(gl&&imgs){
