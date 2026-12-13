@@ -1,3 +1,4 @@
+import {vertexBase} from './indexed.js'
 import {cellSize as size,Footing,Stride} from './steps.js'
 import {M,clamp,TAU} from './geometry.js'
 
@@ -115,10 +116,10 @@ class Floors extends Footing{
       const p=mesh.data,bytes=new Uint8Array(p.buffer,p.byteOffset,p.byteLength)
       const index=mesh.index,count=index?index.length:p.length/7
       for(let j=0;j<count;j+=3){
-        const i=(index?index[j]:j)*7
+        const base=vertexBase(index,j),i=(index?base+index[j]:j)*7
         const t=bytes[i*4+23]
         if(t===M.water||t===M.needles||t===M.foliage||t===M.willow||t===M.leaf)continue
-        const second=index?index[j+1]*7:i+7,third=index?index[j+2]*7:i+14
+        const second=index?(base+index[j+1])*7:i+7,third=index?(base+index[j+2])*7:i+14
         const a=p[i],b=p[i+2],c=p[second],d=p[second+2],u=p[third],v=p[third+2]
         const minX=Math.min(a,c,u),maxX=Math.max(a,c,u),minZ=Math.min(b,d,v),maxZ=Math.max(b,d,v)
         if(maxX<X||minX>R||maxZ<Z||minZ>F)continue

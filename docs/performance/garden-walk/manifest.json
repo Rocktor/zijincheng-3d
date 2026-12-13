@@ -1,0 +1,86 @@
+{
+  "version": "V18.1-garden-walk-2",
+  "profiles": [
+    "repeat",
+    "repeat2",
+    "mobile",
+    "mobile2",
+    "mobile3",
+    "desktop",
+    "gate",
+    "repeat-release",
+    "mobile-release",
+    "desktop-release",
+    "gate-release"
+  ],
+  "tools": {
+    "node": "24.24.0",
+    "chromium": "138.0.7204.0",
+    "esbuild": "0.25.12"
+  },
+  "sourceSHA256": {
+    "base": {
+      "scene.js": "4440137fc9a8bc9ff875a9a2fd3f1365f73eccab999cb799f808eb8294cd4ea6",
+      "webgl.js": "8926508d42d367bc3f6cf4f13c20d61f28d547fcf041539a0b6194a3838d31b4",
+      "walk.js": "b86a4c686dddd47176a1542f8cce983e8b51461316575c415ea8144b3669a477",
+      "indexed.js": "782da9df506d82b46b48f92bfe84d4a7f869fb9180b95c921a26d319c0e83cfa",
+      "meter.js": "1a7253c4df735645232d2afa7e7919c7b538f04924e3488b044169cf3384f858"
+    },
+    "trial": {
+      "scene.js": "7091935cdb59514dffe0f1c0e16a69bbbea17a5b9019ebc02885c1d6d60da035",
+      "webgl.js": "da6bff15c7d8bb1554b876a9752262b7915a4560ab6afc9f90a4bf5b5a789ad3",
+      "walk.js": "4574697f8c664881c19d7fd8dadb8acc182dd271f15c1b4a23535d9167850c79",
+      "indexed.js": "7a5821d3a69c7040748708267010d6ee26bac07cade946b70baf3cdce35af36e",
+      "meter.js": "0d411aeae073a7132715f60239bdd566b1cd4c144714664ddc55d25d485acab6"
+    },
+    "publicV18": {
+      "scene.js": "4440137fc9a8bc9ff875a9a2fd3f1365f73eccab999cb799f808eb8294cd4ea6",
+      "webgl.js": "5237cb910eebfe441055d4c991f0f37d3aa4dd6203f4b144f366391c609132dd",
+      "walk.js": "b86a4c686dddd47176a1542f8cce983e8b51461316575c415ea8144b3669a477",
+      "indexed.js": "782da9df506d82b46b48f92bfe84d4a7f869fb9180b95c921a26d319c0e83cfa",
+      "meter.js": "1a7253c4df735645232d2afa7e7919c7b538f04924e3488b044169cf3384f858"
+    },
+    "release": {
+      "scene.js": "7091935cdb59514dffe0f1c0e16a69bbbea17a5b9019ebc02885c1d6d60da035",
+      "webgl.js": "32f9e885f66f07ef7dfd037e87edfac97de580017cf02189ccb718f469834ed7",
+      "walk.js": "4574697f8c664881c19d7fd8dadb8acc182dd271f15c1b4a23535d9167850c79",
+      "indexed.js": "7a5821d3a69c7040748708267010d6ee26bac07cade946b70baf3cdce35af36e",
+      "meter.js": "e66fc55f5673841f193f2532be6bc4d768b08949c8f773fb6d8f337d329cf333",
+      "palace.js": "1e9357f13275fecf4b8da89f8de6ff5b6aa9f14eb7d091cc6401ba26a8a6ae8c"
+    }
+  },
+  "patchSHA256": "7334e6db0bc141f98a2391046d3a613d559aa1e4198a80b9513e80d1076f91d1",
+  "files": {
+    "README.md": "47bf8476a531fdd934f3e9076b8788fbbaba89b5beae98cc6b1a747f679745b2",
+    "audit.mjs": "f8f5619b0cf79e83eb2de035eb58cd43025f8d54a9d3a99393f7148f3361a78b",
+    "browser.py": "500d8a0cc866a73253d0b854b31a4e63b22a5a3a1c06295d6566fdcfbe0bde2b",
+    "data/browser.json.gz": "9398f3b67b6b85d230f55cd946ca0a43e64f9af660515b85453f4376e991803f",
+    "data/desktop-base.json.gz": "0d2d0cc14b6e48cae049565c283ee7b1e40fa57b24e7686f2a9ef0c8b2a01421",
+    "data/desktop-release-base.json.gz": "9b39008e849dff89180efc8e97e60e88213ff0a4f0f43fa5a7a625c6446348df",
+    "data/desktop-release-trial.json.gz": "b9636c29b7ceebd8cdf6ff3c1bd35d1662533757b8e0212baadc022fab9bb7a3",
+    "data/desktop-trial.json.gz": "4d910bab16bb268c960be448033524003f1ddafa3be0786b48775801cec26cf2",
+    "data/gate-base.json.gz": "0c68cb7a77eb0a4c33ecb335fc6d4bfac437affe3f5ccb71f0e7a776f6c33a8b",
+    "data/gate-release-base.json.gz": "11735f37c786f3473c403ddcf75aa5aa0524fb0a7323c28ffca4cae5fd3100be",
+    "data/gate-release-trial.json.gz": "e10d69599bf4015c831577ef3035a22575985da12ec145a2c7b146c42888c83b",
+    "data/gate-trial.json.gz": "10acec9493c0e3a24fee0d257ad2e66ddf18cab4126df2772828ab6dc9bb86bb",
+    "data/mobile-base.json.gz": "c519f8bda434e3aea71d5ce26620865a2277e0b1155ed836edc3f20b0af21993",
+    "data/mobile-release-base.json.gz": "e5d1447ed7a13d0b5edbfcc77cfa8e171960d45fa1189f29061ec2d67eceaf59",
+    "data/mobile-release-trial.json.gz": "23a4bb04c2102611971e104ea2ff5af732311092b7ef9b44dc16c7c7ea9aa289",
+    "data/mobile-trial.json.gz": "63dfde67ec9b0e35278c448733677d08746ec05cbe8fd38fb87ba408e7c73872",
+    "data/mobile2-base.json.gz": "da17a63d6e4faa9f0c6421731c7f46c5746f81bd5d25ec12830e7acf2682858b",
+    "data/mobile2-trial.json.gz": "b13015994d2370c3da189d91102bbdee043ae02b4cec7a7eb89648f29b35be5e",
+    "data/mobile3-base.json.gz": "e16e2a7b741087406d6062744414515121c22556c99496bfe886e298e3288b0e",
+    "data/mobile3-trial.json.gz": "c9493b2f303683b6037277363c8eefa64769e4e7095e1d251d60173d16545f78",
+    "data/pages.json": "d9b93a3ad97a9afe27eb411627e6f302a344e10fb9788ca3c505c7ade8da11fb",
+    "data/repeat-base.json.gz": "fca7991359e1b30e0895a46b8a0c6d4045a08a793b41f5db4fdaf99d26ab8734",
+    "data/repeat-release-base.json.gz": "712a88000f681ceb089e68dc0189aa3fb1e7a53414672bba58ab505610d99e0e",
+    "data/repeat-release-trial.json.gz": "e3f29bcaee783a64e1a2a2d7f49c0661002ac922554842f2b682876668bc5296",
+    "data/repeat-trial.json.gz": "ff3f03493bb6fa5f3e03a94644301533dc2688cff4e20cffc01ba60cb2ccad7e",
+    "data/repeat2-base.json.gz": "bf61564f6b7abf86fefcab7f476ebaf6018111432c6bd2bac2c31a10f5771310",
+    "data/repeat2-trial.json.gz": "e1d7e4d20ee349e76bb4004e249ff4d3b5e231f8fc5f468b7a106be7afa9b35c",
+    "data/touch.json.gz": "0f7e9ec806713a4e1ed286ded896beaaf647d5b818fdb821ea204ce9a1cc072b",
+    "probe.mjs": "a9e8e9f5cab36588aa9beb149e26300e8d7a1a26f565e83bab0d8c26c9c9c7ed",
+    "verify-meter.mjs": "074410ebb6dd752a5e267128447d62673c53633cc92bcc400afd6e1b62e5e113",
+    "verify-pages.mjs": "f3ba322a56dd17b8811c53d5a32238756650777d4ad4b9aa5b4792f0456f84f0"
+  }
+}

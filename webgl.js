@@ -1,5 +1,5 @@
 import {emulated,visibility,dimensions,idsVertex,idsFragment} from './coverage.js'
-import {clippedDraw} from './indexed.js'
+import {clippedDraw,drawRange,vertexBase,bindElements} from './indexed.js'
 import {waterWindows,reflectedTest} from './water.js'
 import {viewTest,shadowTest} from './visibility.js'
 import {resource} from './resource.js'
@@ -1811,20 +1811,27 @@ export class GPU{
       mesh.buffer=gl.createBuffer()
       gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buffer);gl.bufferData(gl.ARRAY_BUFFER,mesh.data,gl.STATIC_DRAW)
       mesh.vao=gl.createVertexArray();gl.bindVertexArray(mesh.vao)
-      if(mesh.index){
-        mesh.elements=gl.createBuffer()
-        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,mesh.elements)
-        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,mesh.index,gl.STATIC_DRAW)
+      if(mesh.index)bindElements(this,mesh)
+      const pages=mesh.index?.pages
+      if(pages)mesh.extraVaos=[]
+      for(let j=0;j<(pages?.length||1);j++){
+        const offset=j?vertexBase(mesh.index,pages[j])*28:0
+        if(j){
+          const vao=gl.createVertexArray()
+          mesh.extraVaos.push(vao)
+          gl.bindVertexArray(vao)
+          gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,mesh.elements)
+        }
+        gl.vertexAttribPointer(0,3,gl.FLOAT,false,28,offset)
+        gl.vertexAttribPointer(1,2,gl.FLOAT,false,28,offset+12)
+        gl.vertexAttribPointer(2,4,gl.UNSIGNED_BYTE,false,28,offset+20)
+        gl.vertexAttribPointer(3,4,gl.UNSIGNED_BYTE,false,28,offset+24)
+        for(let i=0;i<4;i++)gl.enableVertexAttribArray(i)
       }
-      gl.vertexAttribPointer(0,3,gl.FLOAT,false,28,0)
-      gl.vertexAttribPointer(1,2,gl.FLOAT,false,28,12)
-      gl.vertexAttribPointer(2,4,gl.UNSIGNED_BYTE,false,28,20)
-      gl.vertexAttribPointer(3,4,gl.UNSIGNED_BYTE,false,28,24)
-      for(let i=0;i<4;i++)gl.enableVertexAttribArray(i)
     }else gl.bindVertexArray(mesh.vao)
     if(mesh.index){
       const type=mesh.index.BYTES_PER_ELEMENT===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT
-      if(!clippedDraw(gl,mesh,type,clip))gl.drawElements(gl.TRIANGLES,mesh.index.length,type,0)
+      if(!clippedDraw(gl,mesh,type,clip))drawRange(gl,mesh,type,0,mesh.index.length)
       return
     }
     const count=mesh.data.length/7

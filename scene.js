@@ -1,4 +1,4 @@
-import {pack,unpack} from './indexed.js'
+import {pack,unpack,vertexBase,releaseElements} from './indexed.js'
 import * as registry from './anchors.js'
 import {concealment} from './visibility.js'
 const {anchors,blocks=[]}=registry
@@ -116,7 +116,10 @@ export class World{
     this.indexed=false
     this.cancelHill?.()
     for(const m of this.loaded){
-      m.buffer=m.vao=m.elements=null
+      // The GL context is gone. Drop shared ownership without issuing
+      // GL commands, even if an async loader still holds the renderer.
+      if(m.shared)releaseElements(m)
+      m.buffer=m.vao=m.elements=m.extraVaos=m.partialBounds=null
       if(!m.index)continue
       this.bytes-=m.data.byteLength+(m.index?.byteLength||0)
       m.data=unpack(m.data,m.index)
@@ -251,8 +254,9 @@ export class World{
   }
   releaseBuffers(m,gl){
     if(gl&&m.buffer){gl.deleteBuffer(m.buffer);gl.deleteVertexArray(m.vao)}
-    if(gl&&m.elements)gl.deleteBuffer(m.elements)
-    m.buffer=m.vao=m.elements=null
+    if(gl&&m.extraVaos)for(const vao of m.extraVaos)gl.deleteVertexArray(vao)
+    releaseElements(m,gl)
+    m.buffer=m.vao=m.elements=m.extraVaos=null
   }
   evict(cleanup,limit){
     if(this.bytes<limit)return
@@ -309,10 +313,10 @@ export function raycast(cam,view,x,y){
     const p=mesh.data,index=mesh.index,length=index?index.length:p.length/7
     const bytes=mesh.geo.leaves?new Uint8Array(p.buffer,p.byteOffset,p.byteLength):null
     for(let f=0;f<length;f+=3){
-      const t=(index?index[f]:f)*7
+      const base=vertexBase(index,f),t=(index?base+index[f]:f)*7
       // Cutout leaf cards contain mostly empty space. Pick trunks or objects behind them.
       if(bytes&&(bytes[t*4+23]===65||bytes[t*4+23]===66||bytes[t*4+23]===194))continue
-      const B=index?index[f+1]*7:t+7,C=index?index[f+2]*7:t+14
+      const B=index?(base+index[f+1])*7:t+7,C=index?(base+index[f+2])*7:t+14
       const x=p[t],y=p[t+1],z=p[t+2],l=p[B]-x,m=p[B+1]-y,n=p[B+2]-z
       const i=p[C]-x,j=p[C+1]-y,k=p[C+2]-z
       const r=v*k-w*j,s=w*i-u*k,o=u*j-v*i,D=l*r+m*s+n*o
