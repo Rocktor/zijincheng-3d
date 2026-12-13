@@ -21,7 +21,7 @@ const plum=0x52201b,cedar=0x70251b,dark=0x301917,cherry=0x923825,wheat=0xffcf60,
 // [board, height, depth, clear field width, field height, pitch, focal
 // point, camera distance, vertical span, min portrait width]
 export const rooms={
-  4:[38,5.34,-.842,3.576,.932,.109,2.938,8.88,11.48,16.884],
+  4:[38,5.312,-3.497,3.243,.814,.131,3.202,8.932,10.423,13.882],
   5:[39,6.165,-1.148,4.119,1.294,.115,2.829,7.888,12.09,16.756],
   7:[37,6.817,-2.623,4.018,.824,.114,3.072,8.762,12.963,18.81],
   8:[40,4.712,-1.973,3.183,1.245,.086,3.415,6.728,8.348,10.72],
@@ -50,17 +50,32 @@ function couplet(g,pair,dir,x,y,z,w,h,l){
  const mat=pair<2?M.legend+2*pair+k:M.scrolls+(pair-2)*2+k
  const tone=[0xfbc251,0xffbe3e,0xedbd6a,0xedbd6a,0xdca96a,0xd2b171,0xdca96a][pair]
  const height=h*.917/n
+ if(pair===0){
+   // The long boards sit on the front of the two rear posts. The narrow
+   // reveals are red lacquer and dull bronze, not wide strips of gold.
+   g.box(x,y,z-.074,w,h,.143,0x65281b,B)
+   const border=w*.102
+   plate(g,x,y+.013,z,w-.026,h-.026,0x955b32,B)
+   rim(g,x,y+w*.029,z+.008,w*.942,h-w*.058,w*.038,0x8b6749,B)
+   rim(g,x,y+w*.061,z+.014,w*.878,h-w*.122,w*.024,0xb33c24,M.vermilion)
+   rim(g,x,y+w*.085,z+.017,w*.83,h-w*.17,w*.011,0xe1af62,G)
+   inkFace(g,309+k,mat,x,y+border,z+.009,w*.812,h-2*border)
+   if(l){
+     for(const Y of [y+.181,y+h-.181]){
+       g.box(x,Y,z-.158,w*.721,.076,.079,0x5e2417,B)
+     }
+     g.rod([x,y+h-.045,z-.107],[x,y+h+.116,z-.186],.021,0x806044,M.bronze,8)
+   }
+   return
+ }
  g.box(x,y,z-.071,w,h,.128,pair>1?0x6e4020:0x7e361d,B)
  plate(g,x,y+w*.067,z,w*.864,h-w*.134,tone)
  rim(g,x,y+w*.045,z+.009,w*.91,h-w*.09,w*.026,0xd6a762)
  if(l>1)rim(g,x,y+w*.087,z+.013,w*.824,h-w*.174,w*.012,0xac802a)
- if(pair<2){
-   const u=pair===0?.827:.597
-   inkFace(g,309+pair*3+k,mat,x,y+w*.091,z+.005,w*u,h-w*.182)
-   if(pair===1){
+ if(pair===1){
+   inkFace(g,312+k,mat,x,y+w*.091,z+.005,w*.597,h-w*.182)
      rim(g,x,y+w*.081,z+.011,w*.629,h-w*.162,w*.014,0x965421)
      rim(g,x,y+w*.064,z+.014,w*.704,h-w*.128,w*.022,0xefbd66)
-   }
  }else for(let j=0;j<n;j++){
    const U=(j%4)*.25,V=Math.floor(j/4)*.25
    const f=.003
@@ -303,8 +318,9 @@ function throneGroup(g,l,id){
  if(id===21)return huangjiSeat(g,l)
  if(id===4){
    g.box(0,.003,-.501,6.843,.188,6.293,plum,B)
-   carpet(g,0,.199,-.501,6.823,6.259,M.imperialMat,0xefdeca)
-   g.box(0,.035,2.678,6.834,.137,.1,0xb88849,B)
+   carpet(g,0,.199,-.501,6.823,6.259,M.zhongheRug,0xfff7ee)
+   g.box(0,.035,2.678,6.834,.137,.1,0x6b321c,B)
+   if(l)for(const y of [.054,.143])g.box(0,y,2.729,6.826,.014,.016,0xb18a52,G)
    return stateThrone(g,l,id,.196)
  }
  if(id===5)stateThrone(g,l,id,dais(g,l,id))
@@ -429,7 +445,7 @@ function innerWall(g,l,plan,S,W,D,v,side){
        if(l)plate(g,x,.157,.093,w-.102,1.039,0xad9081,M.wainscot,[0,0,w/1.28,1])
        continue
      }
-     const window=kind==='W',b=(w-.341)/panes,paint=plan.key===5?0x941e1a:0x872222
+     const mid=plan.key===4,window=kind==='W',b=(w-.341)/panes,paint=plan.key===5?0x941e1a:0x872222
      g.box(x,.013,0,w+.012,5.203,.102,wood,B)
      for(let a of sides)g.box(x+a*(w-.115)*.5,.02,.023,.171,5.328,.264,paint,B)
      if(window){
@@ -439,17 +455,25 @@ function innerWall(g,l,plan,S,W,D,v,side){
      for(let j=0;j<panes;j++){
        const X=x+b*(j+.5-panes*.5)
        g.box(X,window?1.26:.133,.083,b-.01,window?3.87:4.997,.077,paint,B)
-       const H=plan.key===4?3.007:2.826,bottom=window?1.462:1.618
+       const H=mid?2.731:2.826,bottom=window?1.462:1.618
        const width=b-.189
        if(!window){
          plate(g,X,.293,.126,b-.155,1.081,0xd2a992,M.redSkirt)
          g.box(X,.114,.103,b,.082,.132,wood,B)
        }
        if(width>.074){
-         for(let [y,h] of [[bottom,H],[bottom+H+.119,5.018-bottom-H]]){
+         for(let [y,h] of mid?[[bottom,H]]:[[bottom,H],[bottom+H+.119,5.018-bottom-H]]){
            if(h<.112)continue
            // Keep the scale of the six-petal cells the same at a corner.
-           plate(g,X,y,.129,width,h,0xfae9d6,M.linghuaPaper,[0,0,width/1.833,h/1.833])
+           if(mid&&!g.openingInk){
+             plate(g,X,y,.129,width,h,0xfff5eb,M.zhonghePaper,[0,0,1.5,h/1.338])
+             if(l){
+               // Long rails give the diagonal pattern a solid edge at a grazing angle.
+               for(let n=1;n<3;n++)g.box(X+width*(n/3-.5),y,.147,.031,h,.034,0x5d3023,B)
+               g.box(X,y+h+.146,.14,width+.013,.076,.051,0x561c19,B)
+             }
+           }else if(mid)plate(g,X,y,.129,width,h,C.white,M.zhonghePaper)
+           else plate(g,X,y,.129,width,h,0xfae9d6,M.linghuaPaper,[0,0,width/1.833,h/1.833])
            if(l)for(let q of sides)g.box(X,y+(h+.028)*(1+q)*.5-.048,.147,width+.071,.056,.065,0x60221b,B)
          }
        }
@@ -458,21 +482,28 @@ function innerWall(g,l,plan,S,W,D,v,side){
          if(!window)g.box(X,1.439,.14,b-.082,.029,.04,0xb88350,G)
        }
      }
-     g.box(x,5.092,.036,w,.226,.335,paint,B)
-     g.box(x,5.293,.012,w,2.311,.21,wood,B)
-     if(plan.key===4){
+     g.box(x,mid?4.856:5.092,.036,w,.226,.335,paint,B)
+     g.box(x,mid?5.043:5.293,.012,w,mid?2.561:2.311,.21,wood,B)
+     if(mid){
        // Three high openings per bay seen between the red transom
        // and the ceiling in the north and side elevations.
        const b=(w-.277)/3
        for(let k=-1;k<=1;k++){
          const X=x+k*b
-         plate(g,X,5.513,.139,b-.246,.555,0xffeed5,M.linghuaPaper,[0,0,(b-.246)/2.089,.555/2.089])
-         if(l)for(const v of sides)g.box(X+(b-.179)*v*.5,5.436,.154,.065,.711,.094,paint,B)
+         plate(g,X,5.171,.139,b-.328,.532,0xc2b4b3,M.zhongheLight,g.openingInk?[0,0,1,1]:[0,0,(b-.328)/1.115,.532/1.368])
+         if(l)for(const v of sides)g.box(X+(b-.247)*v*.5,5.087,.154,.084,.694,.094,paint,B)
        }
-       g.box(x,6.113,.151,w,.11,.21,paint,B)
+       g.box(x,5.713,.151,w,.114,.209,paint,B)
+       if(l){
+         g.box(x,4.89,.203,w-.114,.178,.296,0x601d1b,B)
+         g.box(x,5.049,.26,w-.072,.047,.368,0x7c2921,B)
+         g.box(x,5.037,.413,w-.116,.025,.069,0xa17243,B)
+         g.box(x,4.823,.226,w-.128,.066,.253,0x69231b,B)
+         plate(g,x,5.896,.114,w-.294,.642,0x884a38,M.hexiPanel,[0,0,1.29,1])
+       }
      }else plate(g,x,5.432,.139,w-.052,1.16,0xb29d8d,M.hexiPanel)
      g.box(x,6.741,.14,w,.412,.408,0xd2b28b,M.hexiBand,1.577,true)
-     if(l)g.box(x,5.33,.172,w,.09,.277,0x66432f,B)
+     if(l&&!mid)g.box(x,5.33,.172,w,.09,.277,0x66432f,B)
    }
  })
 }
@@ -548,12 +579,24 @@ function chamber(g,l,i,W,D,plan,S){
  else if(i===19)studyWalls(g,l,S)
  else if(i!==4)rearWall(g,i)
  else{
-   // A low beam across the open rear lattice.
-   g.box(0,4.329,-3.656,7.027,.304,.244,0x853824,B)
-   g.box(0,4.605,-3.677,7.024,.046,.27,light,G)
+   // The transom belongs to the north wall. Leave the opening between
+   // the columns unobstructed below the imperial inscription.
+   const left=columns.find(p=>p.central&&!p.front&&p.x<0)
+   const right=columns.find(p=>p.central&&!p.front&&p.x>0)
+   if(left&&right){
+     const z=(left.z+right.z)*.5,d=right.x-left.x
+     g.box(0,6.801,z,d,.62,.566,0x702017,B)
+     if(l){
+       g.box(0,6.874,z+.281,d-.729,.407,.062,0xb39071,M.hexiPanel,2.374)
+       for(const v of sides){
+         g.box(v*.326*rooms[4][3],5.587,z-.087,.093,1.285,.096,0x472417,B)
+         g.box(v*.326*rooms[4][3],5.517,z+.019,.102,.147,.196,0x62452e,M.bronze)
+       }
+     }
+   }
  }
  if(i!==7&&i!==8&&i!==19&&i!==40&&i!==21){
-   carpet(g,0,.027,depth*.519,9.26,depth*.893,M.hallRug,0xeac697)
+   carpet(g,0,.027,depth*.519,9.26,depth*.893,i===4?M.zhongheRug:M.hallRug,i===4?0xffedb9:0xeac697)
  }
  function texts(index,x,y,z,w,h){
    for(let v of sides){
@@ -640,6 +683,7 @@ export function room(g,key,W,D,head,floor,plan){
 }
 function plume(g,key,S){
  const [i,y,z,w,h,a]=rooms[key]
+ if(key===4)return // Paired rear mounting cleats are built with the beam.
  const top=y+h*.681
  for(let v of sides){
    const x=v*w*.363

@@ -1204,5 +1204,86 @@ export function* prepareTextures(input){
   }
   gardenPaint(ctx,{fill,line,frame,disc,cloud,glaze})
   wellPaint(ctx,{fill,line,frame,disc,glaze})
+  zhonghePaint(ctx,{fill,line,frame,disc,glaze})
   return out
+}
+
+// Zhonghe Hall. The broad diagonal and upright members span several
+// small units of the flower lattice. The upper lights are smaller and
+// have no broad overlaid members. Keep the flower repeat square in metres.
+function zhonghePaint(ctx,{fill,line,frame,disc,glaze}){
+ ctx.save()
+ ctx.lineCap='round'
+ for(let over of [false,true]){
+   fill('#79594a')
+   for(let j=-1;j<=9;j++)for(let i=-1;i<=7;i++){
+     const x=256/6*(i+((j&1)*.5)),y=32*j
+     // Six rounded openings encircle each small carved intersection.
+     const backing=j%2?'#dfd3c3':'#e8ddcb'
+     disc(x,y,20.9,'#bfafa0','#786156',1.44)
+     disc(x,y,18.54,backing,'#d4c1aa',1.56)
+     disc(x+1,y-.9,14.87,'#f6eedc')
+   }
+   for(let j=0;j<=8;j++)for(let i=-1;i<=7;i++){
+     const x=256/6*(i+((j&1)*.5)),y=32*j
+     for(let q=0;q<6;q++){
+       const a=q*TAU/6+Math.PI/6
+       line('#795140',1.32,x,y,x+8.1*Math.cos(a),y+8.1*Math.sin(a))
+     }
+     disc(x,y,2.87,'#ac8c61','#86634a',1.1)
+     disc(x-.8,y-.9,1.33,'#dcc79b')
+   }
+   if(over){
+     const bar=(x,y,X,Y)=>{
+       line('#55312a',9,x,y,X,Y)
+       line('#632e23',6.5,x,y,X,Y)
+       line('#aa6150',1.2,x-1.9,y-1.2,X-1.9,Y-1.2)
+     }
+     for(let i=-2;i<=3;i++){
+       bar(i*128,0,(i+2)*128,256)
+       bar(i*128,0,(i-2)*128,256)
+     }
+     for(let i=0;i<=2;i++)bar(128*i,-3,128*i,259)
+   }
+   glaze(over?M.zhonghePaper:M.zhongheLight,8,8)
+ }
+ // Pale blue textile and border, modelled on the photograph of the
+ // dais. The knots and floral repeat are approximations at this scale.
+ fill('#e1cda3')
+ const ink='#35546d',teal='#6d8b93',buff='#ae8459',ivory='#efe2b8'
+ function lotus(x,y,s){
+   ctx.save();ctx.translate(x,y);ctx.scale(s,s)
+   for(let q=0;q<8;q++){
+     ctx.rotate(TAU/8)
+     ctx.beginPath();ctx.moveTo(0,-2)
+     ctx.bezierCurveTo(-6,-6,-2,-9,0,-13);ctx.bezierCurveTo(3,-8,6,-6,0,-2)
+     ctx.fillStyle=q%2?teal:ink;ctx.fill()
+     disc(0,-7,1.48,ivory)
+   }
+   disc(0,0,4.12,buff,ivory,1.31)
+   ctx.restore()
+ }
+ for(let y=0;y<5;y++)for(let x=0;x<5;x++){
+   const X=48+x*40,Y=48+y*40
+   lotus(X,Y,x===2&&y===2?1.45:(x+y)%2?.481:.78)
+   if(x<4&&y<4){
+     const m=X+20,n=Y+20
+     for(let v of [-1,1]){
+       line('#857043',1,m-9,n,m-3,n-2*v,m,n-6*v,m+3,n-2*v,m+9,n)
+       disc(m+9*v,n,1.8,ink)
+     }
+     disc(m,n,2,teal)
+   }
+ }
+ for(const [a,w,c] of [[2,2,ink],[5,1.6,buff],[9,1.6,teal],[18,2,ink],[21,1.3,buff],[25,1,teal]])frame(c,w,a,a,256-2*a,256-2*a)
+ for(let j=0;j<4;j++){
+   for(let x=15;x<=241;x+=14){
+     line(ink,1.12,x-6,12,x+2,12,x+2,15,x,15)
+     line(ink,1.12,x-3,14,x-3,16,x+5,16,x+5,12)
+     disc(x+3,6.8,1.33,buff)
+   }
+   ctx.translate(256,0);ctx.rotate(TAU*.25)
+ }
+ ctx.restore()
+ glaze(M.zhongheRug,21,12)
 }

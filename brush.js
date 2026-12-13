@@ -1,7 +1,7 @@
 // The four Qianqing leaves and the paired tablets in the outer court
-// keep the brushwork in the same coordinates at every scale. Only the
-// building being visited requests a set of outlines. No panorama or
-// image of an inscription is fetched by the viewer.
+// keep the brushwork in the same coordinates at every scale. Zhonghe's
+// two leaves and two seals are bound into the required tablet book. The
+// remaining volumes are loaded by hall. No external photograph is used.
 import {resource} from './resource.js'
 import {M,C} from './geometry.js'
 // Binary contour reader shared by plaques and hanging inscriptions.
@@ -34,7 +34,7 @@ const volumes={
   7:['qianqing-ink','768d4ec8481d',300,6]
 }
 export function installInk(id,bytes){
-  const found=readForms(bytes)
+  const found=bytes instanceof Map?bytes:readForms(bytes)
   const [,,start,count]=volumes[id]
   if(found.size!==count)throw Error('楹联数量不符')
   for(let i=start;i<start+count;i++)if(!found.get(i)?.length)throw Error('缺少整幅墨迹')
@@ -136,7 +136,7 @@ export function inkFace(g,key,mat,x,y,z,w,h){
  const l=x-w/2,r=x+w/2,t=y+h,front=[0,0,1]
  const shapes=pages.get(key)
  g.quad([l,t,z],[r,t,z],[r,y,z],[l,y,z],C.white,mat,[0,0,1,1],.974,front)
- if(!shapes)return
+ if(!shapes||g.openingInk)return
  g.inkReady=true
  const d=z+.0035
  for(const {xy,triangles:T} of shapes){

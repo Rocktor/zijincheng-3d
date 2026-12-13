@@ -8,8 +8,17 @@
 
 - [御花园](https://rocktor.github.io/zijincheng-3d/#garden)可以直接到[钦安殿](https://rocktor.github.io/zijincheng-3d/#garden/1)、[人字柏](https://rocktor.github.io/zijincheng-3d/#garden/4)、[天一门](https://rocktor.github.io/zijincheng-3d/#tianyimen)或[地面漫游](https://rocktor.github.io/zijincheng-3d/#garden/walk)。在室外可用右键看向两旁。走路时，按住 WASD 移动，左右方向键连续转身。
 - [乾清宫两副楹联](https://rocktor.github.io/zijincheng-3d/#qianqing/couplets)分挂在前后两对柱位。面朝宝座，先右后左。点某一幅可以细看，或在下方选择前联与后联。还可以从[匾下五龙](https://rocktor.github.io/zijincheng-3d/#qianqing/band)看到[五扇座屏](https://rocktor.github.io/zijincheng-3d/#qianqing/screens)。
-- [太和殿](https://rocktor.github.io/zijincheng-3d/#taihe/couplets)、[中和殿](https://rocktor.github.io/zijincheng-3d/#zhonghe/couplets)、[保和殿](https://rocktor.github.io/zijincheng-3d/#baohe/couplets)各有一副。五副共十幅书迹，按故宫[匾联展](https://www.dpm.org.cn/Uploads/wenhua/E44/E44b-1.html)各幅单独取笔形，保留可辨行款。小印、笔画细节和材质有近似处理。进入对应殿宇才取该殿的高清轮廓。
+- [太和殿](https://rocktor.github.io/zijincheng-3d/#taihe/couplets)、[中和殿](https://rocktor.github.io/zijincheng-3d/#zhonghe/couplets)、[保和殿](https://rocktor.github.io/zijincheng-3d/#baohe/couplets)各有一副。五副共十幅书迹，按故宫[匾联展](https://www.dpm.org.cn/Uploads/wenhua/E44/E44b-1.html)各幅单独取笔形，保留可辨行款。小印、笔画细节和材质有近似处理。中和殿将两幅墨迹和横匾一同装入字帖，其他各殿仍按需载入。
 - 门窗、明间和内檐分开绘制。中和殿三面槛窗和明间门、保和殿前檐减柱和封闭山面依据各殿柱网定位。灯具、座屏、织物和香具参照不同时期照片按比例制作，细部不等同于实测。见[书迹出处和装饰图样许可](CREDITS.html#brushwork)。
+
+### 中和殿明间
+
+从[明间](https://rocktor.github.io/zijincheng-3d/#zhonghe/inside)看向御座，右侧是[「時乘六龍以御天所其無逸」](https://rocktor.github.io/zijincheng-3d/#zhonghe/rightleaf)，左侧是[「用敷五福而錫極彰厥有常」](https://rocktor.github.io/zijincheng-3d/#zhonghe/leftleaf)。点[任一幅](https://rocktor.github.io/zijincheng-3d/#zhonghe/couplets)看行款，点「看全联」回到柱间。上方[「允執厥中」](https://rocktor.github.io/zijincheng-3d/#zhonghe/motto)自右向左读。
+
+- 题字和位置参照故宫博物院[匾联展](https://www.dpm.org.cn/Uploads/wenhua/E44/E44a-2.html)和[中和殿全景](https://pano.dpm.org.cn/#/panorama?regionId=20&secondAreaId=3&vpId=42&sphPicId=1943120536287363072)。双联和左幅两处印记按整幅笔迹建模。横匾分出大字、两行小款与朱印边框，难辨的印文留空。
+- 金雕座屏的中冠、两侧挑头和木座靠背按正面照片刻出轮廓、开孔和起伏。陈设位置、雕刻厚度、槛窗配色和毯纹为拟合或示意。照片来源及衍生数据许可见[制作说明](https://rocktor.github.io/zijincheng-3d/CREDITS.html#state-seats)。
+- `tools/zhonghe-sign.mjs`、`tools/zhonghe-cast.mjs` 记录照片校正和提取步骤。已有生成数据可直接构建。修改墨迹时，先执行 `npm run build` 更新字帖，运行 `python3 tools/swatches.py --zhonghe` 刷新首屏，再执行 `npm run build` 和 `npm test`。如首屏材料编号改变，运行 `node tools/palettes.mjs --zhonghe` 只刷新中和殿色板，然后再构建一次。
+- `python3 tools/check-zhonghe.py --phone --blocked --more` 通过本地服务测试首屏、高清接续、触摸选联与返回。需要 Node、Pillow 和 Playwright Chromium。加 `--compat` 可检查软件渲染，`--no-gzip` 可模拟不支持浏览器原生解压的环境。
 
 ### 移动与加载
 

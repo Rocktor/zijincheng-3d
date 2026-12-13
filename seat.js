@@ -382,14 +382,26 @@ export function trackSeat(gpu,world,c,visible,redraw){
     return
   }
   if(gpu.seatTimer){clearTimeout(gpu.seatTimer);gpu.seatTimer=0}
+  // Zhonghe and Baohe share one high-resolution image but the two
+  // fast views pack their unused regions with different details.
+  if(gpu.seatPrimer&&region===8&&gpu.seatRegion===8&&gpu.primerHall!==c.lining?.id){
+    gl.deleteTexture(gpu.seatMap);gpu.seatMap=null;gpu.seatPrimer=false
+  }
   const inlay=window.palaceArrival?.inlay
-  if(!gpu.seatMap&&inlay&&inlay.id===c.lining?.id&&(region===2||region===3)){
+  if(!gpu.seatMap&&inlay&&inlay.id===c.lining?.id&&(region===2||region===3||region===8)){
     delete window.palaceArrival.inlay
+    gpu.primerHall=inlay.id
     install(gpu,world,region,inlay.img,true)
   }
-  if(gpu.seatTask||gpu.seatMap&&region===gpu.seatRegion&&!gpu.seatPrimer||performance.now()<gpu.seatRetry)return
+  if(gpu.seatMap&&region===gpu.seatRegion&&!gpu.seatPrimer)return
   if(c.span>9&&navigator.connection?.saveData)return
-  gpu.seatTask=load(gpu,world,region).catch(()=>{gpu.seatRetry=performance.now()+30000}).finally(()=>{
-    gpu.seatTask=null;redraw()
+  // Changing halls must not inherit another room's timeout or cooldown.
+  // Limit overlapping downloads during a quick sequence of visits.
+  const jobs=gpu.seatJobs||(gpu.seatJobs=new Set())
+  const retries=gpu.seatRetries||(gpu.seatRetries=new Float64Array(9))
+  if(jobs.has(region)||jobs.size>=2||performance.now()<retries[region])return
+  jobs.add(region)
+  load(gpu,world,region).catch(()=>{retries[region]=performance.now()+30000}).finally(()=>{
+    jobs.delete(region);redraw()
   })
 }

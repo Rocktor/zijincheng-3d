@@ -557,7 +557,7 @@ const sideStudies=[
 // Taihe inscriptions sits between the northern and central pairs of posts.
 const courtInscriptions={
   3:[4.236155,12.856,77.059,7.5,1,5.399,18.01,'太和殿宝座','乾隆御笔，悬在御座两侧的云龙纹金柱上。'],
-  4:[3.357771,12.689,22.323,5.495,.599,4.082,7.528,'中和殿内','乾隆御笔。横匾为「允執厥中」。'],
+  4:[3.357771,12.689,22.323,5.495,.599,4.082,9.803,'中和殿内','乾隆御笔。横匾为「允執厥中」。'],
   5:[3.806104,12.111,-36.038,4.311,.632,4.449,9.374,'保和殿内','乾隆御笔。横匾为「皇建有極」。']
 }
 function letterInfo(slug){
@@ -572,7 +572,7 @@ function courtLeaves(list,id){
    // The bronze incense stands hide the lowest characters if the eye is
    // exactly on the axis of either Baohe leaf. View it from just outside.
    const yaw=id===5&&link.hand?Math.sign(X)*.46:0
-   list.push([title,X,Y,z,yaw,slug==='couplets'?(id===5?.061:id===3?.035:0):0,span,distance/span,0,wide,{kind:'study',slug,title,a:{story,ref,inside:true,lettering:true,...link}}])
+   list.push([title,X,Y,z,yaw,slug==='couplets'?(id===5?.061:id===3?.035:-.163):0,span,distance/span,0,wide,{kind:'study',slug,title,a:{story,ref,inside:true,lettering:true,...link}}])
  }
  add('couplets','御笔楹联',0,y+(id===5?.761:id===3?.669:h*.033),id===5?10.621:h*1.93,(x+w*.541)*2.683,both,by+'面向御座，从右往左读。点一幅可近看笔画与行款。')
  for(const v of [1,-1]){

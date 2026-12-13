@@ -931,11 +931,12 @@ async function prepare(){
   // Keep the 400px square at the top left of the two room atlases
   // (primers.mjs). It can feed the same seat sampler until its full
   // image is decoded, without another request or a blank colour pass.
-  const primerId=id,primer=inside&&(id===19||id===21)&&chunks[0].picture?.width===512&&chunks[0].blob
+  const paired=id===4||id===5
+  const primerId=id,primer=inside&&(paired||id===19||id===21)&&chunks[0].picture?.width===512&&chunks[0].blob
   if(primer)setTimeout(async()=>{
     if(done)return
     try{
-      const img=await createImageBitmap(primer,0,0,400,400)
+      const img=paired?await createImageBitmap(primer,6,146,364,364):await createImageBitmap(primer,0,0,400,400)
       if(!done&&primerId===id&&window.palaceArrival)window.palaceArrival.inlay={id,img}
       else img.close()
     }catch{}

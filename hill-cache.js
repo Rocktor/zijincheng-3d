@@ -57,7 +57,7 @@ export function hillPreloader(world,obj){
      if(world.hillJob!==job)return
      if(document.hidden||obj.cache[level]||!world.indexed||gpu.gl.isContextLost()){cancel(world);return}
      try{
-       const url=new URL('./assets/hill.js?v=8879aff5bdd37e34',import.meta.url)
+       const url=new URL('./assets/hill.js?v=d976744903bccbe7',import.meta.url)
        const worker=job.worker=new Worker(url,{type:'module',name:'palace-rockery'})
        worker.onerror=fail
        worker.onmessage=({data:s})=>{

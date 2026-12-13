@@ -278,8 +278,28 @@ for(let alloy=0;alloy<3;alloy++)for(let lod=1;lod<=3;lod++){
    assert.ok(radial(profile,y)-radial(up,y)>.012,'breached cistern '+[alloy,lod,y])
  }
 }
+import {unpack as decodeFolio} from './folio.js'
 const book=readFileSync('assets/calligraphy.bin')
+{
+ const payload=gunzipSync(readFileSync('assets/folio.bin'))
+ const raw=decodeFolio(Uint8Array.from(payload).buffer)
+ for(const [k,source] of [['book',book],['font',readFileSync('kai.ttf')],['distance',readFileSync('assets/distance.webp')]]){
+   assert.ok(source.equals(Buffer.from(raw[k])),'Lossless inscription package '+k)
+ }
+ const small=readFileSync('assets/zhonghe-sign.bin')
+ const original=readForms(Uint8Array.from(small).buffer),compiled=readForms(Uint8Array.from(book).buffer)
+ assert.deepEqual([...original.keys()],[38,315,316])
+ for(const [k,geometry] of original)assert.deepEqual(compiled.get(k),geometry,'Zhonghe sign '+k)
+ console.log('Verified exact inscriptions, counter shapes and triangle order, including the Zhonghe motto, inscription and seal.')
+}
 assert.equal(decodeLetters(book.buffer.slice(book.byteOffset,book.byteOffset+book.byteLength)),signs.filter(Boolean).length)
+// A detached ink download cannot be a prerequisite to seeing these two
+// complete leaves. Check this before any optional volume is installed.
+const unbound=gunzipSync(readFileSync('assets/zhonghe-ink.bin'))
+const standalone=readForms(Uint8Array.from(unbound).buffer)
+assert.deepEqual([...standalone.keys()],[309,310,311])
+for(const [k,shapes] of standalone)assert.deepEqual(brushPaths(k),shapes,'Zhonghe book '+k)
+assert.equal(await warmInk(4),true)
 const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1])
 assert.equal(ids.length,new Set(ids).size,'Duplicate ids')
 for(const a of [...get('interface.js').matchAll(/\$\('([^']+)'\)/g),...get('app.js').matchAll(/\$\('([^']+)'\)/g)])assert.ok(ids.includes(a[1]),a[1])
@@ -478,7 +498,7 @@ import {roomBays} from './rooms.js'
 // Compare two depths and both sides from the actual combined views.
 // Cover the four corners and a 5 x 13 grid on each plate. A central
 // ornament or throne must not take a click meant for one of the leaves.
-import {installInk,brushPaths} from './brush.js'
+import {installInk,brushPaths,readForms,warmInk} from './brush.js'
 import {detailIndex as plateIndex,qianPick,leafPick} from './shots.js'
 {
  let probes=0,viewsChecked=0

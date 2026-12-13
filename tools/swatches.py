@@ -29,7 +29,7 @@ with sync_playwright() as p:
     data=page.evaluate("""async()=>{
       const {textures}=await import('./materials.js'),{layer,letters,signs,paintBoard}=await import('./tablet.js')
       const {inscription}=await import('./inscription.js'),{ceramicRelief,glazeTile}=await import('./screen.js')
-      const {Mesh}=await import('./geometry.js')
+      const {Mesh,M}=await import('./geometry.js')
       const [stone,tiles]=await Promise.all([inscription(),ceramicRelief(),letters(),document.fonts.load('48px Brush','太和殿'),document.fonts.load('48px Kai','紫禁城宮門')])
       const raw=textures(stone,tiles),cards={}
       // Store only the displacement of the coarse vertices, evaluated by
@@ -106,9 +106,27 @@ with sync_playwright() as p:
           const carvings=await createImageBitmap(await(await fetch('./assets/harmony-relief.webp')).blob())
           leaf.drawImage(carvings,6,146,364,364)
           carvings.close()
+          if(id===4){
+            // The upper 38% is the Zhonghe crown, woodwork and silk.
+            // Reuse the unused lower area for this room's carpet and
+            // paper lights. No extra file or second preview transfer.
+            leaf.fillStyle='#835733';leaf.fillRect(4,289,373,223)
+            const repeat=(m,x,y,w,h,u,v)=>{
+              const a=raw[m]
+              ctx.putImageData(new ImageData(new Uint8ClampedArray(a.buffer,a.byteOffset,a.byteLength),256,256),0,0)
+              leaf.save()
+              leaf.beginPath();leaf.rect(x,y,w,h);leaf.clip()
+              for(let i=0;i<u;i++)for(let j=0;j<v;j++)
+                leaf.drawImage(ctx.canvas,x+w*i/u,y+h*j/v,w/u,h/v)
+              leaf.restore()
+            }
+            repeat(M.zhongheRug,6,294,205,205,1,1)
+            repeat(M.zhonghePaper,219,294,150,154,1.5,2.04)
+            repeat(M.zhongheLight,219,455,150,48,1.85,.39)
+          }
         }
         for(let j=0;j<2;j++)plateInk(leaf,key+j,387+63*j,6,57,500)
-        halls[name]={image:picture(leaf,id===3?.706:.873)}
+        halls[name]={image:picture(leaf,id===3?.706:id===4?.729:.873)}
       }
       // Preserve RGB triplets from the perspectively corrected museum inscription.
       const north=slabs.canvas.toDataURL('image/png').split(',')[1]
@@ -121,11 +139,13 @@ srv.shutdown()
 parser=argparse.ArgumentParser()
 parser.add_argument('--tablets',type=int,nargs='+')
 parser.add_argument('--halls',action='store_true')
+parser.add_argument('--zhonghe',action='store_true',help='Rebuild only the Zhonghe entry art')
 args=parser.parse_args()
-if args.halls:
+if args.halls or args.zhonghe:
     file=base/'inlays.json'
     old=json.loads(file.read_text())
     for key,art in data['halls'].items():
+        if args.zhonghe and key!='zhonghe':continue
         blob=base64.b64decode(art['image'])
         assert blob[8:12]==b'WEBP'
         old[key]=art

@@ -4,7 +4,7 @@ import {gzipSync,gunzipSync} from 'node:zlib'
 import {pathToFileURL} from 'node:url'
 const {unpack}=await import(pathToFileURL(process.cwd()+'/folio.js'))
 const book=readFileSync('assets/calligraphy.bin'),font=readFileSync('kai.ttf'),distance=readFileSync('assets/distance.webp')
-const h=[],x=[],y=[],faces=[]
+const h=[],x=[],y=[],A=[],B=[],C=[]
 let pos=0
 const word=()=>{const n=book.readUInt16LE(pos);pos+=2;return n}
 const keep=()=>{const n=word();h.push(n);return n}
@@ -15,22 +15,37 @@ for(let a=0;a<count;a++){
  const shapes=keep()
  for(let j=0;j<shapes;j++){
    const rings=keep(),f=keep()
-   let n=0
-   for(let r=0;r<rings;r++)n+=keep()
-   for(let i=0;i<n;i++){x.push(word());y.push(word())}
-   for(let i=0;i<f;i++)faces.push(word())
+   // An ear is usually followed by another along the remaining
+   // perimeter. Record corrections, including all bridges over holes.
+   // This is lossless for arbitrary triangulations and winding orders.
+   const next=[]
+   for(let r=0;r<rings;r++){
+     const n=keep(),first=next.length
+     if(n<3)throw Error('Bad inscription perimeter')
+     for(let i=1;i<n;i++)next.push(first+i)
+     next.push(first)
+   }
+   for(let i=0;i<next.length;i++){x.push(word());y.push(word())}
+   if(f%3)throw Error('Incomplete triangle')
+   let p=0
+   for(let i=0;i<f;i+=3){
+     const a=word(),b=word(),c=word()
+     if(Math.max(a,b,c)>=next.length)throw Error('Bad inscription index')
+     A.push(a-p);B.push(b-next[a]);C.push(c-next[b])
+     p=next[a]=c
+   }
  }
 }
 if(pos!==book.length)throw Error('Invalid calligraphy package')
 const out=Buffer.alloc(20+book.length)
-out.writeUInt32LE(0x314b4e49);out.writeUInt32LE(h.length,4)
-out.writeUInt32LE(x.length,8);out.writeUInt32LE(faces.length,12);out.writeUInt32LE(font.length,16)
+out.writeUInt32LE(0x324b4e49);out.writeUInt32LE(h.length,4)
+out.writeUInt32LE(x.length,8);out.writeUInt32LE(A.length*3,12);out.writeUInt32LE(font.length,16)
 let cursor=20
 for(const n of h){out.writeUInt16LE(n,cursor);cursor+=2}
-for(const xs of [x,y,faces]){
+for(const xs of [x,y,A,B,C]){
  let p=0
  for(let j=0;j<xs.length;j++){
-   const d=(xs[j]-p)<<16>>16,v=(d<<1)^(d>>31)
+   const d=(xs[j]-(xs===x||xs===y?p:0))<<16>>16,v=(d<<1)^(d>>31)
    out[cursor+j]=v;out[cursor+j+xs.length]=v>>>8;p=xs[j]
  }
  cursor+=xs.length*2

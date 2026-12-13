@@ -463,7 +463,7 @@ async function start(){
   const launch=window.palaceStartup
   const planReq=launch?.plan||resource('./plan.json',r=>r.json())
   const [firstId,firstView]=reference()
-  const scrollJob=firstView!=='walk'&&roomID({place:firstId,framing:firstView})?warmInk(firstId):null
+  const scrollJob=firstId!==4&&firstView!=='walk'&&roomID({place:firstId,framing:firstView})?warmInk(firstId):null
   if(firstView!=='walk')warmBronze(firstId,subject(firstId,firstView)?.slug)
   const materialReq=initialArt(import.meta.url,firstId)
   const gl=location.search.includes('compat=1')?null:canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:true,powerPreference:'high-performance'})

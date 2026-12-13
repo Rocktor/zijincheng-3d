@@ -1,7 +1,7 @@
 import {C,M,TAU,sides,norm,cross,sub,add,mul,clamp,tip} from './geometry.js'
 import {uvAt} from './domains.js'
 import {resource} from './resource.js'
-import {bandGold,readForms} from './brush.js'
+import {bandGold,readForms,installInk} from './brush.js'
 import {carvedBorder} from './scrollframe.js'
 import {sculpt} from './ceramic.js'
 import {tianyiFrame,mark} from './tianyi-frame.js'
@@ -18,13 +18,20 @@ const gilt=0xffd069,amber=0xc58338,rose=0xb72921,midnight=0x13234b
 const forms=new Map()
 export const layer=i=>i>=65?M.courtGate+i-65:i>=56?M.parkText+i-56:i>=54?M.readingRoom+i-54:i>=51?M.innerGate+i-51:i===50?M.natureText:i===49?M.sign+1:i<=32?M.sign+i:i>45?M.gardenText+i-46:M.extra+i-33
 export function decodeLetters(buffer){
- const found=readForms(buffer),count=found.size
+ const found=readForms(buffer)
+ // In the worker and on the main thread, bind the exact same outlines
+ // before the first interior is constructed. Never draw empty gold.
+ const mounted=new Map()
+ for(const k of [309,310,311]){mounted.set(k,found.get(k));found.delete(k)}
+ installInk(4,mounted)
+ if(!found.get(315)?.length||!found.get(316)?.length)throw Error('中和殿御笔款或钤印缺失')
+ const count=found.size-2
  if(signs.some((v,i)=>v&&!found.get(i)?.length))throw Error('题字数据不全')
  forms.clear()
  for(const [id,paths] of found)forms.set(id,paths)
  return count
 }
-export const letterFile='./assets/calligraphy.bin?v=d9a63a976542'
+export const letterFile='./assets/calligraphy.bin?v=37ed3b33fcaf'
 export const letters=()=>resource(letterFile,async res=>decodeLetters(await res.arrayBuffer()))
 const pierced=i=>[19,21,22,23,34,35,49,50,59].includes(i)
 const isPanel=i=>i>=36&&i<=43&&i!==41||i===48
@@ -50,7 +57,8 @@ export function pigment(i){
  if(i===40)return [0xe4c896,0x211e19,0x965038]
  if(i===43)return [0xb98d5f,0x221b1a,0x764328]
  if(i===22)return [0x657e96,0xe9b558,0xa45035]
- if(isPanel(i))return [i===38?0xc89648:0xffbf42,0x251a15,0x8d3120]
+ if(i===38)return [0xeab43b,0x24191a,0x792924]
+ if(isPanel(i))return [0xffbf42,0x251a15,0x8d3120]
  const b=[0x1c4081,0x1c3270,0x172e76,0x143a8f,0x284682,0x1a3271]
  const panel=i===15?0x484275:i===33||i===20?0x193574:i===18?0x152e5c:b[i%6]
  return [panel,[4,5,10,14,15,17,18,20].includes(i)?0xe2aa4f:gilt,[6,8,11,14,15,30,33].includes(i)?0xab3428:rose]
@@ -60,8 +68,9 @@ export function pigment(i){
 export function paintBoard(ctx,i){
  const [blue,lit]=pigment(i),hex=c=>'#'+c.toString(16).padStart(6,'0')
  ctx.fillStyle=hex(blue);ctx.fillRect(0,0,256,256)
- ctx.fillStyle=hex(lit)
- for(const {rings,xy} of forms.get(i)||[]){
+ for(const key of i===38?[38,315,316]:[i]){
+ ctx.fillStyle=key===315?'#5c3223':key===316?'#a83926':hex(lit)
+ for(const {rings,xy} of forms.get(key)||[]){
    let n=0;ctx.beginPath()
    for(const count of rings){
      for(let j=0;j<count;j++){
@@ -71,6 +80,7 @@ export function paintBoard(ctx,i){
      ctx.closePath()
    }
    ctx.fill('evenodd')
+ }
  }
  if(topSeal(i)&&i!==36){
    if(i===32){
@@ -90,7 +100,7 @@ function relief(g,i,w,h,l){
  const count=forms.get(i)
  if(!count)return
  const gold=pigment(i)[1],ink=gold<0x800000,d=min(w,h)
- const z=min(.032,d*(isPanel(i)?.012:i===32?.0123:.018))
+ const z=min(.032,d*(i===38?.0039:isPanel(i)?.012:i===32?.0123:.018))
  const shade=ink?0x1a100e:i===32?0x624124:0x9c5d1f,side=ink?0x372619:i===32?0xae7935:0xe7a449
  const material=ink?M.ink:M.foil
  for(const {rings,xy,triangles:T} of count){
@@ -103,7 +113,7 @@ function relief(g,i,w,h,l){
      for(let j=0;j<N;j++){
        const prev=points[start+(j+N-1)%N],P=points[start+j],next=points[start+(j+1)%N]
        const [x,y]=sub(next,prev),len=hypot(x,y)||.00001,n=[-y/len,x/len,0]
-       const dist=min(d*(i===32?.00195:.0036),.44*hypot(...sub(next,P)),.44*hypot(...sub(P,prev)))
+       const dist=min(d*(i===38?.00087:i===32?.00195:.0036),.44*hypot(...sub(next,P)),.44*hypot(...sub(P,prev)))
        rim.push([P[0]+dist*n[0],P[1]+dist*n[1],l===3?z-dist*1.21:-.001])
        slope.push(n)
      }
@@ -369,6 +379,30 @@ function panel(g,l,i,w,h){
    for(const v of sides){
      g.rod([v*w*.358,h*.571,-.086*Z],[v*w*.358,h*.826,-.11*Z],.014*Z,0x695139,M.bronze,7)
      g.oval(v*w*.368,-h*.581,.06*Z,.079*Z,.06*Z,.043*Z,0x482b24,M.bronze,11)
+   }
+   return
+ }
+ if(i===38){
+   // The ink passes behind the red impression. Do not replace the small
+   // two-column inscription with a large square or invent seal characters.
+   if(high)for(const k of [315,316])for(const {xy,triangles:T} of forms.get(k)){
+     const z=k===315?.0039:.0053
+     const P=xy.map(([u,v])=>[(u-.5)*w,(.5-v)*h,z])
+     for(let n=0;n<T.length;n+=3)g.tri(P[T[n]],P[T[n+1]],P[T[n+2]],k===315?0x653523:0xa03421,M.ink,undefined,1.06,[0,0,1])
+   }
+   // Narrow vermilion fillets on a mitred, weathered wood surround.
+   for(const [a,b,u,v,c,m] of [
+     [-.002,.017,-.003,.012,0xbe4421,M.vermilion],[.017,.028,.012,.012,0xa62e16,M.vermilion],
+     [.028,.035,.012,.019,0xcc9555],[.035,.074,.019,.035,0x90613c,M.board],
+     [.074,.083,.035,.037,0x703e28,M.board],[.083,.099,.037,.04,0xba4226,M.vermilion],
+     [.099,.105,.04,.041,0xe0a55c],[.105,.142,.041,.067,0x926540,M.board],
+     [.142,.154,.067,.063,0x623726,M.board],[.154,.154,.063,rear,0x4c261a,M.board]
+   ])rim(a,b,u,v,c,m)
+   for(const side of sides){
+     const x=side*w*.326
+     g.rod([x,-h*.61,.071*Z],[x,-h*.61,-.082*Z],.031*Z,0x62402e,M.bronze,9)
+     g.oval(x,-h*.596,.072*Z,.046*Z,.049*Z,.022*Z,0x906136,M.bronze,12)
+     if(l)g.oval(x,-h*.596,.089*Z,.024*Z,.026*Z,.011*Z,0xbe8d50,M.foil,8)
    }
    return
  }

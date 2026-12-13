@@ -330,7 +330,12 @@ export class Raster{
              A[1]<u*A[2]&&B1[1]<u*B1[2]&&C[1]<u*C[2]||
              A[1]>t*A[2]&&B1[1]>t*B1[2]&&C[1]>t*C[2])continue
           const K=i*4+20
-          mat=bytes[K+3];tree=mat===M.foliage||mat===M.needles||mat===M.willow
+          mat=bytes[K+3]
+          // The WebGL seat texture is not loaded by the CPU renderer.
+          // On Zhonghe use the cast's own colour and relief, not the
+          // generic scrolling fret used to seed this texture slot.
+          if(mat===M.chased&&Math.abs(data[i])<6.6&&Math.abs(data[i+2]-25.18)<7.29)mat=M.foil
+          tree=mat===M.foliage||mat===M.needles||mat===M.willow
           const nx=(bytes[K+4]-127)/126,ny=(bytes[K+5]-127)/126,nz=(bytes[K+6]-127)/126
           const dot=Math.max(0,nx*sun[0]+ny*sun[1]+nz*sun[2])
           Ao=bytes[K+7]/224

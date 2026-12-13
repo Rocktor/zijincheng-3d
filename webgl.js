@@ -1080,6 +1080,37 @@ void main(){
     }
     if(core&&(m==0.||m==171.))irradiance+=vec3(.34,.319,.284)*inner;
     if(core&&(m==154.||m==158.))irradiance+=vec3(.796,.859,.977)*smoothstep(.41,.809,tex.g)*inner;
+    if(abs(world.z-25.18)<8.182){
+      // In the square hall light enters on all four sides. Keep the
+      // north screen warm and model the softer return from the sides.
+      float fillLight=.62+.38*smoothstep(0.,6.7,abs(P.x));
+      if(m==6.||m==155.){
+        irradiance+=vec3(.157,.143,.123)*inner*fillLight;
+        if(m==155.)base=mix(base,vec3(luma(base)),.29);
+      }
+      if(m==172.){
+        float damp=uv.y<.177?.191:.08;
+        irradiance+=vec3(.268,.183,.099)*wrap*inner;
+        base*=1.-damp*(1.-smoothstep(.114,.838,base.g));
+      }
+      if(m==93.)irradiance+=vec3(.074,.113,.145)*inner*fillLight;
+    }
+    if(m==237.||m==238.){
+      // Diffuse back-light on the paper only. Preserve the small
+      // muntin shadows and allow the transom to read a stop darker.
+      float t=smoothstep(.398,.902,tex.g);
+      base=mix(base,vec3(.885,.871,.846),t*(m==238.?.41:.78));
+      irradiance+=mix(vec3(.061,.072,.097),vec3(.571,.667,.851),t)*(m==238.?.678:1.)*(1.-.61*dusk-.24*storm);
+    }
+    if(m==239.){
+      vec2 q=P.xz-vec2(0.,-1.51);
+      float shade=1.-smoothstep(.3,1.29,length(q*vec2(.88,1.21)));
+      shade+=.678*(1.-smoothstep(.03,.74,length(vec2(max(abs(q.x)-1.36,0.),q.y+1.052))));
+      vec2 s=vec2(abs(P.x),P.z);
+      shade+=.89*(1.-smoothstep(.08,.43,min(length(s-vec2(2.744,1.439)),length(s-vec2(1.492,-1.775)))));
+      shade+=.88*(1.-smoothstep(.084,.416,min(length(s-vec2(1.204,2.726)),length(s-vec2(3.568,2.63)))));
+      irradiance=(irradiance+vec3(.304,.322,.324)*inner)*(1.-min(.627,.568*shade));
+    }
     if(m==93.)irradiance*=.835;
     if(m==149.||m==173.||m==174.||m==175.)irradiance+=vec3(.249,.315,.332);
     if(core&&m==172.)irradiance+=vec3(.162,.101,.043);
@@ -1395,6 +1426,16 @@ void main(){
              .113*texture(reflected,q+vec2(b.x,-b.y)*2.39).rgb;
         float gloss=(.133+.185*pow(1.-view,4.))*(1.-.48*joint);
         c+=gloss*reflection*reflection*(.681+.39*noise(P.xz*1.512));
+      }
+    }
+    if(abs(world.z-25.18)<8.182){
+      if(m==6.&&tint.r>.31&&abs(n.y)<.25){
+        float windowLobe=pow(max(.0,.86*abs(d.x)+.13*d.z),11.);
+        c+=vec3(.091,.069,.057)*(.28*glint+.68*windowLobe)*(.69+.23*noise(P.xy*1.857));
+      }
+      if(m==130.&&P.y<2.36){
+        float band=smoothstep(.42,.943,abs(d.x))*(1.-smoothstep(.11,.61,abs(d.y)));
+        c+=vec3(.145,.102,.064)*(glint*.92+band)*(.586+.229*base.r);
       }
     }
     if(core&&m==6.&&abs(n.y)<.26){

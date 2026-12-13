@@ -171,6 +171,11 @@ function openingUV(chart,mat,u,v){
     return
   }
   if(chart==='taihe'||chart==='zhonghe'||chart==='baohe'){
+    if(chart==='zhonghe'){
+      if(mat===M.zhongheRug)return [7+203*u,295+203*v]
+      if(mat===M.zhonghePaper)return [220+148*u,295+152*v]
+      if(mat===M.zhongheLight)return [220+148*u,456+46*v]
+    }
     const code=chart==='taihe'?4:chart==='zhonghe'?0:2
     if(mat===M.legend+code||mat===M.legend+code+1)return [387+(mat-M.legend-code)*63+57*u,6+500*v]
     if(chart==='taihe'){
@@ -248,6 +253,11 @@ function encode(arrays,focus,far,card,inside,precision,chart,skylight=false){
         const light=inside?.808+ny*.133:.631+.107*ny+.348*Math.sqrt(diffuse)
         packed[t+14]=round(255*max(0,ny))
         packed[t+15]=min(255,round(raw[a+3]*light))
+        if(chart==='zhonghe'){
+          const m=raw[a-1]
+          if(m===M.zhonghePaper||m===M.zhongheLight)packed[t+15]=m===M.zhonghePaper?225:186
+          if(m===M.zhongheRug)packed[t+15]=181
+        }
         // In these two upper drums the real renderer adds light from
         // twelve windows. Bake its indirect component into the preview.
         if(skylight){
@@ -335,7 +345,7 @@ function publish(id,part,cameras){
   // A reduced ordinary sheet is tied to this exact entrance and mask.
   // Custom palettes keep their priority. Never substitute an interior.
   const mask=[...used].sort((a,b)=>a-b).join()
-  const color=colors.find(([keys,,kind,scope])=>(!scope||!inside&&scope[id]===mask)&&(!kind||id==='44'&&kind==='tianyi')&&[...used].every(k=>keys.has(k)))?.[1]||skin
+  const color=colors.find(([keys,,kind,scope])=>(!scope||!inside&&scope[id]===mask)&&(!kind||id==='44'&&kind==='tianyi'||id==='4i'&&kind==='zhonghe')&&[...used].every(k=>keys.has(k)))?.[1]||skin
   const footer=Buffer.alloc(13)
   footer.writeUInt32LE(artwork.length,0)
   footer.writeUInt32LE(detail.length,4)
