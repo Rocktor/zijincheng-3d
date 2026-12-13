@@ -1,0 +1,15 @@
+sample,version,method,cache,title,packetBytes,packetMs,submittedMs,visibleMs,inputMs,changedMs,responseMs,sceneDifference
+1,after,cast,cold,御花园,72970,573,754,940,963,1077,114,22.046
+1,after,cast,warm,御花园,0,35,263,297,321,435,114,22.046
+2,after,cast,cold,御花园,72970,574,715,806,826,952,126,22.046
+2,after,cast,warm,御花园,0,25,195,281,297,430,133,22.046
+3,after,cast,cold,御花园,72970,581,718,971,992,1180,188,22.046
+3,after,cast,warm,御花园,0,33,304,358,398,502,104,22.046
+4,after,cast,cold,御花园,72970,566,703,805,834,916,82,22.046
+4,after,cast,warm,御花园,0,18,172,237,262,367,105,22.046
+5,after,cast,cold,御花园,72970,571,695,815,838,956,118,22.046
+5,after,cast,warm,御花园,0,35,177,220,235,368,132,22.046
+6,after,cast,cold,御花园,72970,560,673,758,774,866,92,22.046
+6,after,cast,warm,御花园,0,22,175,223,244,368,124,22.046
+7,after,cast,cold,御花园,72970,566,691,770,778,870,93,22.046
+7,after,cast,warm,御花园,0,22,164,209,234,362,128,22.046

@@ -1,4 +1,5 @@
 import {closeTurn} from './turn-cache.js'
+import {FrameQueue,mayOverlap} from './present.js'
 import {diagnostics} from './meter.js'
 import {trackBronzes,warmBronze} from './garden-cast.js'
 import {qianPick,leafPick} from './shots.js'
@@ -25,7 +26,8 @@ import {Pedestrian,walkable} from './walk.js'
 import {nearestExhibit} from './exhibits.js'
 const page=typeof document!=='undefined'
 const meter=page&&new URL(location.href).searchParams.get('perf')==='1'?diagnostics():null
-let trackMaps,awaitExterior,canvas=page&&$('view'),gpu,world,plan,cam,visible,ui,fence
+let trackMaps,awaitExterior,canvas=page&&$('view'),gpu,world,plan,cam,visible,ui
+const submissions=new FrameQueue()
 let labelQueued=false,state,pending=0,free=false,zoomAnchor,offline=false
 const quiet=page&&matchMedia('(prefers-reduced-motion:reduce)')
 const modes=['day','evening','rain','snow']
@@ -85,7 +87,7 @@ if(page)document.addEventListener('visibilitychange',()=>{
   animateWater()
 })
 quiet.addEventListener?.('change',()=>{if(quiet.matches&&playing){toggleWater();ui?.conditions()}})
-let late=false,walker,resetWalk,lost=false
+let walker,resetWalk,lost=false
 const size=()=>[$('stage').clientWidth||innerWidth,$('stage').clientHeight||innerHeight]
 const ready=()=>!!state&&!offline
 function reference(){
@@ -139,15 +141,12 @@ function frame(){
   pending=0
   if(!ready())return
   const gl=gpu.gl
-  // Keep the most recent pointer state. Do not build up a backlog on software WebGL.
-  if(fence&&gl){
-    const r=gl.clientWaitSync(fence,0,0)
-    if(r===gl.TIMEOUT_EXPIRED){
-      if(performance.now()-late>5500){gl.deleteSync(fence);fence=null}
-      else{meter?.stalled();queue();return}
+  if(gl&&submissions.latest){
+    const handoff=labelQueued||window.palaceArrival||document.hidden
+    const overlap=mayOverlap(world,gpu,cam,state,...size(),handoff)
+    if(!submissions.available(gl,overlap,performance.now())){
+      meter?.stalled();queue();return
     }
-    if(fence)gl.deleteSync(fence)
-    fence=null
   }
   meter?.begin(gpu)
   steer()
@@ -174,10 +173,7 @@ function frame(){
   // Never publish the new caption or guide buttons over that older camera.
   if(labelQueued){labelQueued=false;ui.label(ui.id,ui.idx)}
   else ui.frame(cam)
-  if(gl){
-    fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
-    gl.flush();late=performance.now()
-  }
+  if(gl)submissions.submit(gl)
   // A downloaded file may still have a decode and a GPU fence ahead
   // of it. Report the high-detail cast only once its mesh was submitted.
   if(ui.id===44||ui.id===45){
@@ -581,7 +577,7 @@ async function start(){
     // inactive buffers before expanding indices into triangle lists.
     if(world.indexed)world.evict(m=>world.releaseBuffers(m,null),1)
     if(pending)cancelAnimationFrame(pending)
-    pending=0;fence=null;awaitExterior=trackMaps=null
+    pending=0;submissions.lost();awaitExterior=trackMaps=null
     resetWalk?.();cancelAnimationFrame(waterID)
     performance.mark('palace-interrupted')
     const early=window.palaceArrival
@@ -665,8 +661,8 @@ async function start(){
     // A late gesture needs another high-resolution submission. While the
     // previous one is in flight, frame() normally just schedules a retry.
     // Keep the interactive preview until a new camera can actually be sent.
-    while(visibleEntry&&!offline&&!lost&&(visibleEntry.busy||fence&&gl&&
-      performance.now()-late<=5500&&gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED))await next()
+    while(visibleEntry&&!offline&&!lost&&(visibleEntry.busy||gl&&
+      submissions.busy(gl,performance.now())))await next()
     if(offline||lost)return
     if(visibleEntry)followEntry()
     visibleEntry?.sealKeys?.()
@@ -678,8 +674,8 @@ async function start(){
     performance.mark("high-upload")
     if(gpu.gl?.isContextLost())return onLoss()
     if(visibleEntry){
-      const stamp=performance.now(),firstFence=fence
-      while(!offline&&firstFence&&firstFence===fence&&performance.now()-stamp<128&&
+      const stamp=performance.now(),firstFence=submissions.latest
+      while(!offline&&firstFence&&firstFence===submissions.latest&&performance.now()-stamp<128&&
         gl.clientWaitSync(firstFence,0,0)===gl.TIMEOUT_EXPIRED)await next()
       await next()
       if(offline||lost)return

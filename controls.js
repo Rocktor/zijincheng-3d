@@ -146,7 +146,8 @@ export class Steering{
     if(time<=this.last)return
     // Cap a catch-up after a blocked compositor. Never teleport across
     // the courtyard or rotate through an unseen angle after a slow frame.
-    const dt=Math.max(0,Math.min((time-this.last)*.001,.0667-this.since))
+    const elapsed=(time-this.last)*.001
+    const dt=Math.max(0,Math.min(elapsed,.0667-this.since))
     this.last=time;this.since+=dt
     for(let i=0;i<4;i++){
       const previous=this.v[i],target=this.goal[i]
@@ -154,7 +155,10 @@ export class Steering{
       const tau=target===0?.026:Math.sign(target)!==Math.sign(previous)&&previous!==0?.04:.055
       const amount=-Math.expm1(-dt/tau)
       this.delivered[i]+=target*dt+(previous-target)*tau*amount
-      const speed=previous+(target-previous)*amount
+      // Distance stays capped, but a released key or thumbstick has been
+      // slowing for the entire wall-clock interval. Do not replay stale
+      // momentum over several more frames after a long GPU stall.
+      const speed=target===0&&elapsed>dt?previous*Math.exp(-elapsed/tau):previous+(target-previous)*amount
       this.v[i]=target===0&&Math.abs(speed)<.004?0:speed
     }
   }
