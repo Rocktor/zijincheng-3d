@@ -1,0 +1,23 @@
+{
+  "version": "garden-transition-2",
+  "source": "V18.1",
+  "sceneSHA256": {
+    "base": "7091935cdb59514dffe0f1c0e16a69bbbea17a5b9019ebc02885c1d6d60da035",
+    "safe": "de0a1fa8aab4cfb692f3675c9b03f4bbfa4b7bd63a263676d0f57d5dffd1ee55"
+  },
+  "patchSHA256": "bb29e2eee2edae7af2849f2ee99f2639cf46c3340b320e3972abbc3019c6d047",
+  "files": {
+    "README.md": "0fbe562527454fb8041c8cae04b21c09fe1212aff0ac8f063ef3718a5d5fba44",
+    "audit.mjs": "51537de6fc62902b4f3235706a7fdb631d3e29ae0b076446a0f6cd1a563617cf",
+    "compare.mjs": "a8d194841f4b9a8cc54d2c76dcfb457a88eb34b0f3c4c371123bd1cace561b29",
+    "data/desktop-base.json.gz": "ff61feecd07a0a3bd759892e49c61f8856facf47ab58b94ff28681423b25c59d",
+    "data/desktop-safe.json.gz": "a28bd3981012bde1b165688fad6c56602c6d31352288e7cd4c7626260928783e",
+    "data/lifecycle.json": "6a7811e4b149a6e83df6098f3b3054f5a6378174f12f8c84eab5e38ea3414716",
+    "data/mobile-base.json.gz": "62ee5b9c2f7fdcb1c9f4877e8835c8aef13e4cd0e70acd2e847bdbd4e5d817d8",
+    "data/mobile-safe.json.gz": "af0b95cd76fc13335d1d37bb50228701480582a057a3c09303dd73caa8358c2b",
+    "lifecycle.mjs": "5c7ca3b7637c6469f5f5946685f361d6a3337ba13959a318df3a1307f8bc5f8f",
+    "paired.mjs": "a0ffd2ac46c9cb3fff930da7a677c55b7b07adc1135cec04bf2faff0a8ecd8be",
+    "data/paired-desktop.json.gz": "b9aa9326797929641afba7b3f1f935292da7f5196419cfe73b3a85e9f20776f7",
+    "data/paired-mobile.json.gz": "2acd6a5cbf3786806ec5299d885620533a882ea1da2f52993977329285adf57c"
+  }
+}

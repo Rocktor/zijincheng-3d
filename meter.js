@@ -2,6 +2,15 @@
 // hardware identifiers, requests, storage or frame loops are added.
 export function diagnostics(){
   let rows=[],queued=0,stalls=0,start,prepared,prev,last=0,current,installed,viewKey,viewFrames=0
+  let cacheMB=0,trims=0,latestTrim=null
+  function cacheSettled(before,after){
+    cacheMB=round(after/1e6)
+    latestTrim={beforeMB:round(before/1e6),afterMB:cacheMB}
+    trims++
+    // Idle cleanup does not draw a frame. Reflect the live allocation
+    // without rewriting any historic frame or restarting the renderer.
+    panel.textContent=panel.textContent.replace(/缓存 [\d.]+/,'缓存 '+cacheMB)
+  }
   const panel=document.createElement('div')
   panel.setAttribute('aria-hidden','true')
   panel.style.cssText='position:fixed;z-index:20;pointer-events:none;left:10px;top:32%;padding:5px 8px;background:#131813cf;color:#f1e6cc;border-radius:5px;white-space:pre;font:11px/1.48 monospace;max-width:calc(100vw - 36px);overflow:hidden;text-overflow:ellipsis'
@@ -24,7 +33,7 @@ export function diagnostics(){
       submitMs:statsFor('submitMs'),requestMs:statsFor('requestMs'),fenceRetries:statsFor('fenceRetries'),
       draws:statsFor('draws'),triangles:statsFor('triangles'),residentMB:statsFor('residentMB'),uploadedMB:statsFor('uploadedMB')}
   }
-  window.gugongPerf=Object.freeze({snapshot:()=>report(rows),currentView:()=>report(recent()),frames:()=>rows.map(r=>({...r})),reset(){rows=[];prev=null;queued=0;last=0;stalls=viewFrames=0;viewKey=null;panel.textContent=""}})
+  window.gugongPerf=Object.freeze({cache:()=>({residentMB:cacheMB,trims,latestTrim:latestTrim&&{...latestTrim}}),snapshot:()=>report(rows),currentView:()=>report(recent()),frames:()=>rows.map(r=>({...r})),reset(){rows=[];prev=null;queued=0;last=0;stalls=viewFrames=trims=0;latestTrim=viewKey=null;panel.textContent=""}})
   function install(gl){
     if(gl===installed)return
     installed=gl
@@ -50,6 +59,7 @@ export function diagnostics(){
     stalled(){stalls++},
     begin(gpu){
       install(gpu.gl)
+      if(gpu.gl)gpu.cacheSettled=cacheSettled
       start=performance.now()
       const requested=queued||start
       current={light:gpu.dusk?'夕照':'日景',path:gpu.software?'兼容':gpu.occlude?'WebGL · 覆盖筛选':'WebGL',draws:0,triangles:0,uploadedMB:0,
@@ -76,6 +86,7 @@ export function diagnostics(){
           }
         }
       }
+      cacheMB=r.residentMB
       r.activeMB=round(active/1e6);r.bufferMB=round(gpu/1e6)
       if(rows.length>=160)rows.shift()
       rows.push(r)

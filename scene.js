@@ -76,7 +76,11 @@ function chamber(camera){
   return E?52:53
 }
 export class World{
-  constructor(){this.items=[];this.loaded=new Set();this.serial=0;this.bytes=0;this.frame=0}
+  constructor(){
+    this.items=[];this.loaded=new Set();this.serial=0;this.bytes=0;this.frame=0
+    this.staging=this.frameScratch=null
+    this.buildingFrame=false
+  }
   add(name,x,z,r,id,maker,options={}){
     const obj={name,x,z,r,id,make:maker,y:options.y??9,detail:options.detail??2,range:options.range??1,
       cast:options.cast??true,leaves:options.leaves??(name==="御花园"||name==="古树"),distant:!!options.distant,cache:[],key:this.serial++,last:0}
@@ -88,9 +92,15 @@ export class World{
       // A tray of small roof ornaments otherwise allocates a 252kB
       // scratch array for each piece. A builder borrows the staging
       // array exclusively. Clear the slot before any nested build.
-      const scratch=this.staging
-      this.staging=null
-      const m=new Mesh(Math.min(level,2),384,scratch)
+      const scratch=this.staging,large=this.frameScratch
+      this.frameScratch=this.staging=null
+      // Only remember a triangle count, never the previous vertex data.
+      // An ornament's immediate host survives eviction of its level.
+      const owner=obj.host?.geo||obj
+      const hint=this.buildingFrame?owner.scratchSizes?.[level]?.get(obj.name)||0:0
+      const available=large||scratch
+      const reuse=(available?.length||0)>=hint*21?available:null
+      const m=new Mesh(Math.min(level,2),hint||384,reuse)
       m.macro=level===3
       m.roomOnly=level===4
       obj.make(m,m.level)
@@ -100,6 +110,15 @@ export class World{
       // finish() returned a private, exact-size copy. Any retained
       // closure captures the completed mesh, never the next writer.
       this.staging=m.data.byteLength<=2097152?m.data:scratch
+      if(this.buildingFrame&&m.data.byteLength>2097152){
+        this.frameScratch=m.data
+        if(m.n*4>2097152){
+          const sizes=owner.scratchSizes??=[]
+          const byName=sizes[level]??=new Map()
+          // ensure() allows for a full quad even before a final triangle.
+          byName.set(obj.name,m.n/21+2)
+        }
+      }
       m.data=data;m.words=new Uint32Array(data.buffer,0,data.length);m.bytes=new Uint8Array(data.buffer,0,data.byteLength)
       const mesh={data,index:compact?.index,level,casting:m.casting,inkReady:m.inkReady,blocks:m.blocks,drips:m.drips,markers:m.markers,geo:obj,stamp:this.frame,bounds:null,buffer:null}
       mesh.bounds=bounds(data,mesh)
@@ -128,7 +147,15 @@ export class World{
     }
   }
   visible(cam,_legacyMotion=false,software=false){
-    return this.prepare(cam,software,false).next().value
+    // Reuse a large staging array only inside this synchronous build.
+    // The exact-size output of each mesh owns its storage. Drop the
+    // temporary reference on return, including exceptions. Async warmup
+    // never holds a multi-megabyte scratch array across animation frames.
+    const outer=this.frameScratch,building=this.buildingFrame
+    this.frameScratch=null
+    this.buildingFrame=!!this.indexed&&!software
+    try{return this.prepare(cam,software,false).next().value}
+    finally{this.frameScratch=outer;this.buildingFrame=building}
   }
   async prewarm(cam,software=false){
     const jobs=this.prepare(cam,software,true)

@@ -1,0 +1,15 @@
+sample,version,method,cache,title,packetBytes,packetMs,submittedMs,visibleMs,inputMs,changedMs,responseMs,sceneDifference
+1,after,cast,cold,太和殿,70350,541,656,736,760,852,92,21.772
+1,after,cast,warm,太和殿,0,21,155,178,206,279,73,21.772
+2,after,cast,cold,太和殿,70350,556,652,713,727,822,96,21.772
+2,after,cast,warm,太和殿,0,21,200,229,241,353,112,21.772
+3,after,cast,cold,太和殿,70350,568,693,736,762,885,124,21.772
+3,after,cast,warm,太和殿,0,19,193,235,248,349,101,21.772
+4,after,cast,cold,太和殿,70350,550,623,685,702,794,92,21.772
+4,after,cast,warm,太和殿,0,22,148,179,195,338,144,21.772
+5,after,cast,cold,太和殿,70350,550,629,720,737,839,102,21.772
+5,after,cast,warm,太和殿,0,14,162,196,208,338,130,21.772
+6,after,cast,cold,太和殿,70350,565,664,749,776,863,88,21.772
+6,after,cast,warm,太和殿,0,15,160,196,214,313,99,21.772
+7,after,cast,cold,太和殿,70350,538,682,787,847,920,73,21.772
+7,after,cast,warm,太和殿,0,22,134,169,190,276,86,21.772

@@ -13,17 +13,21 @@
 
 ### 移动与加载
 
-[从御花园落地漫游](https://rocktor.github.io/zijincheng-3d/#garden/walk)。最新一轮把天一门香炉、斗栱、椽子和古柏的重复顶点改成分段索引。近景仍保留原来的接缝、法线和材质。按同一路线走五遍，小屏从第二遍起无需重建、释放或上传网格。初次到达或转向新景物仍可能有停顿。
+[从御花园落地漫游](https://rocktor.github.io/zijincheng-3d/#garden/walk)。在园区转头时，已经生成的模型会按设备内存档短暂保留。停止大幅转头后自动回收，离开园区时按新视角清理。横屏当前画面可能占用更多网格。浏览器未提供内存档时，触屏设备只使用保守余量。
 
-在[带性能读数的御花园](https://rocktor.github.io/zijincheng-3d/?perf=1#garden)可以看本机帧间隔、绘制次数、三角面数和网格缓存。数据只在当前标签页保留。控制台中 `window.gugongPerf.currentView()` 只统计当前地点、视角和屏幕尺寸，`window.gugongPerf.snapshot()` 汇总跨地点样本，`window.gugongPerf.frames()` 查看最近 160 次绘制，`window.gugongPerf.reset()` 清空计数。正常游览不启用统计。
+天一门香炉、斗栱、椽子和古柏的重复顶点采用分段索引。近景仍保留原来的接缝、法线和材质。按同一路线走五遍，390 × 844 竖屏从第二遍起无需重建、释放或上传网格。初次到达或转向新景物仍可能有停顿。
+
+在[带性能读数的御花园](https://rocktor.github.io/zijincheng-3d/?perf=1#garden)可以看本机帧间隔、绘制次数、三角面数和网格缓存。数据只在当前标签页保留。控制台中 `window.gugongPerf.cache()` 查看网格驻留和最近一次回收，`window.gugongPerf.currentView()` 只统计当前地点、视角和屏幕尺寸，`window.gugongPerf.snapshot()` 汇总跨地点样本，`window.gugongPerf.frames()` 查看最近 160 次绘制，`window.gugongPerf.reset()` 清空计数。正常游览不启用统计。
 
 普通 WebGL 路径复用顶点并只画能进入水面倒影的区域。移动时按可见大小选择远景模型。天一门在竖屏靠近时保留精细轮廓。堆秀山在满足资源条件的设备上由后台线程准备相邻精度，离开后取消。低功耗、内存紧张和兼容路径仍可能出现首次建模停顿。
 
 | 测试内容 | 结果 | 复核 |
 | --- | --- | --- |
-| 御花园地面，1364 × 736 | 当前使用的网格由 147.35 MB 降到 76.97 MB，本轮再降至 64.38 MB。两轮优化的移动三角面中位数约为 272 万 | [上一轮](docs/performance/garden-v18/) · [本轮复核](docs/performance/garden-walk/) |
-| 御花园地面，390 × 844 | 当前使用的网格由 118.14 MB 降到 60.41 MB，本轮再降至 50.24 MB。重复路线驻留峰值 52.72 MB，低于此场景的 53 MB 缓存目标 | [步行与跨区记录](docs/performance/garden-walk/) |
-| 太和殿冷启动 | 2 Mbps 和 110 ms 延迟下，两种采样方法测到首次可见的中位数为 808 与 848 毫秒，拖动后画面变化为 994 与 1128 毫秒 | [首屏数据与方法](docs/performance/entry-v18/) |
+| 御花园地面，1364 × 736 | 当前使用的网格由 147.35 MB 降到 76.97 MB，再降至 64.38 MB。两轮优化的移动三角面中位数约为 272 万 | [全园对照](docs/performance/garden-v18/) · [步行对照](docs/performance/garden-walk/) |
+| 御花园地面，390 × 844 | 当前使用的网格由 118.14 MB 降到 60.41 MB，再降至 50.24 MB。重复路线驻留峰值 52.72 MB，低于此场景的 53 MB 缓存目标 | [步行与跨区记录](docs/performance/garden-walk/) |
+| 御花园大幅转头 | 8 GB 档桌面复走同一路线，第二遍网格上传从 143.18 MB 降至 0，临时驻留峰值由 87.98 增至 141.73 MB，回收后为 81.82 MB | [各内存档与回收对照](docs/performance/garden-turn/) |
+| 园区跨镜头 | 九段小屏路线扩容拷贝合计 317.92 → 59.87 MB，桌面 551.19 → 94.96 MB。部分镜头的实际 CPU 时间增加 | [分配量、耗时与局限](docs/performance/garden-transition/) |
+| 首次进入 | 2 Mbps 下行，110 ms 延迟。御花园、太和殿首次可见中位数为 741 和 736 毫秒，拖动生效中位数为 876 和 852 毫秒 | [首次进入与复访](docs/performance/garden-turn/#首次进入与复访) · [首屏方法](docs/performance/entry-v18/) |
 | 导览 | 67 处地点、734 个视角，13 档尺寸共 12,870 次排版检查 | [导览验收](docs/performance/navigation-v18/) |
 
 上表采用固定机位和指定路线。小屏跨区测试仍有长帧，测试设备和运行顺序也会影响用时。网格计数是模型数据量，含多次渲染的面数代表提交工作量。浏览器和显卡的总体占用及实际帧率依设备而异。计时采用开发快照分项对照，无法保证在所有设备上点击后一秒内响应。

@@ -1,0 +1,133 @@
+[
+  {
+    "step": "initial",
+    "size": [
+      844,
+      390,
+      2
+    ],
+    "pixels": [
+      1426,
+      659
+    ],
+    "label": "御花园 · 地面漫游",
+    "place": "御花园",
+    "walk": true,
+    "path": "WebGL",
+    "active": 61.4,
+    "frameResident": 62.5,
+    "cache": {
+      "residentMB": 62.5,
+      "trims": 0,
+      "latestTrim": null
+    },
+    "samples": 2,
+    "glError": 0
+  },
+  {
+    "step": "idle",
+    "size": [
+      844,
+      390,
+      2
+    ],
+    "pixels": [
+      1426,
+      659
+    ],
+    "label": "御花园 · 地面漫游",
+    "place": "御花园",
+    "walk": true,
+    "path": "WebGL",
+    "active": 58,
+    "frameResident": 81.8,
+    "cache": {
+      "residentMB": 58,
+      "trims": 1,
+      "latestTrim": {
+        "beforeMB": 81.8,
+        "afterMB": 58
+      }
+    },
+    "samples": 3,
+    "glError": 0
+  },
+  {
+    "step": "return",
+    "size": [
+      844,
+      390,
+      2
+    ],
+    "pixels": [
+      1426,
+      659
+    ],
+    "label": "御花园 · 地面漫游",
+    "place": "御花园",
+    "walk": true,
+    "path": "WebGL",
+    "active": 61.4,
+    "frameResident": 80.8,
+    "cache": {
+      "residentMB": 61.4,
+      "trims": 2,
+      "latestTrim": {
+        "beforeMB": 80.8,
+        "afterMB": 61.4
+      }
+    },
+    "samples": 4,
+    "glError": 0
+  },
+  {
+    "step": "portrait",
+    "size": [
+      390,
+      844,
+      2
+    ],
+    "pixels": [
+      659,
+      1426
+    ],
+    "label": "御花园 · 地面漫游",
+    "place": "御花园",
+    "walk": true,
+    "path": "WebGL",
+    "active": 50.1,
+    "frameResident": 50.1,
+    "cache": {
+      "residentMB": 50.1,
+      "trims": 0,
+      "latestTrim": null
+    },
+    "samples": 1,
+    "glError": 0
+  },
+  {
+    "step": "recovery",
+    "size": [
+      390,
+      844,
+      2
+    ],
+    "pixels": [
+      585,
+      1265
+    ],
+    "label": "御花园 · 地面漫游",
+    "place": "御花园",
+    "walk": true,
+    "path": "兼容",
+    "active": 51.2,
+    "frameResident": 61,
+    "cache": {
+      "residentMB": 61,
+      "trims": 0,
+      "latestTrim": null
+    },
+    "samples": 2,
+    "glError": null
+  }
+]

@@ -1,3 +1,4 @@
+import {turnLimit} from './turn-cache.js'
 import {emulated,visibility,dimensions,idsVertex,idsFragment} from './coverage.js'
 import {clippedDraw,drawRange,vertexBase,bindElements} from './indexed.js'
 import {waterWindows,reflectedTest} from './water.js'
@@ -2076,6 +2077,7 @@ export class GPU{
       }
       limit=Math.min(limit,active+12e6)
     }
+    limit=turnLimit(this,world,cam,limit,away)
     world.evict(m=>world.releaseBuffers(m,gl),limit)
     const [W,H]=dimensions(this.low,w,h)
     if(this.canvas.width!==W||this.canvas.height!==H){this.canvas.width=W;this.canvas.height=H}

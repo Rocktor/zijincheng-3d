@@ -1,3 +1,4 @@
+import {closeTurn} from './turn-cache.js'
 import {diagnostics} from './meter.js'
 import {trackBronzes,warmBronze} from './garden-cast.js'
 import {qianPick,leafPick} from './shots.js'
@@ -79,7 +80,10 @@ function animateWater(){
   }
   waterID=requestAnimationFrame(drift)
 }
-if(page)document.addEventListener('visibilitychange',animateWater)
+if(page)document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&gpu?.gl)closeTurn(gpu,true)
+  animateWater()
+})
 quiet.addEventListener?.('change',()=>{if(quiet.matches&&playing){toggleWater();ui?.conditions()}})
 let late=false,walker,resetWalk,lost=false
 const size=()=>[$('stage').clientWidth||innerWidth,$('stage').clientHeight||innerHeight]
@@ -572,6 +576,10 @@ async function start(){
     event?.preventDefault()
     if(lost||!gpu.gl)return
     lost=true;offline=true
+    closeTurn(gpu)
+    // Only the last frame is needed for the first fallback draw. Drop
+    // inactive buffers before expanding indices into triangle lists.
+    if(world.indexed)world.evict(m=>world.releaseBuffers(m,null),1)
     if(pending)cancelAnimationFrame(pending)
     pending=0;fence=null;awaitExterior=trackMaps=null
     resetWalk?.();cancelAnimationFrame(waterID)
