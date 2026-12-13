@@ -12,7 +12,7 @@ import {axisData,framePlan,innerGrid} from './frames.js'
 import {panorama,panoUrl,photographs} from './viewsources.js'
 import {aim,views,subject,jumpTo,vessels,looks,registry,stabilize,roofStops,roofIndex,crest,rainStopIndex} from './shots.js'
 import {M} from './geometry.js'
-import {Pedestrian,landings} from './walk.js'
+import {Pedestrian,landings,walks,nextWalk,walkable} from './walk.js'
 import {seatDimensions} from './seat.js'
 import {TW,TH,tiles} from './domains.js'
 import {mindAxes} from './mind.js'
@@ -130,7 +130,7 @@ import {gzipSync} from 'node:zlib'
      DecompressionStream,TextDecoder,createImageBitmap:blob=>blob,
      id:+ids[0],idx:0,num:'',inside:!skyline.length
    })
-   assert.equal(JSON.stringify([decoded.base,decoded.views]),JSON.stringify(rows[ids[0]]),file+' cameras')
+   assert.equal(JSON.stringify([decoded.base,decoded.views,...(decoded.model.ground?[decoded.model.ground]:[])]),JSON.stringify(rows[ids[0]]),file+' cameras')
    const {model}=decoded
    assert.equal(model.size,n,file)
    assert.equal(model.scale,d.readUInt16LE(12),file)
@@ -366,12 +366,12 @@ for(const id of vessels){
  for(const k of ['vat','rim'])assert.equal(subject(id,jumpTo(id,k)).slug,k)
 }
 for(const [id,slug,,c,ref] of looks){
- assert.ok(panoUrl(ref)||photographs[ref]?.startsWith('https://commons.wikimedia.org/wiki/File:'),ref)
+ assert.ok(panoUrl(ref)||ref==='石狮水法'&&photographs[ref]==='https://yllhj.beijing.gov.cn/ztxx/lhysh/sh/202308/t20230814_3221918.shtml'||photographs[ref]?.startsWith('https://commons.wikimedia.org/wiki/File:'),ref)
  assert.equal(c.length,9)
  assert.equal(subject(id,jumpTo(id,slug)).slug,slug)
 }
 assert.equal(route.length,12)
-assert.equal(places.length,51)
+assert.equal(places.length,61)
 assert.equal(procession.length,11)
 for(const [i,u] of wallDragons.entries()){
   const p=(h,d)=>[WX+u*Math.cos(wallAngle)-d*Math.sin(wallAngle),h,WZ+u*Math.sin(wallAngle)+d*Math.cos(wallAngle)]
@@ -379,8 +379,8 @@ for(const [i,u] of wallDragons.entries()){
   assert.equal(dragonView(p(2.8,-.28)),-1)
   assert.equal(dragonView(p(.62,.44)),-1)
 }
-assert.equal(new Set(roofStops).size,45)
-assert.equal(new Set(rainStops).size,21)
+assert.equal(new Set(roofStops).size,49)
+assert.equal(new Set(rainStops).size,22)
 for(const id of rainStops)assert.ok(rainStopIndex(id)>0&&spouts.some(p=>p.id===id),entry(id).name)
 const closeUps={
  '3/14':'檐角走兽','3/15':'垂兽','3/16':'正脊大吻','3/17':'勾头与滴水','3/19':'套兽',
@@ -654,7 +654,7 @@ for(const p of [city,...places]){
       assert.equal(hit.part,port?'钦安殿':'堆秀山与御景亭',context+' open door')
       assert.ok(hit.distance>c.dist*1.5)
     }
-    const expectedOwner=opening?10:p.id===20&&spot?.slug==='backgate'?38:p.id
+    const expectedOwner=p.id===10&&j===2?52:p.id===10&&j===3?54:(p.id===49||p.id===50)&&spot?.slug==='gallery'?(p.id===49?43:51):opening?(spot.slug==='passage'?10:54):p.id===20&&spot?.slug==='backgate'?38:p.id
     if(p.id>=0&&!shared.includes(choices[j][0]))assert.equal(hit.id,expectedOwner,context+' '+hit.part)
     if(p.id===3&&j===3){
       const a=v.find(m=>m.geo.name==='太和殿')
@@ -687,6 +687,40 @@ for(const [id,j] of [[3,0],[3,3],[1,2],[0,0],[-1,0],[3,22],[3,24],[11,2],[5,5],[
 }
 assert.ok(stabilize({x:999,y:-1,z:999,yaw:0,pitch:-2,span:0,lens:.6}).span>=1.75)
 const walker=new Pedestrian(world)
+// The mountain sprays are fed from the two basins rather than the
+// gravity drains. Their simulated jets must fall back inside the basins.
+{
+  const bowls=world.items.filter(o=>o.waterwork)
+  assert.equal(bowls.length,2)
+  for(const o of bowls)for(const strong of [true,false]){
+    const source=o.waterwork,f=fall(source,strong),q=f.at(f.end)
+    assert.ok(source.jet&&f.at(f.end*.4)[1]>2.49&&Math.abs(q[1]-1.366)<1e-5)
+    assert.ok(Math.hypot(q[0]-o.x,q[2]-o.z)<.645)
+  }
+  const c=camera(aim(54,views(54).findIndex(s=>s[10]?.slug==='jet'),390,844,world),390,844)
+  const v=world.visible(c)
+  assert.ok(streams(c,v,true,true).data.length>0)
+  assert.equal(streams(c,v.filter(m=>!m.geo.waterwork),true,true).data.length,0)
+}
+// A path across both thresholds, from the floor and from the garden.
+// All four arms are permeable. The closed sidelights must still stop us.
+for(const id of [52,53]){
+ const {x,z}=entry(id),obj=world.items.find(m=>m.id===id&&m.name===entry(id).name)
+ const v=world.mesh(obj,1).data,b=new Uint8Array(v.buffer,v.byteOffset,v.byteLength)
+ let phoenix=0
+ for(let i=0;i<v.length;i+=21)if(b[i*4+23]===M.springFeng+Number(id===52))phoenix++
+ assert.equal(phoenix,40,'twenty painted panels '+id)
+ for(const [u,w] of [[0,1],[1,0],[0,-1],[-1,0]]){
+   let h=.96
+   for(let j=0;j<=224;j++){
+     const r=.081*(112-Math.abs(j-112))
+     h=walker.map.support(x+u*r,z+w*r,h)
+     assert.ok(Number.isFinite(h),'passable step '+[id,u,w,r])
+   }
+   assert.ok(Math.abs(h-.96)<.004,'pavilion floor')
+   assert.equal(walker.map.support(x+u*6.353-w*1.313,z+w*6.353+u*1.313,h),undefined)
+ }
+}
 // Test both directions of the hidden openings in addition to the
 // default axis walk. Each of the two doors should stop the visitor.
 {
@@ -720,8 +754,13 @@ const walker=new Pedestrian(world)
  assert.ok(walker.x>17.99,'lateral gates open in the photographed view')
 }
 
-assert.equal(landings.length,route.length)
-for(const p of route){
+assert.equal(landings.length,places.length)
+assert.deepEqual(walks.flat().sort((a,b)=>a-b),places.map(p=>p.id))
+assert.equal(walker.start(-1),false)
+assert.equal(walker.start(landings.length),false)
+for(const p of places){
+  assert.ok(walkable(p.id))
+  assert.equal(nextWalk(nextWalk(p.id,1),-1),p.id)
   assert.ok(walker.start(p.id),p.name)
   for(const [w,h] of [[1364,936],[390,844],[568,320]]){
     const cam=camera(walker.state(w,h),w,h)
@@ -729,9 +768,14 @@ for(const p of route){
     assert.ok(Math.abs(cam.eye[0]-walker.x)<.00001&&Math.abs(cam.eye[2]-walker.z)<.00001)
     const meshes=world.visible(cam)
     assert.ok(meshes.some(m=>m.geo.id===p.id),p.name)
+    const r=raycast(cam,meshes,cam.cx,cam.cy)
+    const aimId=p.id===1?2:p.id===10?44:p.id
+    assert.equal(r.id,aimId,p.name+' entrance hidden by '+r.part)
+    assert.ok(r.distance>2.7,p.name+' obstruction')
     recycle()
   }
   assert.ok(walker.step(0,1),p.name)
+  assert.ok(walker.metres>.988,p.name+' first step blocked')
 }
 walker.start(0)
 walker.step(0,154.2)
@@ -746,7 +790,7 @@ walker.step(0,75)
 assert.ok(Math.abs(walker.y-8.13)<.001,'climbs three terraces')
 walker.step(0,100)
 assert.ok(walker.z>100&&walker.z<108,'stops at the hall door')
-console.log('Walk tests passed for all 12 starts, ground elevation, steps, walls, gates and bridge rails.')
+console.log('Walk tests passed for all '+landings.length+' starts, ground elevation, steps, walls, gates and bridge rails.')
 // Exercise the rasterizer directly with a synthetic neutral surface palette.
 globalThis.devicePixelRatio=1
 let pixelData

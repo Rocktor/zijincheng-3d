@@ -11,7 +11,7 @@ const source=read('assets/swatch.webp')
 const sha=createHash('sha256').update(source).digest('hex').slice(0,12)
 const {data,info}=await sharp(source).removeAlpha().raw().toBuffer({resolveWithObject:true})
 const {width,height}=info,S=width/16
-const groups=[['3d','3c','3f'],['19i','21i'],['47j','47k','3'],['-1','24','25','26','27','28'],['35'],['0','4','5','6','7','8','9','11','10']]
+const groups=[['3d','3c','3f'],['23'],['17b','17j'],['17q','41q','23v','41v','42v','42e'],['34k','34m','34o'],['19i','21i'],['47j','47k','3'],['-1','24','25','26','27','28'],['35'],['0','4','5','6','7','8','9','11','10']]
 const bank=[]
 for(const group of groups){
   const used=new Set()
@@ -28,4 +28,9 @@ for(const group of groups){
   bank.push([[...used].sort((a,b)=>a-b),image.toString('base64')])
 }
 bank.sort((a,b)=>a[1].length-b[1].length)
-write(new URL('palettes.json',import.meta.url),JSON.stringify({sha,bank})+'\n')
+const file=new URL('palettes.json',import.meta.url)
+if(existsSync(file)){
+  const prior=JSON.parse(read(file,'utf8'))
+  if(prior.sha===sha)bank.push(...prior.bank.filter(p=>p.length===3))
+}
+write(file,JSON.stringify({sha,bank})+'\n')

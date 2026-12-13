@@ -146,6 +146,23 @@ export function installWalking(pad,api){
     }else motion.set(t,0,0,horizontal*1.073,-vertical*.729)
     api.queue()
   }
+  // The first-frame canvas can still hold a physical key across the
+  // transition. Adopt that state without synthesising keyboard events.
+  reset.adopt=(held,stick)=>{
+    if(suspended())return
+    if(stick&&api.pov()){
+      // Transfer the actual live pointer, so an unbroken push can
+      // continue through the fade. Expired pointers stay at rest.
+      try{
+        pad.setPointerCapture(stick[0])
+        touch=stick[0];x=stick[1];z=stick[2]
+        const k=pad.getBoundingClientRect().width*.31
+        knob.style.transform='translate('+x*k+'px,'+(-z*k)+'px)'
+      }catch{reset()}
+    }
+    for(const key of held||[])if(codes.has(key)&&(!key.startsWith('Key')||api.pov()))keys.add(key)
+    if(touch!==null||[...keys].some(k=>!k.startsWith('Shift')))refresh()
+  }
   reset.read=()=>{
     if(motion.last===null)return
     if(suspended()){reset();return}

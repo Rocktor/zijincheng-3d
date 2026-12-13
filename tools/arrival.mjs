@@ -39,7 +39,10 @@ function silhouette(o,detail,showStuds=false){
   g.openingStuds=showStuds
   // Distant profiles retain their stepped and scalloped outlines. Bound
   // circumferential tessellation, especially for the repeated bronze pieces.
-  g.lathe=(x,y,z,profile,col,mat,count,ratio,k)=>Mesh.prototype.lathe.call(g,x,y,z,profile,col,mat,min(6,count||6),ratio,k)
+  // A single bronze tripod fills the foreground at the garden threshold.
+  const tripod=o.name==='天一门'
+  g.lathe=(x,y,z,profile,col,mat,count,ratio,k)=>Mesh.prototype.lathe.call(g,x,y,z,profile,col,mat,
+    tripod&&mat===M.bronze?22:min(6,count||6),ratio,k)
   g.oval=(x,y,z,a,b,c,col,mat,count,...rest)=>Mesh.prototype.oval.call(g,x,y,z,a,b,c,col,mat,min(5,count||5),...rest)
   g.rod=(a,b,r,col,mat,count,...rest)=>Mesh.prototype.rod.call(g,a,b,r,col,mat,min(4,count||4),...rest)
   o.make(g,g.level)
@@ -71,10 +74,17 @@ function surroundings(id,x,z,items){
     })
   }
   for(const a of places){
-    if(a.id===id||[1,10,28,35].includes(a.id)||!remote&&hypot(a.x-x,a.z-z)>256)continue
+    if(a.id===id||id===1&&a.id===2||[1,10,28,35].includes(a.id)||!remote&&hypot(a.x-x,a.z-z)>256)continue
     const host=towers.find(o=>o.id===a.id&&(/城楼|正楼|角楼/.test(o.name)||o.name===a.name))
     if(!host)continue
     const q=meshes(host),r=q.bounds,angle=a.yaw
+    // Both northern room walks begin under the adjoining pavilion. Keep
+    // the actual open bridge and columns instead of the distant silhouette.
+    if(id===43&&a.id===49||id===51&&a.id===50){
+      items.push(pavilionLayer(q.data,m=>m!==M.caisson))
+      for(const p of world.mesh(host,1).pieces)if(/天花|藻井/.test(p.name))items.push(world.mesh(p,0).data)
+      continue
+    }
     const l=q.data,u=new Uint8Array(l.buffer)
     let W=0,D=0,H=0,Y=1e5
     for(let i=0;i<l.length;i+=7){
@@ -151,7 +161,7 @@ function openingUV(chart,mat,u,v){
   const uv=artUV(mat,u,v)
   if(uv)return [389+uv[0]*120/512,4+uv[1]*120/512]
 }
-function encode(arrays,focus,far,card,inside,precision,chart){
+function encode(arrays,focus,far,card,inside,precision,chart,skylight=false){
   const [x,y,z]=focus,step=precision||(far?32:inside?384:128)
   const count=arrays.reduce((n,l)=>n+l.length/7,0)
   const packed=new Uint8Array(count*16),dst=new DataView(packed.buffer)
@@ -189,6 +199,17 @@ function encode(arrays,focus,far,card,inside,precision,chart){
         const light=inside?.808+ny*.133:.631+.107*ny+.348*Math.sqrt(diffuse)
         packed[t+14]=round(255*max(0,ny))
         packed[t+15]=min(255,round(raw[a+3]*light))
+        // In these two upper drums the real renderer adds light from
+        // twelve windows. Bake its indirect component into the preview.
+        if(skylight){
+          const m=packed[t+13]
+          if(m===M.window){
+            packed.set([251,236,212,M.plain,0,224],t+10)
+          }else{
+            const gain=m===M.bronze?1.67:m===M.wood?1.31:1.53
+            packed[t+15]=min(255,round(raw[a+3]*light*gain))
+          }
+        }
         n++
       }
     }
@@ -251,14 +272,15 @@ function predict(stream,n,m){
 }
 const pending=Object.create(null),separate=[]
 const palettes=JSON.parse(read(home+'palettes.json','utf8'))
-const colors=palettes.sha===sha(skin)?palettes.bank.map(([keys,b])=>[new Set(keys),Buffer.from(b,'base64')]):[]
+const colors=palettes.sha===sha(skin)?palettes.bank.map(([keys,b,kind])=>[new Set(keys),Buffer.from(b,'base64'),kind]):[]
 function save(id,part){pending[id]=part}
 function publish(id,part,cameras){
   const {stream,artwork,mode,inside}=part
   const detail=Buffer.from(JSON.stringify(roundAll(cameras)))
   const n=stream.readUInt32LE(16),m=stream.readUInt32LE(20),o=24+6*m+9*n
   const used=new Set(stream.subarray(o,o+n))
-  const color=colors.find(([keys])=>[...used].every(k=>keys.has(k)))?.[1]||skin
+  const garden=[...used].some(m=>m>=M.parkGold&&m<=M.parkJoint||m>=M.springFeng)
+  const color=colors.find(([keys,,kind])=>(!kind||id==='44'&&kind==='tianyi')&&[...used].every(k=>keys.has(k)))?.[1]||skin
   const footer=Buffer.alloc(13)
   footer.writeUInt32LE(artwork.length,0)
   footer.writeUInt32LE(detail.length,4)
@@ -268,7 +290,33 @@ function publish(id,part,cameras){
     footer.writeUInt32LE(palette.length,9)
     return gzipSync(Buffer.concat([stream,artwork,horizon,palette,detail,footer]),{level:9})
   }
-  let data=compress(color)
+  const shrink=()=>{
+    const owners=Object.keys(cameras).filter(k=>cameras[k][2])
+    if(!owners.length)return false
+    const owner=owners.sort((a,b)=>cameras[b][2].length-cameras[a][2].length)[0]
+    const row=cameras[owner],limit=gzipSync(row[2],{level:9}).length
+    if(!walker.start(+owner))throw Error('Ground disappeared '+owner)
+    const smaller=segmentFor(walker,Math.floor(limit*.8))
+    if(!smaller)throw Error('Reduce entry artwork or ground segment '+id)
+    row[2]=smaller
+    return true
+  }
+  let data
+  if(garden){
+    const bridge=id==='43'?'b':id==='51'?'c':''
+    const prefix=bridge&&colors.some(([keys,,kind])=>kind===bridge+'40_70'&&[...used].every(k=>keys.has(k)))?bridge:id.startsWith('49')?'w':id.startsWith('50')?'e':id.startsWith('52')?'s':id.startsWith('53')?'q':'a'
+    const limit=id.length===2?40:id.endsWith('g')?128:64
+    const order=prefix==='a'?[...colors].sort((a,b)=>a[1].length-b[1].length):colors
+    for(const [keys,palette,kind] of order){
+      if(!kind?.startsWith(prefix)||+kind.split('_')[0].slice(1)>limit||![...used].every(k=>keys.has(k)))continue
+      data=compress(palette)
+      if(process.argv.includes('--stats'))console.log('candidate',id,kind,data.length)
+      if(data.length<=100*1024)break
+      if(shrink())return publish(id,part,cameras)
+    }
+    if(!data||data.length>100*1024)throw Error('Refresh pavilion paint '+id+' '+[...used]+' '+data?.length)
+  }else data=compress(color)
+  if(data.length>100*1024&&shrink())return publish(id,part,cameras)
   // A later revision can introduce a new material. Use the complete
   // original sheet in parallel if it would put this mesh over budget.
   if(data.length>100*1024){separate.push(id);data=compress(Buffer.alloc(0))}
@@ -398,8 +446,71 @@ function statues(id,rows,members,ids,known){
     for(const slug of names)if(ids[slug])known[ids[slug]]=suffix
   }
 }
+// The main hall and the portico have separate ceilings. Reuse the
+// actual downward-facing pieces with the full pattern and original UVs.
+// Keep their window frames and the square-to-octagonal transition hollow.
+function pavilionLayer(data,keep){
+  const src=new Uint8Array(data.buffer,data.byteOffset,data.byteLength)
+  const output=new Uint8Array(data.byteLength)
+  let n=0
+  for(let i=0;i<data.length;i+=21){
+    if(!keep(src[4*i+23],data[i],data[i+1],data[i+2]))continue
+    output.set(src.subarray(i*4,i*4+84),n);n+=84
+  }
+  return new Float32Array(output.buffer,0,n/4)
+}
+function pavilion(id,rows,ids,known){
+  const shell=towers.find(p=>p.id===id),g=world.mesh(shell,1)
+  const part=name=>g.pieces.find(p=>p.name===name)
+  const grid=world.mesh(part(id===50?'百花天花':'金龙天花'),1).data
+  const dragon=part('双龙戏珠藻井')
+  const porch=world.mesh(part('抱厦天花'),1).data
+  const body=pavilionLayer(meshes(shell).data,(m,x,y,z)=>m!==M.caisson&&y>.80&&y<5.4)
+  const focus=k=>rows[ids[k]].slice(1,4)
+  const emit=(name,suffix,sets)=>{
+    save(id+suffix,encode(sets,focus(name),false,0,false,768))
+    known[ids[name]]=suffix
+  }
+  // The north facade remains visible below the pavilion when looking up.
+  const north=meshes(towers.find(p=>p.id===(id===49?43:51))).data
+  emit('ceiling','c',[grid,world.mesh(dragon,1).data,porch,body,north])
+  emit('well','w',[grid,world.mesh(dragon,2).data,porch,body])
+  emit('grid','g',[grid,world.mesh(dragon,0).data,porch,body])
+  const front=focus('fret')
+  const trim=pavilionLayer(g.data,(m,x,y,z)=>y>1.33&&y<6.89&&z>front[2]-5)
+  const panels=g.pieces.filter(p=>p.name==='檐下华板'&&p.z>front[2]-4.71)
+  const behind=pavilionLayer(meshes(shell).data,(m,x,y,z)=>m!==M.caisson&&(y<=1.33||z<front[2]-5))
+  const floor=new Mesh()
+  floor.box(shell.x,-.05,shell.z,58,0,58,0xd7cfc3,M.pave,3.35)
+  const carved=panels.map(p=>{
+    const dx=Math.abs(p.x-front[0]),near=p.z>front[2]-1
+    return world.mesh(p,near&&dx<1.83?2:dx<2.72?1:0).data
+  })
+  emit('fret','f',[trim,porch,north,behind,floor.finish(),...carved])
+}
+function springCeiling(id,rows,ids,known){
+  const o=towers.find(p=>p.id===id),scene=world.mesh(o,0)
+  const dragon=scene.pieces.find(p=>p.name==='双凤天花与蟠龙')
+  // One pack covers the four nested close-ups. Hold all bas-relief
+  // vertices in one local frame, including the projecting silver pearl.
+  const drum=pavilionLayer(scene.data,(m,x,y,z)=>
+    y>3.65&&y<8.822&&Math.hypot(x-o.x,z-o.z)<6.633&&
+      ![M.tiles,M.ridge,M.enamel,M.roll,M.tortoise,M.springDoor,M.springLace,M.marble,M.stone].includes(m))
+  // Keep the narrow muntins from the first detailed tier. Select only
+  // wood within the plane of each of the twelve real window openings.
+  const bars=pavilionLayer(world.mesh(o,1).data,(m,x,y,z)=>{
+    if(m!==M.wood||y<6.63||y>7.27)return false
+    const X=x-o.x,Z=z-o.z,t=round(Math.atan2(X,Z)*6/PI)*PI/6
+    return abs(X*sin(t)+Z*cos(t)-3.89)<.024&&abs(X*cos(t)-Z*sin(t))<.49
+  })
+  const base=rows[ids.ceiling].slice(1,4)
+  save(id+'c',encode([drum,bars,world.mesh(dragon,0).data],base,false,0,false,1024,null,true))
+  for(let k of ['ceiling','twin','well','pearl'])known[ids[k]]='c'
+}
 function subjects(id,rows,members,ids){
   const known={}
+  if((id===49||id===50)&&ids.ceiling)pavilion(id,rows,ids,known)
+  if((id===52||id===53)&&ids.ceiling)springCeiling(id,rows,ids,known)
   if(id===34){
     // The bridge and old trees lie outside the gate's first view. Their
     // direct links start with cropped geometry of their own at the same pose.
@@ -512,19 +623,24 @@ for(const p of landmarks){
   const scene=list[0],f=id===-1?[0,0,0]:scene.slice(1,4)
   const [x,y,z]=f
   const pieces=[]
-  const members=towers.filter(o=>o.id===id&&(id!==28||hypot(x-o.x,z-o.z)<175)
+  // From the bridge the real Taihe Gate frames the entire view.
+  const members=towers.filter(o=>o.id===id&&(id!==28||hypot(x-o.x,z-o.z)<175)||id===1&&o.id===2
     ||(id===4||id===5)&&o.name==='三台'||(id===8||id===9)&&o.name==='内廷连台')
   for(const o of members){
     if(id===34&&o.z<339)continue
-    const detail=o.name==='丹陛陈设'||o.name==='三台'&&id===3
+    const detail=o.name==='丹陛陈设'||o.name==='天一门'||o.name==='三台'&&id===3
     const mesh=detail||id===10?silhouette(o,detail):meshes(o)
     if(o.name==='三台'&&id===3){
       // The south approach keeps the real stair count and balusters.
       // Retain the complete, lighter northern plinth for orbiting.
       pieces.push(section(mesh.data,true),section(meshes(o).data,false))
+    }else if((id===49||id===50)&&o.id===id){
+      pieces.push(pavilionLayer(mesh.data,m=>m!==M.caisson))
+      for(const p of world.mesh(o,1).pieces)if(/天花|藻井/.test(p.name))pieces.push(world.mesh(p,0).data)
     }else pieces.push(mesh.data)
     for(const part of mesh.pieces){
-      if(part.tablet&&!part.tablet.inside&&part.tablet.i<51)card=layer(part.tablet.i)
+      if(part.tablet&&!part.tablet.inside&&(part.tablet.i<51||part.tablet.i>=56))card=layer(part.tablet.i)
+      if(part.name==='双凤天花与蟠龙')continue
       if(part.auspice){pieces.push(casting(part,false));continue}
       if(part.tablet||part.guardian||part.vessel||/门钉与包叶|铜门钹|题字|养心门九花|养心门花鸟|养心门方灯|云纹铜香炉|立式日晷|养性殿日晷|琉璃蟠龙|透雕栏板|团花|鎏金香炉|鎏金铜亭|矮栏|八方白石栏|铜缸铁围栏/.test(part.name)||mesh.pieces.length<8&&!/御路|石雕/.test(part.name))
         pieces.push(meshes(part).data)
@@ -580,12 +696,16 @@ for(const p of landmarks){
 const picks={},routes={}
 for(const [slug,[id,name,base,views,links,variants,indoor]] of Object.entries(manifest)){
   const names=id===17?{[links.benren]:'本仁殿',[links.jiyi]:'集义殿'}:id===45?{[links.chengguang]:'承光门',[links.yanhe]:'延和门',[links.jifu]:'集福门'}:undefined
+  // Garden visitors enter just in front of Tianyi Gate. Its arch, tablet
+  // and bronze incense burner occupy the foreground, even on a phone.
+  if(id===10)variants.walk='@44'
   picks[slug]=[id,links,variants,indoor,name]
   if(names)picks[slug].push(names)
   for(const [pack,source] of Object.entries(pending)){
     if(parseInt(pack,10)!==id)continue
     ;(routes[pack]??={})[id]=[base,{}]
   }
+  if(variants.walk)(routes[variants.walk.slice(1)]??={})[id]=[base,{}]
   for(const [index,view] of Object.entries(views)){
     const v=variants[index]||''
     const pack=v[0]==='@'?v.slice(1):id+(v||(indoor.includes(+index)&&pending[id+'i']?'i':''))
@@ -593,11 +713,63 @@ for(const [slug,[id,name,base,views,links,variants,indoor]] of Object.entries(ma
     camera[1][index]=view
   }
 }
+// A floor hint identifies a storey, not the surface of the actual tread.
+// Use the walking resolver against the same triangles as the main camera.
+// Adding a landing here does not add a request or a second preview mesh.
+const walk=await source('walk.js'),walker=new walk.Pedestrian(world)
+const admitted=walk.walkIds&&new Set(walk.walkIds)
+const hasLanding=walk.walkable??(id=>admitted?admitted.has(id):walk.landings?.[id]!=null)
+const {cellSize}=await source('steps.js')
+const ground={}
+// Keep collision coordinates exact through roundAll by using an embedded
+// JSON string. The browser expands it only on a walking link. Filter by
+// geometry bounds, with a margin for shoulders, the next riser and head.
+function segment({map,x,y,z},rx,rz){
+  const range=2.5,shapes=[],tiles=[],seen=new Map()
+  const within=t=>t.minX<=x+rx+.30&&t.maxX>=x-rx-.30&&t.minZ<=z+rz+.30&&t.maxZ>=z-rz-.30
+  const index=t=>{
+    const {minX,maxX,minZ,maxZ,bottom,top,line,a,b,h,A,B,C,D,m,n}=t
+    const row=[minX,maxX,minZ,maxZ,...(line?[bottom,top,line]:[a,b,h,A,B,C,D,m,n])]
+    const key=JSON.stringify(row)
+    if(!seen.has(key)){seen.set(key,shapes.length);shapes.push(row)}
+    return seen.get(key)
+  }
+  for(let i=Math.floor((x-rx)/cellSize);i<=Math.floor((x+rx)/cellSize);i++){
+    for(let j=Math.floor((z-rz)/cellSize);j<=Math.floor((z+rz)/cellSize);j++){
+      const {floors,walls}=map.get(i*cellSize+.5,j*cellSize+.5)
+      const f=floors.filter(t=>within(t)&&Math.min(t.h,t.h+t.m,t.h+t.n)<=y+range+.5&&Math.max(t.h,t.h+t.m,t.h+t.n)>=y-range-.5)
+      const w=walls.filter(t=>within(t)&&t.top>=y-range-.5&&t.bottom<=y+range+2.5)
+      tiles.push([i*2048+j,f.map(index),w.map(index)])
+    }
+  }
+  return JSON.stringify([rx,rz,range,shapes,tiles])
+}
+// In a narrow arcade an elongated area along the line of sight lets
+// visitors advance while retaining the actual posts on both sides.
+function segmentFor(actor,limit=5200){
+  const side=Math.abs(sin(actor.yaw))>.71
+  const options=[20,16,12,10,8,7,6,5,4,3,[2,8],[1.5,8],[2,6],[1.5,6],[1.25,6],2.5,[2,4],[1.5,4],[1.25,4],2,1.5,1,.75,.5]
+  for(const candidate of options){
+    const [a,b]=Array.isArray(candidate)?candidate:[candidate,candidate]
+    const data=side?segment(actor,b,a):segment(actor,a,b)
+    if(gzipSync(data,{level:9}).length<=limit)return data
+  }
+}
+for(const {id,slug} of places)if(hasLanding(id)){
+  if(!walker.start(id))throw Error('Unsupported ground at #'+slug+'/walk')
+  const row=ground[id]=[walker.x,walker.displayY,walker.z,walker.yaw,walker.pitch]
+  const pack=picks[slug][2].walk?.slice(1)??id
+  const patch=segmentFor(walker)
+  if(!patch)throw Error('Cannot fit a safe ground segment for '+slug)
+  routes[pack][id][2]=patch
+  if(!row.every(Number.isFinite))throw Error('Invalid walking pose at #'+slug+'/walk')
+}
+if(!Object.keys(ground).length)throw Error('No supported walking entrances')
 for(const [pack,part] of Object.entries(pending))publish(pack,part,routes[pack])
 const loader=read(home+'begin.mjs','utf8').replace('__ROUTING__',JSON.stringify({routes:picks,hashes,separate,skin:sha(skin)}))
-const script=read(home+'first.mjs','utf8').replace('__FOLIO__',sha(read('assets/folio.bin')))
+const script=read(home+'first.mjs','utf8').replace('__LANDINGS__',JSON.stringify(ground)).replace('__FOLIO__',sha(read('assets/folio.bin'))).replace('__PAINT__',sha(read('assets/paint.js')))
 const args=['--yes','esbuild@0.25.12','--format=iife','--target=es2020','--minify','--charset=utf8','--log-level=warning']
-const packed=run(process.platform==='win32'?'npx.cmd':'npx',args,{input:script,encoding:'utf8',maxBuffer:2048000})
+const packed=run(process.platform==='win32'?'npx.cmd':'npx',[...args,'--bundle'],{input:script,encoding:'utf8',maxBuffer:2048000})
 const early=run(process.platform==='win32'?'npx.cmd':'npx',args,{input:loader,encoding:'utf8'}).trim()
 const embed=packed.trim()
 const html=read('index.html','utf8').replace(/<!-- fast-open -->[\s\S]*?<!-- fast-close -->/,()=>read(home+'arrival.html','utf8').trim().replace('__ROUTE__',()=>early).replace('__BOOT__',()=>embed))

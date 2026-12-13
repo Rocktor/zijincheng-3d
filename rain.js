@@ -5,17 +5,19 @@ import {floorH} from './stone.js'
 // Horizontal outlet speed is illustrative. Time of flight is solved from the
 // elevation of the next terrace. Radius decreases as the water accelerates.
 export function fall(p,strong=true){
-  const src=mouth(p),s=rng(41+p.key*619),speed=(1.14+s()*.68)*(strong?1:.49)
-  const fall=.35,ground=p.ground??(p.tier*floorH+(p.tier===0?.069:.009))
+  const src=p.jet?[p.x,p.y,p.z]:mouth(p),s=rng(41+p.key*619)
+  const speed=p.jet?.311:(1.14+s()*.68)*(strong?1:.49)
+  const fall=p.jet?(strong?-4.12:-3.351):.35,ground=p.ground??(p.tier*floorH+(p.tier===0?.069:.009))
   const end=(Math.sqrt(fall*fall+19.62*(src[1]-ground))-fall)/9.81
   const at=t=>[src[0]+p.dx*t*speed,src[1]-fall*t-4.905*t*t,src[2]+p.dz*t*speed]
-  const width=(strong?.043:.024)*(.88+.26*s())
+  const width=p.jet?(strong?.019:.014):(strong?.043:.024)*(.88+.26*s())*(p.size||1)
   return {src,speed,end,at,width,ground,fall}
 }
-export function streams(cam,visible,strong){
+export function streams(cam,visible,strong,onlyFountains=false){
   const g=new Mesh(1),swirl=[0xeaf9ff,0xc8e1e8,0x89afc0,0xc8e1ea]
-  for(const {geo:{spout:p}} of visible){
-    if(!p)continue
+  for(const {geo} of visible){
+    const p=geo.waterwork||geo.spout
+    if(!p||onlyFountains&&!p.jet)continue
     const d=Math.hypot(p.x-cam.eye[0],p.z-cam.eye[2])
     if(d>138)continue
     const {speed,end,at,width,fall:dropSpeed}=fall(p,strong)
@@ -25,7 +27,7 @@ export function streams(cam,visible,strong){
     let last
     for(let k=0;k<=parts;k++){
       const f=k/parts,t=end*f,center=at(t),down=dropSpeed+9.81*t
-      const radius=width*Math.max(1,Math.min(1.57,d*.019))*Math.sqrt(speed/Math.hypot(speed,down))*(1+f*.21)
+      const radius=width*Math.max(1,Math.min(1.57,d*.019))*Math.sqrt((p.jet?3.58:speed)/Math.max(p.jet?2.26:0,Math.hypot(speed,down)))*(1+f*.21)
       const B=norm([p.dx*down,speed,p.dz*down])
       const row=[]
       for(let j=0;j<=n;j++){
@@ -42,14 +44,14 @@ export function streams(cam,visible,strong){
     const P=at(end)
     if(d<42){
       // Wet footprint underneath the spray. Use the local radius as the falloff.
-      for(let j=0;j<32;j++){
+      if(!p.jet&&p.ground!==.095)for(let j=0;j<32;j++){
         const on=t=>add(P,[.52*Math.cos(t),.002,.42*Math.sin(t)])
         g.tri(add(P,[0,.002,0]),on(j*TAU/32),on((j+1)*TAU/32),0x98a7ab,M.pave,[0,0,1,0,1,0],1,[0,1,0])
       }
       // Each sprite centre is a world-space ballistic splash, rendered as a small faceted droplet.
-      const drops=d<10?47:d<20?24:9
+      const factor=p.jet?.481:p.size||1,drops=d<10?47:d<20?24:9
       for(let i=0;i<drops;i++){
-        const a=rng1()*TAU,r=.005+rng1()*.008,b=.17+.32*rng1(),h=.045+.171*rng1()
+        const a=rng1()*TAU,r=(.003+.006*rng1())*factor,b=(.17+.32*rng1())*factor,h=(.045+.171*rng1())*factor
         const origin=add(P,[0,.008,0]),dir=[Math.cos(a)*b,h,Math.sin(a)*b]
         const shift=rng1()
         const points=[[r,0,0],[0,0,r],[-r,0,0],[0,0,-r],[0,r*1.5,0],[0,-r*1.5,0]]
@@ -67,7 +69,7 @@ export function streams(cam,visible,strong){
   }
   // Short runnels and free-falling beads under the eaves. Absolute positions
   // are supplied by the actual drip tiles, including the swept corners.
-  for(const {drips} of visible){
+  if(!onlyFountains)for(const {drips} of visible){
     if(!drips)continue
     for(const [x,y,z,dx,dz] of drips){
       const d=Math.hypot(x-cam.eye[0],y-cam.eye[1],z-cam.eye[2])
@@ -201,7 +203,7 @@ export class Rain{
     const gpu=this.gpu,gl=gpu.gl
     this.cam=cam
     if(this.mesh?.buffer){gl.deleteBuffer(this.mesh.buffer);gl.deleteVertexArray(this.mesh.vao)}
-    this.mesh=gpu.wet?streams(cam,visible,strong):null
+    this.mesh=gpu.wet||gpu.fountain?streams(cam,visible,strong,!gpu.wet):null
     gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,gpu.still.color)
   }
   paint(t){
@@ -218,7 +220,7 @@ export class Rain{
     gl.uniform1f(u.clockV,t)
     gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
     if(this.mesh?.data.length)gpu.draw(this.mesh)
-    this.skyfall.paint(cam,t)
+    if(gpu.wet||gpu.snow)this.skyfall.paint(cam,t)
     gl.disable(gl.BLEND)
   }
 }

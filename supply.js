@@ -1,7 +1,8 @@
 import {unpack} from './folio.js'
 // Transfer heavy canvas painting and height fields from one short-lived
-// module worker. It runs the same cached bundle as the main app. A blocked
-// worker or a browser without OffscreenCanvas uses the ordinary path.
+// module worker. The lightweight startup worker and the fallback in the
+// main bundle invoke this same function. A blocked worker or a browser
+// without OffscreenCanvas uses the local path.
 import {resource} from './resource.js'
 import {textures,SZ} from './materials.js'
 import {decodeLetters,letters,letterFile} from './tablet.js'
@@ -79,7 +80,17 @@ export async function work(){
     self.postMessage({book,maps,carved},[...transfers])
   }catch(e){self.postMessage({error:String(e)})}
 }
+function receive({book,maps,carved}){
+  decodeLetters(book);carved.forEach((v,i)=>installCarving(i,v))
+  performance.mark('palace-worker')
+  return maps
+}
 async function paint(workerURL){
+  const arrived=window.palaceArrival?.painting
+  if(arrived)try{
+    const ready=await arrived()
+    if(ready)return receive(ready)
+  }catch{}
   if(typeof Worker!=='undefined'&&typeof OffscreenCanvas!=='undefined'){
     let worker,timer
     try{
@@ -93,9 +104,7 @@ async function paint(workerURL){
         worker.onerror=e=>{e.preventDefault();reject(Error(e.message||'Worker unavailable'))}
         timer=setTimeout(()=>reject(Error('Worker unavailable')),18000)
       })
-      decodeLetters(book);carved.forEach((v,i)=>installCarving(i,v))
-      performance.mark('palace-worker')
-      return maps
+      return receive({book,maps,carved})
     }catch(e){console.warn('改用前台绘制',e)}
     finally{clearTimeout(timer);worker?.terminate()}
   }

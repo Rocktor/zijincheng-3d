@@ -54,10 +54,10 @@ function crags(stamp){
     }
  }
 }
-export function rockery(g){
- const L=g.level,step=L===2?.279:L?.528:1.262
- const X=-26.19,Y=-.72,Z=-5.962
- const nx=ceil(52.3/step)+1,ny=ceil(10.21/step)+1,nz=ceil(14.233/step)+1
+export function rockery(g,{field=crags,box=[-26.19,-.72,-5.962,52.3,10.21,14.233],steps=[1.262,.528,.279],tint=0xb7aa94,rough=1,shape=null}={}){
+ const L=g.level,step=steps[Math.min(2,L)]
+ const [X,Y,Z,W,H,D]=box
+ const nx=ceil(W/step)+1,ny=ceil(H/step)+1,nz=ceil(D/step)+1
  const dy=nx,dz=ny*nx,n=nx*ny*nz
  const V=new Float32Array(n).fill(2)
  const make=(a,b,c,w,h,d,tilt,cut=false)=>{
@@ -82,7 +82,7 @@ export function rockery(g){
      }
    }
  }
- crags(make)
+ field(make)
  for(let k=1;k<nz-1;k++)for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){
    const index=k*dz+j*dy+i
    if(abs(V[index])>.801)continue
@@ -91,7 +91,11 @@ export function rockery(g){
    const b=noise(2.39*x+9,y*1.912+.72*a,z*2.17)
    const c=noise(4.102*x,5.266*y,4.19*z)
    const band=sin(7.06*y+x*.883+z*.491+2.467*a)
-   V[index]+=.244*a+.163*b+.085*c+.094*band+.043
+   V[index]+=rough*(.244*a+.163*b+.085*c+.094*band+.043)
+ }
+ if(shape)for(let k=1;k<nz-1;k++)for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){
+   const a=k*dz+j*dy+i
+   V[a]=shape(X+i*step,Y+j*step,Z+k*step,V[a],step)
  }
  // Retain only components that have a path down into the bank. The
  // smallest isolated chips otherwise survive as unsupported triangles.
@@ -144,7 +148,7 @@ export function rockery(g){
        if((mask&1)===((mask>>(1<<t))&1))continue
        const [x,y]=axes[t],B=points[a-stride[x]],C=points[a-stride[x]-stride[y]],D=points[a-stride[y]]
        if(!(B&&C&&D))continue
-       g.quad(A.p,B.p,C.p,D.p,0xb7aa94,L?M.karst:M.plain,[0,0,1,1],[tone,B.c,C.c,D.c],[N,B.n,C.n,D.n])
+       g.quad(A.p,B.p,C.p,D.p,tint,L?M.karst:M.plain,[0,0,1,1],[tone,B.c,C.c,D.c],[N,B.n,C.n,D.n])
     }
  }
 }

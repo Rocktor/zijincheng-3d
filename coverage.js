@@ -25,7 +25,7 @@ in vec2 uv;
 uniform sampler2DArray diffuse;
 out vec4 frag;
 void main(){
-  if(material>=65.&&material<=66.&&texture(diffuse,vec3(uv,material)).a<.392)discard;
+  if(((material>=65.&&material<=66.)||material==194.||material==223.)&&texture(diffuse,vec3(uv,material)).a<.392)discard;
   // Conditional interior calligraphy is always submitted to the original
   // shader. Do not let its transparent backing occlude anything here.
   if(material==142.||material==143.)discard;
@@ -100,11 +100,13 @@ export function visibility(gpu,cam,visible,out,prime=false){
    }
    if(!count)return
    const indices=new Uint32Array(3*off),spans=new Map()
+   const materials=spans.materials=new Uint8Array(256)
    let n=0
    for(const [m,start,size] of rows){
      const first=n
      const bytes=new Uint8Array(m.data.buffer,m.data.byteOffset,m.data.byteLength)
      for(let i=0,j=23;i<size;i++,j+=84)if(keep[start+i]||bytes[j]===142||bytes[j]===143){
+       materials[bytes[j]]=materials[bytes[j+28]]=materials[bytes[j+56]]=1
        const k=i*3
        indices[n++]=k;indices[n++]=k+1;indices[n++]=k+2
      }

@@ -224,19 +224,34 @@ for(const id of [4,5]){
   const pick=id===4?p=>p.dx>.98&&p.z>18&&p.z<21.2:p=>p.dz<-.98&&p.x>17&&p.x<23
   selected.set(id,{p:spouts.find(p=>p.id===id&&p.tier===0&&pick(p))})
 }
-export const rainStops=[2,3,4,5,6,7,8,9,10,14,15,16,17,20,21,23,37,38,41,42,48]
+// The pool wall outlet is documented, its size and position are inferred.
+// Keep the lip clear of the stone cap. Runoff in rain is illustrative.
+for(let v of sides){
+ const p={id:50,x:53.27+v*9.451,y:.599,z:-410.194-.806*v,tier:0,key:spouts.length,angle:v*TAU/4,dx:-v,dz:0,ground:.095,size:.489}
+ spouts.push(p)
+ if(v>0)selected.set(p.id,{p})
+}
+export const rainStops=[2,3,4,5,6,7,8,9,10,50,14,15,16,17,20,21,23,37,38,41,42,48]
 export function outletShot(id){
   const p=selected.get(id)?.p
   if(!p)return
+  if(id===50)return ['吐水',p.x-.425,.443,p.z,-1.055,.232,1.257,1.475,.22,1.334]
   const yaw=Math.atan2(p.dx,p.dz)+(id===4?-.227:id===20?.484:id===41?-.604:id>=37?.858:-.982)
   return ['吐水',p.x+p.dx*.788,p.y-.333,p.z+p.dz*.788,yaw,id===4?-.077:.046,id===4?2.515:2.851,id===4?1.274:1.642,1.128,2.43]
 }
 
 export function addSpouts(world){
   for(const p of spouts){
-    const obj=world.add('排水螭首',p.x,p.z,1.44,p.id,(g,l)=>g.at(p.x,p.y,p.z,p.angle,()=>head(g,g.macro?3:l)),{y:p.y-.22})
+    const obj=world.add('排水螭首',p.x,p.z,1.44,p.id,(g,l)=>g.at(p.x,p.y,p.z,p.angle,()=>{
+      head(g,g.macro?3:l)
+      if(p.size)for(let j=0;j<g.n;j+=7){
+        g.data[j]=p.x+(g.data[j]-p.x)*p.size
+        g.data[j+1]=p.y+(g.data[j+1]-p.y)*p.size
+        g.data[j+2]=p.z+(g.data[j+2]-p.z)*p.size
+      }
+    }),{y:p.y-.22})
     obj.spout=p
   }
 }
 export const hero=spouts.find(p=>p.tier===0&&p.dz===1&&Math.abs(p.x-24.1)<.01&&p.z>160)
-export const mouth=p=>[p.x+p.dx*.962,p.y-.316,p.z+p.dz*.962]
+export const mouth=p=>[p.x+p.dx*.962*(p.size||1),p.y-.316*(p.size||1),p.z+p.dz*.962*(p.size||1)]

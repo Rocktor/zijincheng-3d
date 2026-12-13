@@ -14,11 +14,12 @@ export function finial(g,y,s=1){
 }
 // A separate rectangular apron is used for lower eaves, so its surface cannot
 // poke through the upper roof. Hip, gable, pyramidal and flat crowns share the same loft.
-export function roof(g,{w,d,y,h,kind='hip',topW,topD=0,beasts=0,ornament=0,scale=1,colour=C.tile,lift,flourish=1,small=false,edging=0}){
+export function roof(g,{w,d,y,h,kind='hip',topW,topD=0,beasts=0,ornament=0,scale=1,colour=C.tile,lift,flourish=1,small=false,edging=0,tipTop=finial,checker=false}){
   const lod=g.level, detail=small?0:lod
   const trim=colour===0x418d66
   const border=edging||C.tile
-  const edgeMat=(t,f)=>edging?(t<(kind==='apron'?.18:.069)||Math.abs(f)>.946?border:colour):trim&&(t<.1||Math.abs(f)>.864)?C.tile:colour
+  const edgeMat=(t,f)=>checker?(t<.112||Math.abs(f)>.928?C.tile:
+    [0x418b69,0x326386,0x398968,C.tile][(Math.floor((f+1)*(1-t)*12+.37)+Math.floor(t*10.01)*3+40)%4]):edging?(t<(kind==='apron'?.18:.069)||Math.abs(f)>.946?border:colour):trim&&(t<.1||Math.abs(f)>.864)?C.tile:colour
   const lower=kind==='apron',point=kind==='point',gable=kind==='gable',straight=kind==='straight',flat=kind==='flat'
   const s=scale, halves=[w*.5,d*.5]
   const corn=lift??Math.min(1.2*s,h*.44)
@@ -168,7 +169,7 @@ export function roof(g,{w,d,y,h,kind='hip',topW,topD=0,beasts=0,ornament=0,scale
       }
     }
   }
-  if(point){finial(g,y+h,s*flourish);return}
+  if(point){tipTop(g,y+h,s*flourish);return}
   if(flat){
     g.box(0,y+h-.06,0,topW,.1,topD,colour,M.tiles,1.6)
     for(let dir of sides){

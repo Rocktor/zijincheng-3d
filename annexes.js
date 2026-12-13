@@ -167,19 +167,6 @@ function cornerGates(world){
      turtle(g,8.117*v,.064,12.722,v)
    }
  }),{range:.68,y:5.86})
- world.add('位育斋',-53.72,-422.28,12.62,43,g=>g.at(-53.72,0,-422.28,0,()=>{
-   deck(g,18.04,9.11,.622,{stairs:3.492,run:1.48})
-   g.at(0,.622,0,0,()=>hall(g,{w:16.93,d:6.38,n:5,m:2,portico:false,roofW:17.37,edge:1.062,eave:4.721,scale:.47,kind:'straight',height:8.339,lift:.09,mode:'study'}))
-   for(let v of sides){
-     const X=8.693*v
-     g.box(X,0,0,.346,5.385,7.86,0x8c8573,M.wall,2.1)
-     for(let t of sides){
-       g.tri([X+.176*v,5.36,3.93*t],[X+.176*v,5.36,0],[X+.176*v,8.69,0],0x908377,M.wall,[0,2,2,2,2,0],1,[v,0,0])
-       g.rod([X,5.38,4.1*t],[X,8.623,0],.174,honey,M.enamel,7)
-     }
-   }
-   plaque(g,35,0,4.172,3.978,2,.839,.11)
- }),{range:.71,y:4.46})
  mindGate(world,leaves)
  world.add('坤宁门',0,-332.56,16.55,46,g=>g.at(0,0,-332.56,PI,()=>{
    deck(g,19.08,11.84,.74,{stairs:4.59,run:1.9,back:true})

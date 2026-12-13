@@ -11,7 +11,7 @@ function firstDigest(){
   const entries=readdirSync('assets').filter(n=>/^entry-?\d+[a-z]?\.bin$/.test(n)).sort()
   if(!entries.length)throw Error('Run npm run build to generate first-frame meshes.')
   for(const f of ['arrival.mjs','arrival.html','first.mjs','swatches.json','inlays.json','begin.mjs','folio.mjs','palettes.json','palettes.mjs'])h.update(readFileSync(new URL(f,tools)))
-  for(const f of ['plan.json','kai.ttf','assets/folio.bin','assets/swatch.webp','assets/horizon.webp','assets/hall-preview.webp',...entries.map(n=>'assets/'+n)])h.update(f).update(readFileSync(f))
+  for(const f of ['plan.json','kai.ttf','assets/folio.bin','assets/paint.js','assets/swatch.webp','assets/horizon.webp','assets/hall-preview.webp',...entries.map(n=>'assets/'+n)])h.update(f).update(readFileSync(f))
   for(const f of ['distance','base','north','sky-base','evening-base'])h.update(readFileSync('assets/'+f+'.webp'))
   const body=readFileSync('index.html','utf8').match(/<!-- fast-open -->([\s\S]*?)<!-- fast-close -->/)
   if(!body||!body[1].includes('<canvas id="first"'))throw Error('Missing first-frame bootstrap')
@@ -39,6 +39,13 @@ if(process.argv.includes('--check')){
   const data=execFileSync(process.platform==='win32'?'npx.cmd':'npx',args,{encoding:'utf8',maxBuffer:2048000})
   if(data.length<100000)throw Error('Incomplete runtime')
   writeFileSync('palace.js',signature+'\n'+data)
+  // A small, independently versioned entry for the existing texture worker.
+  // esbuild only follows the worker's own dependencies. The regular bundle
+  // can still perform the same job if this request fails or is disallowed.
+  const worker=execFileSync(process.platform==='win32'?'npx.cmd':'npx',args.filter(s=>s!=='app.js'),{
+    input:"import {work} from './supply.js';self.postMessage({linked:true});work()",encoding:'utf8',maxBuffer:2048000
+  })
+  writeFileSync('assets/paint.js',worker)
   await import('./folio.mjs')
   await import('./arrival.mjs')
   const preview='<!-- preview '+firstDigest()+' -->'

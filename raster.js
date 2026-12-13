@@ -86,7 +86,7 @@ export class Raster{
           const d=1/depthV
           const tx=(Math.floor((a+k*s+o*j)*d*size)&mask),ty=(Math.floor((b+l*s+t*j)*d*size)&mask)
           const idx=(tx+size*ty)*4
-          if(tree&&tex[idx+3]<96)continue
+          if((tree||mat===M.springLace)&&tex[idx+3]<96)continue
           depth[id]=depthV
           const fog=clamp((d-dist*.79)*(storm?Math.min(.00587,.249/span):Math.min(.00162,.119/span)),0,.91)
           const n=id*4

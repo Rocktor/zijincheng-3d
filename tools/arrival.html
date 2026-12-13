@@ -2,7 +2,7 @@
 <script>__ROUTE__</script>
 <style>html,body{margin:0;overflow:hidden;background:#192121}
 body.loading #stage{visibility:hidden}body.loading.ready #stage{visibility:visible}
-#arrival[hidden],#resume[hidden]{display:none!important}
+#arrival[hidden],#earlyWalk[hidden],#resume[hidden]{display:none!important}
 #arrival{position:fixed;inset:0;z-index:300;background:#192121;color:#fff8e8;transition:opacity .3s ease;user-select:none}
 #first{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 #first:active{cursor:grabbing}
@@ -18,11 +18,24 @@ body[data-approach=evening] #arrival{background:linear-gradient(#61576d,#d89363 
 #arrival aside{font:12px/1.5 system-ui,sans-serif;bottom:max(18px,env(safe-area-inset-bottom));letter-spacing:.05em}
 #arrival small{display:block;color:#f0d097;font:13px/1.5 system-ui,sans-serif;margin-bottom:5px}
 #arrival #resume{pointer-events:auto;color:inherit;background:#172524;border:1px solid #e0d1a4;padding:10px 16px;border-radius:20px;margin-bottom:10px}
+#earlyWalk{position:absolute;z-index:1;padding:0;box-sizing:border-box;display:flex;justify-content:center;align-items:center;bottom:calc(165px + var(--base));left:max(var(--side),env(safe-area-inset-left));pointer-events:auto;touch-action:none;user-select:none;color:#fff4df;cursor:move;width:116px;height:116px;border:1px solid #fff5d98a;border-radius:100%;background:radial-gradient(circle,#161a1933,#161a19a8);box-shadow:0 5px 20px #100c0526;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+#earlyWalk svg{position:absolute;width:100%;height:100%;inset:0;pointer-events:none}
+#earlyWalk i{display:block;box-sizing:border-box;width:36%;height:36%;border-radius:100%;border:1px solid #fff5db;box-shadow:0 2px 6px #1e1a15a1;background:#fbeedccc;pointer-events:none}
+#arrival{--side:clamp(26px,3.34vw,72px);--base:max(16px,env(safe-area-inset-bottom))}
+@media(max-width:1110px){#arrival{--side:27px}}
+@media(max-width:890px){#arrival{--side:22px}}
+@media(max-width:615px){#arrival{--side:17px;--base:max(11px,env(safe-area-inset-bottom))}#earlyWalk{width:101px;height:101px;bottom:calc(189px + var(--base))}}
+@media(max-height:520px){#arrival{--side:18px;--base:max(6px,env(safe-area-inset-bottom))}#earlyWalk{width:81px;height:81px;bottom:calc(98px + var(--base))}}
+@media(max-height:520px) and (max-width:690px){#arrival{--side:11px}}
+@media(max-height:380px){#earlyWalk{width:72px;height:72px;bottom:calc(85px + var(--base))}}
+@media(max-width:390px){#arrival{--side:12px}}
+@media(max-width:356px){#arrival{--side:9px}}
 #arrival #osm{position:absolute;right:3.3vw;bottom:16px;z-index:1;color:inherit;font:11px/18px system-ui;pointer-events:none}
 @media(max-width:600px){#arrival #osm{bottom:max(18px,env(safe-area-inset-bottom));font-size:9px}#arrival aside{font-size:11px;letter-spacing:0}}
 @media(prefers-reduced-motion:reduce){#arrival{transition-duration:.1s}}</style>
 <div id="arrival">
   <canvas id="first" tabindex="0" aria-label="故宫三维预览"></canvas>
+  <button id="earlyWalk" type="button" hidden aria-label="推摇杆行走，也可使用 WASD 键"><svg viewBox="0 0 100 100" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="m44 13 6-6 6 6m-12 74 6 6 6-6M13 44l-6 6 6 6m74-12 6 6-6 6"/></svg><i></i></button>
   <header>紫禁城</header>
   <section><button id="resume" hidden>重新连接</button><small id="quality">正在准备三维场景</small><span id="subject"></span></section>
   <aside>拖动旋转 · 双指或滚轮缩放</aside>

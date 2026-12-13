@@ -15,7 +15,7 @@ import {entry,places} from './atlas.js'
 import {aim,views,stabilize,subject,jumpTo,detailIndex,boards} from './shots.js'
 import {Interface,$,notice} from './interface.js'
 import {installControls,installWalking} from './controls.js'
-import {Pedestrian} from './walk.js'
+import {Pedestrian,walkable} from './walk.js'
 import {nearestExhibit} from './exhibits.js'
 const page=typeof document!=='undefined'
 let trackMaps,awaitExterior,canvas=page&&$('view'),gpu,world,plan,cam,visible,ui,fence
@@ -24,6 +24,7 @@ const quiet=page&&matchMedia('(prefers-reduced-motion:reduce)')
 const modes=['day','evening','rain','snow']
 let weather='day'
 const mode=()=>weather
+const waterActive=()=>storm()||gpu?.fountain
 const storm=()=>weather==='rain'||weather==='snow'
 function initialWeather(id,j){
   const key=new URL(location.href).searchParams.get('weather')
@@ -59,10 +60,10 @@ function toggleWater(){
 }
 function animateWater(){
   cancelAnimationFrame(waterID)
-  if(!ready()||!playing||!storm()||!gpu.rain||document.hidden)return
+  if(!ready()||!playing||!waterActive()||!gpu.rain||document.hidden)return
   lastWater=performance.now()
   function drift(now){
-    if(!ready()||!playing||!storm()||document.hidden)return
+    if(!ready()||!playing||!waterActive()||document.hidden)return
     if(now-lastWater>=39&&!pending&&!$('panel').open){
       waterTime+=Math.min(.082,(now-lastWater)/1000)
       lastWater=now
@@ -80,7 +81,7 @@ const ready=()=>!!state&&!offline
 function reference(){
   const [slug,num]=location.hash.slice(1).split('/')
   const id=slug==='city'?-1:places.find(p=>p.slug===slug)?.id??3
-  return [id,num==='walk'&&id>=0&&id<12?'walk':jumpTo(id,num)]
+  return [id,num==='walk'&&walkable(id)?'walk':jumpTo(id,num)]
 }
 function updateURL(id,j){
   const url=new URL(location.href)
@@ -140,11 +141,12 @@ function frame(){
   trackMaps?.(cam,visible)
   trackPowder(gpu,world,cam,visible,queue)
   trackSeat(gpu,world,cam,visible,queue)
-  if(gpu.software&&gpu.wet){
-    const m=streams(cam,visible,strong)
+  gpu.fountain=!gpu.snow&&!cam.walking&&cam.place===54&&['jet','basin','relief','mouth'].includes(subject(cam.place,cam.framing)?.slug)
+  if(gpu.software&&(gpu.wet||gpu.fountain)){
+    const m=streams(cam,visible,strong,!gpu.wet)
     gpu.render(world,cam,[...visible,m])
   }else gpu.render(world,cam,visible)
-  if(storm()&&gl)gpu.setRain(cam,visible,strong,waterTime)
+  if(waterActive()&&gl)gpu.setRain(cam,visible,strong,waterTime)
   animateWater()
   ui.frame(cam)
   if(gl){
@@ -265,6 +267,8 @@ function pick(x,y,detail){
     const slug=title.startsWith('匾额 · ')?tabletKey(boards.find(a=>a.id===hit.id&&title.endsWith(signs[a.i]))||{}):
       hit.id>=24&&hit.id<=27&&title==='三交六椀菱花'?'linghua':
       hit.id>=24&&hit.id<=27&&(title==='平身科斗栱'||title==='柱头科斗栱')?'brackets':
+      title==='水法盆壁蟠螭'?'relief':
+      title==='石狮承盆水法'?(hit.point[1]>1.44?'mouth':hit.point[1]>.863?'relief':hit.point[1]>.212?'basin':'jet'):
       title==='桥柱石狮'||title==='桥柱幼狮'?(hit.point[0]>-154&&Math.abs(hit.point[2]-321.292)<.54?'raised':'lionpost'):
       title==='连珠莲座'?'lotuspost':title==='桥栏穿花龙'?'bloom':title==='断虹桥'?'bridge':
       title==='方灯'?(hit.id===33||hit.id===34?'light':'lamp'):
@@ -380,10 +384,10 @@ async function start(){
     const {Raster}=await import('./raster.js')
     gpu=new Raster(canvas,assets)
   }
-  post?.(gpu)
+  if(post)await post(gpu)
   performance.mark("high-shader")
   walker=new Pedestrian(world)
-  const api={go,queue,pan,rotate,zoom,pov:()=>walker.active,walkStep,live:ready,pick,north,focus,pause,footprint,capture,setWeather,mode,
+  const api={go,queue,pan,rotate,zoom,pov:()=>walker.active,walkStep,live:()=>ready()&&!window.palaceArrival,pick,north,focus,pause,footprint,capture,setWeather,mode,
     sculpture,markers:()=>ridgeView(ui.id,ui.idx)?crest(world,ui.id)?.marks:undefined,
     toggleWater,flow:switchFlow,strong:()=>strong,playing:()=>playing,software:()=>gpu.software,
     backend:()=>gpu.backend,overlay:()=>ui?.frame(cam)}
@@ -442,10 +446,25 @@ async function start(){
   }
   let revision
   do{
-    while(visibleEntry?.busy)await next()
+    // A late gesture needs another high-resolution submission. While the
+    // previous one is in flight, frame() normally just schedules a retry.
+    // Keep the interactive preview until a new camera can actually be sent.
+    while(visibleEntry&&!offline&&(visibleEntry.busy||fence&&gl&&
+      performance.now()-late<=5500&&gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED))await next()
+    if(offline)return
+    visibleEntry?.sealKeys?.()
     revision=visibleEntry?.revision
     const first=visibleEntry?.camera(id)
-    if(first&&!walker.active&&ui.id===id&&ui.idx===idx){
+    if(first?.walking&&walker.active&&walker.id===id){
+      // Never move the visitor to a second landing while upgrading a view.
+      if(first.foot){
+        const [x,y,z,displayY,metres]=first.foot
+        // Reject a stale or inconsistent floor, even with a cached preview.
+        if(walker.map.support(x,z,y)===y)Object.assign(walker,{x,y,z,displayY,metres})
+      }
+      walker.yaw=first.yaw;walker.pitch=first.pitch;walker.scale=first.scale
+      state=walker.state(...size())
+    }else if(first&&!walker.active&&ui.id===id&&ui.idx===idx){
       if(!visibleEntry.exact){
         ui.label(id,0);updateURL(id,0);state=aim(id,0,...size(),world)
       }
@@ -468,6 +487,7 @@ async function start(){
   $('loading').classList.add('gone')
   document.body.classList.remove('loading')
   visibleEntry?.finish()
+  resetWalk.adopt(visibleEntry?.held,visibleEntry?.stick)
   performance.mark('palace-shown')
   function installExterior(images){
     if(!images||offline||gpu.gl.isContextLost())return

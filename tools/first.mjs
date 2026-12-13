@@ -1,3 +1,4 @@
+import {localWalker} from './steps.js'
 // A real WebGL scene rendered from an offline LOD of the exact model.
 // No framework, no animation loop. Repaint only on gestures or viewport resize.
 (()=>{
@@ -11,8 +12,20 @@ let base,views,exact
 $('subject').textContent=name
 const weather=new URL(location.href).searchParams.get('weather')
 const snow=weather==='snow'||weather==='flurry'||!weather&&id===6&&idx===4,wet=weather==='rain'||weather==='drizzle',dusk=weather==='evening'
+let stepper,thumb=null,thumbX=0,thumbZ=0
+const pad=$('earlyWalk')
+const landing=num==='walk'&&__LANDINGS__[id]
+// The actual support is resolved offline. Preserve the exact eye point
+// when looking, changing field of view or rotating a phone in the hand.
+function standing(w,h,pose,ground){
+  const [a,b,c,u,v]=landing,yaw=pose?.yaw??u,pitch=pose?.pitch??v,scale=pose?.scale??1
+  const r=w/h,lens=(r<.81?.549:max(.697,r*.504))*scale,dist=26,f=dist*cos(pitch)
+  const x=(ground?.x??a)-f*sin(yaw),y=(ground?.displayY??b)+1.65-dist*sin(pitch),z=(ground?.z??c)-f*cos(yaw)
+  return {x,y,z,yaw,pitch,span:dist/lens,lens,vp:.48,walking:true,scale}
+}
 const camera=()=>{
   const w=el.clientWidth||innerWidth,h=el.clientHeight||innerHeight,ar=w/h
+  if(landing)return standing(w,h,pos,stepper)
   if(id===-1){
     const vertical=ar<.82,plan=idx===1,full=idx!==2,dx=full?451:108
     const yaw=plan||vertical||!full?0:-.285,pitch=plan?1.57077:vertical?1.08:full?.808:.733
@@ -39,7 +52,8 @@ const camera=()=>{
   return {x,y,z,yaw,pitch,span,lens:l*s/span,vp:vertical?.432:h<510?.459:.482}
 }
 let pos,initial,changed=0,frame=0,queued=0,done=false,navigated=false,gl,render,started=false
-const points=new Map()
+const points=new Map(),held=new Set()
+let keyLock=false
 function on(node,type,handler,more={}){node.addEventListener(type,handler,{signal:listeners.signal,...more})}
 function start(){
   if(started)return
@@ -102,11 +116,16 @@ function draw(){
 }
 function update(){
   changed++
-  pos.y=clamp(pos.y,.16,57)
-  pos.pitch=clamp(pos.pitch,max(-.94,asin(clamp((.85-pos.y)/(pos.lens*pos.span),-.897,.991))),PI*.499994)
-  if(!queued)queued=requestAnimationFrame(draw)
+  if(landing)pos=camera()
+  else{
+    pos.y=clamp(pos.y,.16,57)
+    const limit=id===49||id===50||id===52||id===53?-1.57075:id===3&&idx>=23||id===21&&num==='octagon'?-1.535:-.94
+    pos.pitch=clamp(pos.pitch,max(limit,asin(clamp((.85-pos.y)/(pos.lens*pos.span),-.99999999,.991))),PI*.499994)
+  }
+  if(render&&!queued)queued=requestAnimationFrame(draw)
 }
 function zoom(f,x,y){
+  if(landing){pos.scale=clamp(pos.scale/f,.83,2.5);return update()}
   const {span,yaw,pitch,vp}=pos
   const h=el.clientHeight,k=clamp(span*f,max(.33,initial*.235),min(5350,initial*3.4))/span
   const dx=(x-el.clientWidth/2)*span/h*(1-k),dy=(h*vp-y)*span/h*(1-k)
@@ -119,7 +138,11 @@ function zoom(f,x,y){
 }
 function turn(x,y){
   const k=PI*.66/max(510,min(el.clientWidth,el.clientHeight))
-  pos.yaw=(pos.yaw-x*k)%(2*PI);pos.pitch+=y*k*.623
+  if(landing){
+    pos.yaw=(pos.yaw-x*k*.57)%(2*PI);pos.pitch=clamp(pos.pitch+y*k*.483,-1.21,1.10)
+  }else{
+    pos.yaw=(pos.yaw-x*k)%(2*PI);pos.pitch+=y*k*.623
+  }
   update()
 }
 function controls(){
@@ -127,43 +150,136 @@ function controls(){
     const [a,b=a]=points.values()
     return [(a[0]+b[0])/2,(a[1]+b[1])/2,hypot(a[0]-b[0],a[1]-b[1])]
   }
-  let last,shift
-  on(el,'pointerdown',e=>{
-    e.preventDefault();el.setPointerCapture(e.pointerId)
-    shift=e.button!==0||e.shiftKey
-    points.set(e.pointerId,[e.clientX,e.clientY]);last=mid()
-  })
-  on(el,'pointermove',e=>{
-    if(!points.has(e.pointerId))return
-    points.set(e.pointerId,[e.clientX,e.clientY])
-    const [x,y,d]=mid(),dx=x-last[0],dy=y-last[1],D=last[2];last=[x,y,d]
-    if(!(dx||dy||D!==d))return
-    if(points.size===1&&!shift)return turn(dx,dy)
+  // A contact may start before the model's network response. Capture on
+  // the persistent container and apply its real deltas to the chosen shot
+  // once the camera table is available, including a pinch still in flight.
+  const waiting=[]
+  box.style.touchAction='none'
+  function apply(fn,...args){
+    if(pos)return fn(...args)
+    const previous=waiting[waiting.length-1]
+    if(fn===turn&&previous?.[0]===turn){
+      previous[1][0]+=args[0];previous[1][1]+=args[1];return
+    }
+    if(waiting.length<100)waiting.push([fn,args])
+  }
+  function pan(dx,dy,d,D,x,y){
+    if(landing){
+      if(d>6&&D>6)zoom(clamp(D/d,.59,1.68),x,y)
+      else turn(dx,dy)
+      return
+    }
     const k=pos.span/max(300,el.clientHeight),C=cos(pos.yaw),S=sin(pos.yaw)
     pos.x+=k*(-C*dx-S*dy);pos.z+=k*(S*dx-C*dy)
     if(d>6&&D>6)zoom(clamp(D/d,.59,1.68),x,y)
     else update()
+  }
+  let last,shift
+  on(box,'pointerdown',e=>{
+    if(e.target.closest('button')||e.button>2)return
+    e.preventDefault();box.setPointerCapture(e.pointerId)
+    shift=e.button!==0||e.shiftKey
+    points.set(e.pointerId,[e.clientX,e.clientY]);last=mid()
   })
-  for(const k of ['pointerup','pointercancel','lostpointercapture'])on(el,k,e=>{
+  on(box,'pointermove',e=>{
+    if(!points.has(e.pointerId))return
+    points.set(e.pointerId,[e.clientX,e.clientY])
+    const [x,y,d]=mid(),dx=x-last[0],dy=y-last[1],D=last[2];last=[x,y,d]
+    if(!(dx||dy||D!==d))return
+    if(points.size===1&&!shift)return apply(turn,dx,dy)
+    apply(pan,dx,dy,d,D,x,y)
+  })
+  for(const k of ['pointerup','pointercancel','lostpointercapture'])on(box,k,e=>{
     if(points.delete(e.pointerId)&&points.size)last=mid()
   })
-  on(el,'contextmenu',e=>e.preventDefault())
-  on(el,'wheel',e=>{
+  on(box,'contextmenu',e=>e.preventDefault())
+  on(box,'wheel',e=>{
     e.preventDefault()
-    zoom(exp(clamp(e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?340:1)*(e.ctrlKey?.004:.0011),-.22,.22)),e.clientX,e.clientY)
+    apply(zoom,exp(clamp(e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?340:1)*(e.ctrlKey?.004:.0011),-.22,.22)),e.clientX,e.clientY)
   },{passive:false})
-  on(el,'dblclick',e=>zoom(.54,e.clientX,e.clientY))
+  on(box,'dblclick',e=>apply(zoom,.54,e.clientX,e.clientY))
+  // Match the main camera's angular and pan speeds. Browser key-repeat
+  // intervals are unrelated to the display clock and can starve handover.
+  let lastKey=0,keyTick=0
+  function stride(x,z,dt,shifted,right,forward){
+    if(landing){
+      const turn=x*dt*.59
+      if(stepper){
+        const speed=(shifted?6.5:3.1)*dt/max(1,hypot(right,forward))
+        stepper.yaw=pos.yaw-turn
+        const moved=stepper.step(right*speed,forward*speed,true)
+        const previous=stepper.displayY
+        stepper.settle(dt)
+        if(!x&&!moved&&previous===stepper.displayY)return
+      }
+      pos.yaw=(pos.yaw-2*turn)%(2*PI)
+    }else if(shifted){
+      const c=cos(pos.yaw),s=sin(pos.yaw),step=dt*pos.span*.413
+      pos.x+=(c*x+s*z)*step
+      pos.z+=(-s*x+c*z)*step
+    }else{
+      pos.yaw=(pos.yaw+x*dt*1.073)%(2*PI)
+      pos.pitch-=z*dt*.729
+    }
+    update()
+  }
+  function walking(t,manual=false){
+    keyTick=0
+    if(done||keyLock&&!manual||navigated||document.hidden)return
+    const x=held.has('ArrowRight')-held.has('ArrowLeft')
+    const z=held.has('ArrowUp')-held.has('ArrowDown')
+    const right=thumbX+held.has('KeyD')-held.has('KeyA')
+    const forward=thumbZ+(held.has('KeyW')||held.has('ArrowUp'))-(held.has('KeyS')||held.has('ArrowDown'))
+    if(!x&&(landing?!right&&!forward&&stepper?.displayY===stepper?.y:!z))return
+    const dt=lastKey?clamp((t-lastKey)*.001,0,.0667):.016
+    lastKey=t
+    apply(stride,x,z,dt,held.has('ShiftLeft')||held.has('ShiftRight'),right,forward)
+    if(pos&&!keyLock)keyTick=requestAnimationFrame(walking)
+  }
   on(window,'keydown',e=>{
-    if(e.altKey||e.metaKey||e.ctrlKey)return
-    const move={ArrowLeft:[38,0],ArrowRight:[-38,0],ArrowUp:[0,-24],ArrowDown:[0,24]}[e.key]
-    if(move)turn(...move)
-    else if(['+','=','-'].includes(e.key))zoom(e.key==='-'?1.25:.8,el.clientWidth*.5,el.clientHeight*pos.vp)
-    else return
+    if(e.altKey||e.metaKey||e.ctrlKey||e.isComposing||document.hidden||
+       e.target?.matches?.('input,textarea,select,[contenteditable]'))return
+    const code=e.code||e.key
+    if(code==='ShiftLeft'||code==='ShiftRight'){held.add(code);return}
+    if(e.key.startsWith('Arrow')||landing&&/^Key[WASD]$/.test(code)){
+      if(!held.has(code)&&!e.repeat){
+        held.add(code)
+        if(!keyTick){lastKey=0;walking(performance.now(),true)}
+      }
+    }else if(['+','=','-','_'].includes(e.key)){
+      if(!keyLock||!e.repeat)apply(f=>zoom(f,el.clientWidth*.5,el.clientHeight*pos.vp),e.key==='-'||e.key==='_'?1.25:.8)
+    }else return
     e.preventDefault();e.stopImmediatePropagation()
   },{capture:true})
-  on(window,'blur',()=>points.clear())
+  on(window,'keyup',e=>held.delete(e.code||e.key),{capture:true})
+  function release(){
+    thumb=null;thumbX=thumbZ=0
+    pad.querySelector('i').style.transform=''
+  }
+  function slide(e){
+    if(e.pointerId!==thumb)return
+    const r=pad.getBoundingClientRect(),k=r.width*.31
+    const a=(e.clientX-r.x-r.width*.5)/k,b=(r.y+r.height*.5-e.clientY)/k
+    const len=max(1,hypot(a,b))
+    thumbX=a/len;thumbZ=b/len
+    pad.querySelector('i').style.transform='translate('+thumbX*k+'px,'+(-thumbZ*k)+'px)'
+    // Before the floor arrives remember only the current direction.
+    // A finger lifted during loading must never replay a stale step.
+    if(pos&&!keyTick){lastKey=0;walking(performance.now())}
+  }
+  on(pad,'pointerdown',e=>{
+    if(!landing||pos&&!stepper||thumb!==null)return
+    e.preventDefault();thumb=e.pointerId;pad.setPointerCapture(thumb)
+    slide(e)
+  })
+  on(pad,'pointermove',slide)
+  for(const k of ['pointerup','pointercancel','lostpointercapture'])on(pad,k,e=>{if(e.pointerId===thumb)release()})
+  const reset=()=>{release();held.clear();points.clear();lastKey=0}
+  on(window,'blur',reset)
+  on(document,'visibilitychange',reset)
   on(window,'resize',()=>{
-    if(!changed){pos=camera();initial=pos.span}
+    if(!pos)return
+    if(landing||!changed){pos=camera();initial=pos.span}
     else pos.vp=camera().vp
     draw()
   })
@@ -172,6 +288,27 @@ function controls(){
     navigated=true
     status.textContent='正在前往新视角'
   })
+  // The joystick accepts input as soon as its listeners are installed.
+  // Let the browser paint controls while the mesh is still in flight.
+  const cue=box.querySelector('aside')
+  cue.style.visibility='visible'
+  if(landing){
+    if(!gl){
+      // Avoid a second compositing pass over the moving software canvas.
+      pad.style.backdropFilter=pad.style.webkitBackdropFilter='none'
+      pad.style.boxShadow=pad.querySelector('i').style.boxShadow='none'
+    }
+    pad.hidden=false
+    cue.textContent='推摇杆或按 WASD 行走 · 拖动环顾'
+  }
+  return ()=>{
+    if(landing&&!stepper){
+      release();pad.hidden=true;cue.textContent='拖动环顾 · 双指或滚轮缩放'
+    }
+    for(const [fn,args] of waiting)fn(...args)
+    waiting.length=0
+    if(held.size||thumb!==null)keyTick=requestAnimationFrame(walking)
+  }
 }
 // Only the selected entrance, its camera coordinates and its own
 // detail and horizon are needed to draw this view.
@@ -229,7 +366,7 @@ async function mesh(){
     }else for(let i=0;i<size;i++)data[i*16+k]=src[offset+i]
   }
   const [detail,horizon,palette]=await Promise.all([picture,sky,sheet])
-  return [{pos,scale,card,size,data,picture:detail,blob},palette,horizon]
+  return [{pos,scale,card,size,data,picture:detail,blob,ground:route[2]},palette,horizon]
 }
 
 function renderer(gl){
@@ -428,8 +565,24 @@ function raster({data,size,pos:origin,scale,card,picture},sheet,horizon){
     }
     return levels
   }
-  const base=pyramid(sheet,32,16,round(sheet.height*16/sheet.width))
+  const base=pyramid(sheet,sheet.width>=2048?128:sheet.width>=1024?64:32,16,round(sheet.height*16/sheet.width))
   const wall=card===255,detail=picture&&pyramid(picture,wall?128:card===170?512:256,wall?3:1,wall?3:1)
+  // Fade the photographed sky into the local gradient along the edges.
+  // A hard cutoff would draw a horizontal seam between distant roofs.
+  if(horizon){
+    const sky=document.createElement('canvas')
+    sky.width=horizon.width;sky.height=horizon.height
+    const s=sky.getContext('2d',{willReadFrequently:true})
+    s.drawImage(horizon,0,0);horizon.close()
+    s.globalCompositeOperation='destination-in'
+    for(const [x,y,a,b] of [[0,sky.height,.045,.81],[sky.width,0,.023,.977]]){
+      const fade=s.createLinearGradient(0,0,x,y)
+      fade.addColorStop(0,'#0000');fade.addColorStop(a,'#000')
+      fade.addColorStop(b,'#000');fade.addColorStop(1,'#0000')
+      s.fillStyle=fade;s.fillRect(0,0,sky.width,sky.height)
+    }
+    horizon=sky
+  }
   const ctx=el.getContext('2d',{alpha:false,willReadFrequently:true})
   const points=new Int16Array(data.buffer)
   let depth
@@ -556,6 +709,47 @@ function raster({data,size,pos:origin,scale,card,picture},sheet,horizon){
   }
 }
 
+// Begin the same off-thread painting work while the main module travels.
+// A missed worker, expired transfer or blocked CSP keeps the normal path.
+function painting(ink){
+  if(typeof Worker==='undefined'||typeof OffscreenCanvas==='undefined')return
+  let result,stop,ticket,linked=false
+  const request=()=>result??=new Promise(resolve=>{
+    if(done)return resolve(null)
+    let worker,watch
+    const close=value=>{
+      clearTimeout(watch)
+      worker?.terminate()
+      worker=null
+      resolve(value)
+    }
+    stop=()=>close(null)
+    try{
+      worker=new Worker('./assets/paint.js?v=__PAINT__',{type:'module',name:'palace-paint'})
+      worker.onerror=e=>{e.preventDefault();close(null)}
+      worker.onmessage=e=>{
+        if(e.data?.linked){linked=true;return}
+        if(e.data?.error||!e.data?.maps)return close(null)
+        performance.mark('opening-art')
+        close(e.data)
+      }
+      watch=setTimeout(stop,12500)
+      // Keep the local copy available to the main bundle for recovery.
+      // The large painted layers return by transfer, without copying.
+      ink.then(bytes=>bytes?worker?.postMessage(bytes):stop()).catch(stop)
+      performance.mark('opening-paint')
+    }catch{stop()}
+  })
+  ticket=setTimeout(request,260)
+  listeners.signal.addEventListener('abort',()=>{clearTimeout(ticket);stop?.()},{once:true})
+  return ()=>{
+    const ready=request()
+    // The main bundle already has a fallback. A delayed auxiliary file
+    // should not add another network timeout to its path.
+    if(!linked)setTimeout(()=>{if(!linked)stop?.()},620)
+    return ready
+  }
+}
 async function folio(){
   if(typeof Worker==='undefined'||typeof OffscreenCanvas==='undefined')return null
   // The first scene's bytes are already in memory. Give the shared
@@ -577,6 +771,7 @@ async function prepare(){
     const next=el.cloneNode(false)
     el.replaceWith(next);el=next;gl.getExtension('WEBGL_lose_context')?.loseContext();gl=null
   }
+  const ingest=controls()
   const init=gl?renderer(gl):raster,chunks=await requests
   el.dataset.renderer=gl?'WebGL 2':'Depth rasterizer'
   if(done||!document.body.classList.contains('loading'))return
@@ -594,22 +789,34 @@ async function prepare(){
       else img.close()
     }catch{}
   },480)
+  if(landing&&chunks[0].ground)try{
+    stepper=localWalker(landing,chunks[0].ground)
+  }catch{}
   pos=camera();initial=pos.span
+  ingest()
   render=init(...chunks)
   status.textContent='正在载入高清细节'
-  el.setAttribute('aria-label',name+' 三维预览，可拖动旋转、双指或滚轮缩放')
+  el.setAttribute('aria-label',name+(stepper?' 地面漫游，可拖动环顾、推摇杆或按 WASD 行走':' 三维预览，可拖动旋转、双指或滚轮缩放'))
   box.hidden=false
   draw()
   if(!frame||done)return
-  controls()
   window.palaceArrival={
     folio:ink,
+    painting:painting(ink),
     get busy(){return points.size>0},
+    get stick(){return thumb===null?null:[thumb,thumbX,thumbZ]},
+    sealKeys(){keyLock=true},
+    get held(){return [...held]},
     // Return a fresh copy only when the visitor has adjusted this exact view.
     // For a still-loading monument detail, preserve gestures on the parent view.
-    camera(id2){return !navigated&&id2===id&&changed?{...pos}:null},
+    camera(id2){
+      if(navigated||id2!==id||!changed&&!landing)return null
+      if(!stepper)return {...pos}
+      const {x,y,z,displayY,metres}=stepper
+      return {...pos,foot:[x,y,z,displayY,metres]}
+    },
     get revision(){return changed},
-    get exact(){return exact},
+    get exact(){return exact||!!landing},
     finish,
     failed(){status.textContent='高清资源加载中断';$('resume').hidden=false;$('resume').onclick=()=>location.reload()}
   }

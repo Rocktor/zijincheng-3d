@@ -9,12 +9,12 @@ import {sculpt} from './ceramic.js'
 export const signs=['午門','','太和門','太和殿','中和殿','保和殿','乾清門','乾清宮','交泰殿','坤寧宮','欽安殿','神武門',
   '東華門','西華門','體仁閣','弘義閣','武英殿','文華殿','文淵閣','養心殿','慈寧宮','皇極殿','寧壽宮','奉先殿',
   '昭德門','貞度門','景運門','隆宗門','協和門','熙和門','坤寧門','順貞門','天一門','慈寧門','養性殿','位育齋',
-  '建極綏猷','正大光明','允執厥中','皇建有極','無為','養心門','中正仁和','仁德大隆','武英門','文華門','澄瑞亭','浮碧亭','德洽六宮','寧壽門','養性門','承光門','延和門','集福門','本仁殿','集義殿']
+  '建極綏猷','正大光明','允執厥中','皇建有極','無為','養心門','中正仁和','仁德大隆','武英門','文華門','澄瑞亭','浮碧亭','德洽六宮','寧壽門','養性門','承光門','延和門','集福門','本仁殿','集義殿','摛藻堂','萬春亭','千秋亭','御景亭','玉翠亭','四神祠','延暉閣','絳雪軒','養性齋']
 export const tabletKey=a=>a.inside?'motto':({51:'chengguang',52:'yanhe',53:'jifu',54:'benren',55:'jiyi'})[a.i]||'plaque'
 const {sin,cos,PI,abs,sqrt,hypot,min,max}=Math
 const gilt=0xffd069,amber=0xc58338,rose=0xb72921,midnight=0x13234b
 const forms=new Map()
-export const layer=i=>i>=54?M.readingRoom+i-54:i>=51?M.innerGate+i-51:i===50?M.natureText:i===49?M.sign+1:i<=32?M.sign+i:i>45?M.gardenText+i-46:M.extra+i-33
+export const layer=i=>i>=56?M.parkText+i-56:i>=54?M.readingRoom+i-54:i>=51?M.innerGate+i-51:i===50?M.natureText:i===49?M.sign+1:i<=32?M.sign+i:i>45?M.gardenText+i-46:M.extra+i-33
 export function decodeLetters(buffer){
  const data=new DataView(buffer)
  let n=0
@@ -38,12 +38,16 @@ export function decodeLetters(buffer){
  for(const [id,paths] of found)forms.set(id,paths)
  return count
 }
-export const letterFile='./assets/calligraphy.bin?v=4f1981f3d020'
+export const letterFile='./assets/calligraphy.bin?v=7aa9fe36e6db'
 export const letters=()=>resource(letterFile,async res=>decodeLetters(await res.arrayBuffer()))
-const pierced=i=>[19,21,22,23,34,35,49,50].includes(i)
+const pierced=i=>[19,21,22,23,34,35,49,50,59].includes(i)
 const isPanel=i=>i>=36&&i<=43&&i!==41||i===48
 const topSeal=i=>[10,21,22,32,34,36,39,50].includes(i)
 export function pigment(i){
+ if(i===64)return [0x55628b,0x977d4c,0x8d5641]
+ if(i===59)return [0x0c3173,0xe0b35d,0x913020]
+ if(i===62)return [0x1a3878,0xd0a462,0x762921]
+ if(i>=56)return [0x16388b,0xf2cf76,0xb3221b]
  if(i>=54)return [i===54?0x172e63:0x182f62,0xdcb164,0x8f3328]
  if(i>=51)return [i===51?0x193f92:0x26284a,0xf6ca79,0x9d241a]
  if(i===50)return [0x183b86,0xe6bd6c,0xa02b1b]
@@ -382,6 +386,11 @@ function panel(g,l,i,w,h){
    }
    return
  }
+ if(i===60||i===65){
+   // A flush vermilion timber frame, square cut, with no cloud ends.
+   for(const [p,q,d,D,col] of [[0,.013,0,.008,0x812d23],[.013,.075,.008,.035,0x913223],[.075,.092,.035,.041,0x6a2b21],[.092,.115,.041,.018,0x9c352a],[.115,.115,.018,-.124,0x691d14]])rim(p,q,d,D,col,M.vermilion)
+   return
+ }
  const faded=i===19
  rim(-.003,.009,-.002,.018,faded?0x715849:0x9d5a29)
  rim(.009,.016,.018,.028,faded?0x928575:gilt)
@@ -409,7 +418,7 @@ const ratio=[.746,0,.613,.784,.661,.733,.747,.731,.677,.698,.71,.761,.731,.745,.
   .737,.76,.693,.695,.728,.73,.73,.737,.707,.761,.748,.728,.686,.886,.669,.791,2.714]
 export function plaque(g,i,x,y,z,w,h,tilt=.097){
  if(!signs[i])return
- if(!isPanel(i))w=h*(i>=54?.541:i>=51?(i===51?.737:.869):ratio[i]??(i===50?.793:i===41?.812:i===46||i===47?.565:.683))
+ if(!isPanel(i))w=h*(i>=56?([.785,.688,.615,.517,.613,.793,.657,.653,2.531,.611][i-56]||.644):i>=54?.541:i>=51?(i===51?.737:.869):ratio[i]??(i===50?.793:i===41?.812:i===46||i===47?.565:.683))
  const a=Math.atan(tilt)
  const key='匾额 · '+signs[i]
  g.piece(key,x,y,z,hypot(w,h)*.937,0,(m,l)=>{

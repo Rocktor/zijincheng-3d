@@ -32,9 +32,18 @@ function surface(g,s,mat,col,n,m,point,closed=true,reverse=false,ao=1,U=1,V=1){
     last=ns
   }
 }
-function clay(g,s,l,gilded){
-  const mat=gilded?M.gilded:M.copper
-  const [base,light,shadow,dark,burnished]=gilded?gilt:patina
+const stone=[0xb4a993,0xd8c9ac,0x8e826f,0x625846,0xe3d7be]
+export function stoneMask(g,l,scale){
+  const o=clay(g,scale,l,false,true)
+  mask(o,true)
+  mane(o,true)
+}
+export function stonePaw(g,l,v,x,y,z,s){
+  paws(clay(g,1,l,false,true),v,x,y,z,s)
+}
+function clay(g,s,l,gilded,carved=false){
+  const mat=carved?M.marble:gilded?M.gilded:M.copper
+  const [base,light,shadow,dark,burnished]=carved?stone:gilded?gilt:patina
   const fine=l>1,high=l>2
   const {thread,sweep,bead}=sculpt(g,s,l,mat)
   const grid=(col,n,m,func,closed=true,rev=false,ao=1)=>surface(g,s,mat,col,n,m,func,closed,rev,ao)
@@ -84,7 +93,7 @@ function clay(g,s,l,gilded){
       grid(col,7,3,(u,v)=>p(u*TAU,.001+v),true,true)
       return
     }
-    surface(g,s,M.volute,col,high?16:11,high?9:5,(u,v)=>p(u*TAU,.001+v),true,true,1,dir,1)
+    surface(g,s,carved?M.marble:M.volute,col,high?16:11,high?9:5,(u,v)=>p(u*TAU,.001+v),true,true,1,dir,1)
     const hair=(da,radius,paint,depth)=>{
       const path=[],n=high?19:12
       for(let i=0;i<=n;i++){

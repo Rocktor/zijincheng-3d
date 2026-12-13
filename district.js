@@ -6,7 +6,7 @@ import {roof,finial} from './roof.js'
 import {rail} from './stone.js'
 import {hall} from './halls.js'
 const PI=Math.PI
-const newFootprints=new Set([685500200,40605842,687866541,40585915,40478701,41657453,40542455,40542456,685500211,40605609,685500173,685500174,43525086,40593738,40593739,40593741,40593742,40593743,40593744,40592357,40593737,40629278,40631798,40542454,40478705,40795237,42509102,40629260,40795241,40795243,42393617,42393622])
+const newFootprints=new Set([40795238,40795239,40795246,40795247,42424137,42424162,42424173,685500200,40605842,687866541,40585915,40478701,41657453,40542455,40542456,685500211,40605609,685500173,685500174,43525086,40593738,40593739,40593741,40593742,40593743,40593744,40592357,40593737,40629278,40631798,40542454,40478705,40795237,42509102,40629260,40795241,40795243,42393617,42393622])
 
 // The opening mesh and runtime must apply identical exclusions. Otherwise
 // an old survey shell can close a doorway or obscure a relocated pavilion.
@@ -221,6 +221,25 @@ export function lands(world,p){
     if(z>301&&z<329&&Math.abs(x-186.51)<19.5)continue
     if(z>345&&z<384&&Math.abs(x-186.48)<6.85)continue
     if(z>351&&z<374&&Math.abs(x+221.69)<12)continue
+    // Some points from the coarse tree survey fall in garden buildings
+    // or in the middle of a bridge, an archway or a flight of steps.
+    // Retain the perimeter trees, and the older trunks lining the paths.
+    if(z< -339.6&&z> -426.2&&Math.abs(x)<68.235){
+      const X=Math.abs(x)
+      if(z< -395.7&&X>41.128&&z> -425.31)continue
+      if(x>16.8&&x<41.82&&z< -405.4)continue
+      if(x>21&&x<34.85&&z< -393.417)continue
+      if(x< -20&&x> -40&&z< -412.417)continue
+      if(x< -26.94&&x> -35&&z< -401.1)continue
+      if(x< -25.07&&x> -34.788&&z> -384.44&&z< -368)continue
+      if(z> -367.107&&X>36.6&&z< -341.7)continue
+      if(z> -392&&z< -370&&X>44.21&&X<63.562)continue
+      if(z> -380&&X<14.3)continue
+      // Hedge and trunk positions are approximate. Scale these crowns to
+      // fit the narrow gaps without reducing the size of the potted pines.
+      add(x,z,'trees',[x,z,r*.834,1521+i,true])
+      continue
+    }
     add(x,z,'trees',[x,z,r,1521+i])
   }
   for(const {kind,x,z,arr} of buckets.values()){

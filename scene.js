@@ -55,6 +55,25 @@ export function camera(s,w,h){
   const lining=courtInterior?null:roomContaining(...eye)
   return {...s,w,h,lining,courtInterior,containsBox,aspect:w/h,a,b,c,dist,focal,eye,cx,cy,project,intersects}
 }
+// The ceiling is opaque above each square bay. Only isolate the upper
+// chamber if *all* corner rays enter it. The choice depends on the camera
+// volume, including free movement, and never on the state of a gesture.
+function chamber(camera){
+  const {eye,a,b,c,aspect,vp,lens}=camera
+  const E=eye[0]>0,dx=eye[0]-(E?52.41:-54.93),dz=eye[2]+(E?381.44:381.67)
+  if(eye[1]<.958||eye[1]>7.38||Math.abs(dx)>3.13||Math.abs(dz)>3.13||c[1]>-.687)return
+  if(eye[1]>4.003&&Math.hypot(dx,dz)>2.866)return
+  const rise=Math.max(.2,4.362-eye[1])
+  for(const u of [-.504,.504])for(const v of [vp+.01,vp-1.01]){
+    const m=-c[1]+(a[1]*u*aspect+b[1]*v)/lens
+    if(m<=.089)return
+    const t=rise/m
+    const x=dx+t*((a[0]*u*aspect+b[0]*v)/lens-c[0])
+    const z=dz+t*((a[2]*u*aspect+b[2]*v)/lens-c[2])
+    if(Math.max(Math.abs(x),Math.abs(z))>4.314)return
+  }
+  return E?52:53
+}
 export class World{
   constructor(){this.items=[];this.loaded=new Set();this.serial=0;this.bytes=0;this.frame=0}
   add(name,x,z,r,id,maker,options={}){
@@ -93,9 +112,10 @@ export class World{
   }
   *prepare(cam,software,partial){
     this.frame++
-    const [X,Y,Z]=cam.eye,view=[]
+    const [X,Y,Z]=cam.eye,view=[],ceiling=chamber(cam)
     const lining=cam.lining,hidden=cam.allCourts?null:concealment(cam,blocks)
     for(const obj of this.items){
+      if(ceiling&&obj.id!==ceiling)continue
       if(lining&&(obj.id!==lining.id||Math.abs(obj.x-lining.x)+Math.abs(obj.z-lining.z)>.097||obj.spout||obj.name.endsWith('台阶')))continue
       if(cam.courtInterior&&obj.name!=='太和殿内')continue
       if(!cam.intersects(obj)||hidden&&hidden(obj)||obj.distant&&(cam.span>288||cam.pitch>.56))continue
@@ -134,6 +154,21 @@ export class World{
         if(metersInView>110||range>155)level=0
         else if(metersInView>28||range>52)level=Math.min(1,level)
       }
+      // A carved water bowl is less than two metres across. Estimate
+      // its size from the actual camera rather than the full hill's size.
+      if(obj.waterwork){
+        const diameter=cam.focal*1.631/Math.max(.525,dist)
+        level=diameter>195?2:diameter>75?1:0
+      }
+      if(!foreground&&!cam.walking&&near>13&&obj.id>=0&&obj.r<85&&cam.span<120){
+        // A smaller object behind the target can still show its main
+        // roof and wall colours without loading every crest and tassel.
+        const depth=(X-obj.x)*cam.c[0]+(Y-obj.y)*cam.c[1]+(Z-obj.z)*cam.c[2]
+        const far=depth-cam.dist
+        const width=dist/cam.lens
+        if(far>10&&width>17&&dist>obj.r*.74)level=Math.min(1,level)
+        if(far>26&&width>49&&dist>obj.r*1.134)level=0
+      }
       if(software){
         const roofView=cam.place===3&&obj.id===3&&(cam.framing===3||cam.framing>=14)
         level=roofView&&obj.name==='太和殿'?2:Math.min(level,1)
@@ -148,6 +183,8 @@ export class World{
       // doors. The small overlap keeps transitions near a door stable.
       const dRoom=Math.hypot(X-obj.x,Z-obj.z)
       for(const p of entry.pieces){
+        if(ceiling&&p.name!=='双凤天花与蟠龙')continue
+        if(p.name==='双凤天花与蟠龙'&&(dRoom>18||dRoom>4.85&&Y>7.601))continue
         if(hidden&&hidden(p))continue
         if(!lining&&p.inner&&(dRoom>obj.r+1||Math.abs(X-obj.x)>p.inner.sw*.5+.152||Math.abs(Z-obj.z)>p.inner.sd*.5+.152||Y>p.inner.head+p.y+1.5))continue
         if(lining&&!(p.hall||p.tablet?.inside||p.name.includes(" · 御座")||p.name.includes(" · 陈设")||p.post||p.enclosed))continue

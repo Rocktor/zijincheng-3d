@@ -1,4 +1,5 @@
 import {couplets,encomium,outerHuangji} from './words.js'
+import {gardenPaint} from './garden-paint.js'
 import {bridgeMaps} from './bridge-relief.js'
 import {motto} from './court.js'
 import {M,TAU,rng} from './geometry.js'
@@ -1152,5 +1153,6 @@ export function textures(inscription,tiles){
     out[M.willow]=new Uint8Array(data.buffer)
   }
   bridgeMaps(out)
+  gardenPaint(ctx,{fill,line,frame,disc,cloud,glaze})
   return out
 }

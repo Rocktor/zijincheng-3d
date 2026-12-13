@@ -86,12 +86,18 @@ async function readImage(tier){
   return img
 }
 // A close-up of a gilded post already has its relief in the first mesh.
-// Decode it alongside the worker so that the full view can keep it. Never
-// hold up camera handoff or replace a mesh while it is being assembled.
+// The material worker can finish before the post itself. Keep the current
+// interactive canvas while the already requested relief catches up, with
+// a bound for stalled links. Never replace a mesh during assembly.
 export function prefetchPowder(){
   let image
   const ready=readImage(1).then(img=>image=img).catch(()=>null)
-  return gpu=>{
+  return async gpu=>{
+    if(!image&&gpu.gl){
+      let timer
+      await Promise.race([ready,new Promise(done=>{timer=setTimeout(done,590)})])
+      clearTimeout(timer)
+    }
     if(!image){ready.then(img=>img?.close?.());return}
     try{
       if(gpu.gl&&!gpu.gl.isContextLost()){
