@@ -77,7 +77,7 @@ footer{bottom:var(--base);color:#fff9ead1;font-size:var(--tiny);letter-spacing:.
 #credits{gap:.5em;letter-spacing:.07em}
 footer a{font:12px/18px Arial,sans-serif;letter-spacing:.015em;text-decoration:none}
 #pins{overflow:hidden}
-.tag{position:absolute;top:0;left:0;height:31px;transform:translate(-50%,-100%);padding:0 10px;color:var(--cream);font-size:13px;letter-spacing:.05em;background:#161c1ce0;border:1px solid #e2c59691;box-shadow:0 2px 5px #14150f23;border-radius:4px}
+.tag{touch-action:none;position:absolute;top:0;left:0;height:31px;transform:translate(-50%,-100%);padding:0 10px;color:var(--cream);font-size:13px;letter-spacing:.05em;background:#161c1ce0;border:1px solid #e2c59691;box-shadow:0 2px 5px #14150f23;border-radius:4px}
 .tag:before{content:"";position:absolute;bottom:-17px;width:1px;height:16px;background:#ffe1a9}
 .tag:after{content:"";position:absolute;bottom:-21px;width:5px;height:5px;border-radius:100%;background:#ffe7bf;box-shadow:0 0 0 3px #53231385}
 .tag.current{background:#973e28ed;border-color:#efc399}
@@ -389,11 +389,253 @@ dialog :focus-visible{outline-color:#98492c}
  .weatherBar{right:calc(var(--side) + 49px)}
 }
 #procession.docked:before,#procession.docked:after{display:none}
-#panelBody .tourMenu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0}
-#panelBody .tourMenu button{white-space:nowrap;padding:5px 9px}
 @media(max-width:375px){#views button{font-size:13px;letter-spacing:0}#panelBody .sides button{font-size:12px;padding-inline:0}}
 
 #panelBody .smallList{grid-template-columns:repeat(2,minmax(0,1fr))}
 #panelBody .smallList button{font-size:14px;letter-spacing:.035em;white-space:normal;min-height:44px;line-height:1.6;padding:5px 3px}
 
 .kicker>span{white-space:nowrap} @media(max-width:460px){.kicker{gap:5px;letter-spacing:.05em}.kicker i{width:12px}#counter{font-size:11px;letter-spacing:.06em}}
+
+/* The guide, a list of related views and an article share one dialog.
+   Keep the heading and return control at the same height as the user drills in. */
+#panel{--cap:94px;width:min(448px,calc(100vw - 52px));max-height:calc(100dvh - 52px);scroll-padding-block:calc(var(--cap) + 8px) 12px}
+#panel[data-page=guide]{height:min(750px,calc(100dvh - 52px));scroll-padding-top:calc(var(--cap) + 69px)}
+#panel .panelHead{min-height:var(--cap);padding:16px 0 13px;gap:10px;justify-content:flex-start}
+#panel .heading{min-width:0;flex:1}
+#panelTitle{outline:none;font-size:28px;letter-spacing:.075em;line-height:1.3;overflow-wrap:anywhere}
+#panel #eyebrow{letter-spacing:.075em;line-height:1.5;margin-bottom:3px}
+#panelBack,#panel #close{flex:0 0 44px;width:44px;height:44px;border:1px solid #8b75564f;border-radius:50%;color:#5e462d}
+#panelBack{border-color:transparent;color:#85361f}
+#panelBack svg{width:23px;height:23px}
+#panelBody{overflow-wrap:anywhere}
+#panelBody .source{display:flex;width:fit-content;max-width:100%;min-height:40px;padding-block:6px;line-height:1.55}
+#panelBody .row .outline,#panelBody .row .action{min-width:0;white-space:normal;line-height:1.5;min-height:45px;padding:8px 12px}
+#panelBody .row svg{flex:none;width:18px;height:18px}
+#panelBody .sides{gap:7px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#panelBody .smallList{grid-template-columns:repeat(2,minmax(0,1fr))}
+#panelBody .sides button{height:auto;min-height:46px;white-space:normal;font-size:14px;line-height:1.5;padding:7px 4px}
+#panelBody .sides button[aria-current=true]{border-color:#9c412a7a;background:#f2dfcd;color:#80321f;font-weight:600}
+#panelBody .terms{gap:10px 18px}
+#panelBody .terms dt{font-weight:600}
+#panelBody .terms dd{line-height:1.8}
+.finder{display:flex;gap:8px;align-items:center;position:sticky;top:calc(var(--cap) - 1px);padding:13px 0 5px;z-index:1;background:var(--paper)}
+.finder .icon{position:absolute;pointer-events:none;left:13px;width:19px;height:19px;color:#79664f}
+.finder input{appearance:none;display:block;height:46px;width:100%;font-family:inherit;font-size:16px;line-height:1.5;border:1px solid #a58a6680;border-radius:8px;background:#fffaf0;color:var(--ink);padding:8px 54px 8px 39px}
+.finder input::placeholder{color:#756859;font-size:15px}
+.finder input:focus{border-color:#913d29;outline:1px solid #913d29;outline-offset:0}
+.finder input::-webkit-search-cancel-button{appearance:none}
+.finder .clear{position:absolute;right:2px;width:48px;height:43px;font-size:14px;color:#8b3724}
+.guideTabs,.quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.guideTabs{border-bottom:1px solid #b6996d55}
+.guideTabs button{height:46px;color:#655947;position:relative;letter-spacing:.1em}
+.guideTabs button[aria-pressed=true]{color:#883a23;font-weight:600}
+.guideTabs button[aria-pressed=true]::after{content:"";position:absolute;height:3px;bottom:-1px;background:currentColor;width:2.6em;border-radius:3px}
+.quick{margin-top:16px;gap:7px}
+#panelBody .quick button{padding:4px 0;font-size:14px;letter-spacing:.025em;line-height:1.5;min-height:45px}
+#panelBody .quick button:first-child{color:var(--red);border-color:#9d48298c}
+#panelBody .tabHeading{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-top:20px;margin-bottom:5px;font-size:18px}
+.tabAside,.resultCount{font:400 13px/1.6 "PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;color:#756044;letter-spacing:.03em}
+.tabAside{flex:none}
+.resultCount{padding:10px 0;border-bottom:1px solid #ac916540}
+#panelBody .choice{height:auto;min-height:48px;padding-block:7px;line-height:1.5}
+#panelBody .localActions{margin:10px 0 16px}
+#panelBody .localGroup{font-family:inherit;font-size:14px;color:#785b37;letter-spacing:.04em;font-weight:500;margin:18px 0 7px}
+.listRow{display:grid;width:100%;grid-template-columns:minmax(0,1fr) minmax(0,auto) 16px;gap:0 9px;align-items:center;text-align:left;border-bottom:1px solid #ac916540;min-height:53px;padding:10px 0;white-space:normal;line-height:1.56}
+.listRow .rowTitle{font-size:15px;letter-spacing:.03em}
+.listRow .rowNote{font-size:13px;text-align:right;color:#6f5f49;letter-spacing:.01em}
+.listRow svg{width:16px;height:16px;color:#8b6f4b}
+.listRow[aria-current=true] .rowTitle{color:#8a3422;font-weight:600}
+.suggest{display:flex;gap:6px;flex-wrap:wrap}
+.suggest .outline{padding:2px 9px;letter-spacing:0}
+.showMore{width:100%;margin:18px 0 4px}
+@media(hover:hover){
+ .listRow:hover,.guideTabs button:hover,#panelBack:hover{background:#c2965b20}
+ .listRow:hover .rowTitle,.guideTabs button:hover{color:var(--red)}
+}
+@media(max-width:615px) and (min-height:521px){
+ #panel{--cap:82px;width:100%;max-height:min(87dvh,760px)}
+ #panel[data-page=guide]{height:min(87dvh,760px)}
+ #panelTitle{font-size:25px}
+ #panel .panelHead{gap:6px;padding-block:11px}
+ #paper{padding-inline:max(18px,env(safe-area-inset-left)) max(18px,env(safe-area-inset-right))}
+ #panelBody .sides{gap:6px}
+}
+@media(max-width:390px){
+ #panelTitle{font-size:22px;letter-spacing:.04em}
+ #panel #eyebrow{font-size:12px;letter-spacing:0}
+ #panel .panelHead{gap:4px}
+ #panelBack{margin-left:-5px}
+ #panelBody .quick button,#panelBody .sides button{font-size:13px;letter-spacing:0}
+ #panelBody .quick{gap:5px}
+ #panelBody .row{gap:7px}
+ #panelBody .row .outline,#panelBody .row .action{font-size:14px;letter-spacing:0;padding-inline:6px}
+ #panelBody .choice{gap:10px;letter-spacing:.04em}
+ .listRow{grid-template-columns:minmax(0,1fr) 18px;padding-block:8px}
+ .listRow .rowNote{text-align:left;grid-row:2}
+ .listRow svg{grid-column:2;grid-row:1/3}
+}
+@media(max-height:520px){
+ #panel{--cap:64px;width:min(430px,calc(100vw - 24px));max-height:calc(100dvh - 16px);margin-block:auto}
+ #panel[data-page=guide]{height:calc(100dvh - 16px);scroll-padding-top:calc(var(--cap) + 8px)}
+ #panelTitle{font-size:21px;line-height:1.22}
+ #panel .panelHead{padding:7px 0}
+ #panel #eyebrow{margin-bottom:1px}
+ .finder{position:relative;top:0;padding-top:9px}
+ .finder input{height:43px}
+ .guideTabs button{height:41px}
+ #panelBody .quick{margin-top:10px}
+ #panelBody .tabHeading{margin-top:13px}
+}
+
+/* Compass, zoom, drag mode and recenter are aligned on the same rail.
+   Keep actions in the footer; avoid masking an inscription with a tip. */
+#dragMode{height:55px;display:flex;flex-direction:column;gap:2px;font-size:12px;line-height:1.28}
+#dragMode .icon{width:19px;height:19px}
+#dragMode[aria-pressed=true]{background:var(--paper);color:#652d1e;border-color:#f3d6a3}
+#tags:focus-visible,.light button:focus-visible,.journey button:focus-visible,.zoom button:focus-visible{outline-offset:-3px}
+.light button[aria-pressed=true]:focus-visible{outline-color:#923b24}
+#panelBody button:focus-visible,.guideTabs button:focus-visible{outline-offset:-2px}
+#details{max-width:100%;min-height:43px}
+@media(min-width:616px) and (min-height:521px){#details{padding-block:3px}}
+#name{min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:left}
+.caption{min-width:0}
+.kicker{max-width:100%;font-variant-numeric:tabular-nums}
+#district{overflow:hidden;text-overflow:ellipsis}
+.read,.journey{flex:none}
+#views .explore{gap:5px}
+#views .explore .icon{color:var(--gilt)}
+#views button{min-width:42px;justify-content:center}
+#views button:focus-visible{outline-offset:1px}
+.weatherBar button{height:100%}
+#notice{max-width:calc(100vw - 32px);pointer-events:none}
+@media(min-width:891px) and (min-height:521px),(min-width:526px) and (max-height:520px){
+ .console{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+ .journey{justify-self:end}
+ #views{position:static;transform:none;margin-bottom:2px;max-width:100%}
+}
+@media(min-width:891px) and (max-width:1200px) and (min-height:521px){
+ #views{gap:clamp(8px,1.1vw,14px)}
+ #views button{letter-spacing:.05em;font-size:14px}
+ #name.long{font-size:clamp(22px,2.4vw,28px)}
+ .console{gap:12px}
+}
+@media(min-height:521px) and (max-height:690px) and (min-width:616px){
+ .orbit{gap:7px;top:46%}
+ .orbit #north{width:43px;height:43px}
+ .orbit #home{min-height:52px}
+ .orbit #dragMode{height:48px}
+ .weatherBar{right:calc(var(--side) + 64px)}
+}
+@media(max-width:890px) and (min-height:521px){
+ #views button{min-height:44px}
+ #walkPad{bottom:calc(182px + var(--base))}
+}
+@media(max-width:615px) and (min-height:521px){
+ .tools{--top-hit:41px}
+ .light button,.tools .round{width:var(--top-hit);min-width:var(--top-hit);height:var(--top-hit)}
+ .light{padding:2px}
+ .excursions,.weatherBar{top:calc(var(--upper) + 55px)}
+ .excursions button,.weatherBar{height:39px}
+ .orbit{right:max(10px,env(safe-area-inset-right));--hit:43px}
+ #dragMode{height:53px}
+ #details{gap:5px}
+ #views{gap:0;justify-content:space-between}
+ #views button{flex:1 1 auto;height:46px;min-width:42px;letter-spacing:.015em;gap:3px}
+ #views .explore .icon{display:none}
+ #views .stroll{padding-left:3px}
+ .journey button{min-width:43px}
+ #route{padding:0 11px;gap:4px}
+ #name.long{font-size:clamp(19px,5.1vw,27px);letter-spacing:.025em}
+ #notice{top:calc(var(--upper) + 103px);font-size:13px;white-space:normal}
+ #panelBody .source{min-height:44px}
+}
+@media(max-width:480px) and (min-height:521px){
+ .tools{--top-hit:clamp(37px,9vw,42px);gap:4px}
+ #brand span{font-size:clamp(23px,6.15vw,28px);letter-spacing:.015em}
+ header{gap:3px}
+ #views button{font-size:14px}
+ #name{font-size:clamp(25px,7.35vw,32px)}
+ #district{font-size:12px;letter-spacing:0}
+}
+@media(max-width:413px) and (min-height:521px){
+ #immerse{display:none}
+ .tools{--top-hit:clamp(36px,10.56vw,44px)}
+ #route{padding-inline:9px}
+ #brand span{font-size:clamp(21px,6.5vw,26px)}
+ #views .leave svg{display:none}
+}
+@media(max-width:374px) and (min-height:521px){
+ .journey button{height:43px;min-width:40px}
+ #route{padding-inline:10px}
+ #views button{font-size:13px;letter-spacing:0}
+ .read svg{width:16px;height:16px}
+ #notice{font-size:12px;padding-inline:12px}
+}
+@media(max-width:615px) and (max-height:654px) and (min-height:521px){
+ .orbit{gap:5px;bottom:calc(160px + var(--base));--hit:40px}
+ #dragMode,.orbit #home{height:48px;min-height:48px}
+ .weatherBar{right:calc(var(--side) + 48px)}
+}
+@media(max-height:520px){
+ .orbit{gap:5px;top:47%;right:max(10px,env(safe-area-inset-right))}
+ #dragMode{height:43px;gap:1px;font-size:11px}
+ #dragMode .icon{width:16px;height:16px}
+ .weatherBar{right:max(calc(var(--side) + 49px),calc(env(safe-area-inset-right) + 48px))}
+ #views{gap:8px;margin:0}
+ #views button{min-width:35px;min-height:38px;letter-spacing:0;gap:3px}
+ #views .explore .icon{display:none}
+ #name{font-size:clamp(19px,3.2vw,25px)}
+ #name.long{font-size:clamp(17px,2.5vw,21px)}
+ #route{gap:3px}
+ #details{min-height:34px;gap:5px}
+ .journey button{min-height:37px}
+ .excursions button,.weatherBar{height:34px}
+ .light button,.tools .round{min-height:34px}
+ #notice{top:calc(var(--upper) + 45px);font-size:12px;max-width:45vw;padding:6px 10px;white-space:normal}
+}
+@media(max-height:385px){.orbit #north{display:none}}
+@media(max-height:345px){
+ .orbit{gap:4px;top:calc(var(--upper) + 42px);transform:none}
+ .orbit #dragMode{height:41px}
+}
+@media(min-width:526px) and (max-width:690px) and (max-height:520px){
+ #views{font-size:12px;gap:5px}
+ #views .leave .icon{display:none}
+ #views button{min-width:32px;padding:0}
+ .journey button{min-width:35px}
+ #route{padding:0 7px}
+ .console{gap:6px}
+ #walkPad{bottom:calc(93px + var(--base))}
+}
+@media(max-width:525px) and (max-height:520px){
+ .console{display:flex;position:absolute;padding-bottom:39px;bottom:calc(17px + var(--base));gap:6px}
+ #views{position:absolute;bottom:0;left:0;right:0;justify-content:space-between;gap:0}
+ #views button{flex:1 1 auto}
+ #views .stroll:before,#views .leave .icon{display:none}
+ .journey{position:static}
+ #name{font-size:19px}
+ .orbit{top:auto;bottom:calc(108px + var(--base));transform:none;gap:4px}
+ .orbit #north,.orbit #recenter,#immerse{display:none}
+ .tools .round,.light button{width:33px;min-width:33px}
+ #walkPad{bottom:calc(118px + var(--base))}
+}
+
+/* On close readings, keep the right-hand couplet and the frame unobscured. */
+@media(max-width:615px) and (min-height:521px){
+ .interior .orbit{left:max(var(--side),env(safe-area-inset-left));right:max(var(--side),env(safe-area-inset-right));top:calc(var(--upper) + 56px);bottom:auto;flex-direction:row;justify-content:flex-end;gap:6px;transform:none;--hit:41px}
+ .interior .orbit .zoom{flex-direction:row}
+ .interior .zoom button+button:before{left:0;right:auto;top:24%;bottom:24%;width:1px;height:auto}
+ .interior .orbit #north{margin-right:auto;height:43px;width:43px}
+ .interior .orbit #home,.interior .orbit #dragMode{height:43px;min-height:43px;flex-direction:row;width:auto;font-size:12px;gap:4px;padding-inline:10px}
+ .interior .orbit #home svg,.interior .orbit #dragMode svg{width:18px;height:18px}
+ .interior .weatherBar{top:calc(var(--upper) + 108px);right:var(--side)}
+ .interior ~ #notice{top:auto;bottom:calc(var(--base) + 160px)}
+}
+@media(max-width:388px) and (min-height:521px){.interior .orbit #north{display:none}}
+@media(min-width:460px) and (max-height:427px){
+ #panelBody .localHeader{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:9px 0}
+ #panelBody .localHeader .tabHeading{flex-direction:column;align-items:flex-start;gap:0;margin:0;font-size:16px}
+ #panelBody .localHeader .row{display:grid;grid-template-columns:auto auto;gap:7px;margin:0}
+ #panelBody .localHeader .row button{font-size:13px;letter-spacing:.03em;padding:6px 8px;white-space:nowrap;min-height:40px}
+ #panelBody .localGroup{margin:10px 0 5px}
+}

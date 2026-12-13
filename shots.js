@@ -1,3 +1,4 @@
+import {flanks} from './court-plan.js'
 import {qinStudies} from './qinan-shots.js'
 import {positions as dragons,WX,WZ,wallAngle} from './screen.js'
 import {outletShot} from './dragon.js'
@@ -203,7 +204,29 @@ function rampStudies(){
  '熙和门','东西两面的梢间都有槛墙和窗。门口朝上看，六扇窗上还横着一扇亮子。'])
  return list
 }
+
+function flankStudies(){
+ const records=[]
+ for(const {id,x,z,side:v,rear,name} of flanks){
+   const at=(u,h,r,y,p,s,l,w)=>[x+u,h,z+r,y,p,s,l,0,w]
+   const web=(slug,title,cam,story)=>records.push([id,slug,title,cam,name,story])
+   web('slope','砖坡与石栏',at(-v*3.44,2.118,16.729,-v*.581,.114,6.455,1.027,7.269),
+     '从门前顺着灰砖往上看，坡面一直铺到白石台沿。两侧栏板的上半部透空，望柱始终竖直。')
+   web('portal',rear?'门钉与铜环':'门簪与门扇',at(rear?.64:-1.692,rear?4.524:6.756,rear?.227:2.282,rear?.314:.334,rear?-.087:-.113,rear?2.317:4.443,rear?1.083:1.264,rear?2.659:5.027),
+     rear?'门扇在全景里合拢着。沿纵横的金色门钉往下看，有一对门环。下部有遮挡，钉数在沙盘里按可见的间距推排。':'从敞开的中门看过去，门扇收在两侧，上方有四枚门簪。穿过这里便是通往保和殿一侧的甬道。')
+   const which=id===66?1:v
+   web('lattice','次间槛窗',at(5.45*which,4.993,3.316,-.125*which,.015,4.237,1.258,5.72),
+     (id===66?'东边这扇窗在全景里是浅色的，与另一侧有区别。':'中门左右都是槛窗。')+'中间大块方格，两旁各有一条窄窗，下接木槛和灰砖。')
+   web('flowers','歇山山花',at(-v*8.821,12.583,-.11,-v*1.73,.077,5.61,1.097,11.846),
+     '在歇山顶两头，正脊和两边垂下的瓦面围出一块三角形山花。深红木板衬着金色卷草。纹样按斜侧近照推绘。')
+   web('return','掖墙落差',at(-v*18.316,7.815,0,-v*.267,.459,23.562,1.182,36.311),
+     '沿着'+(rear?'保和殿':'太和殿')+'山墙往外看，朱墙逐段降低，黄色的瓦顶也随之错落。'+(rear?'近殿处还留着一扇小门。':'下方的短梯分别连起不同高度的台面。'))
+ }
+ return records
+}
 export const looks=[
+ ...flankStudies(),
+
  ...rampStudies(),
  [34,'bridge','断虹桥',[-154.156,1.158,318.239,.112,.231,13.469,.857,0,20.738],
    '断虹桥','断虹桥南北向，单拱，长 18.7 米，最宽 9.2 米。桥面向中央隆起，两侧望柱上有大狮和幼狮。'],
@@ -515,6 +538,18 @@ export const courtStudies=[
  ['chair','椅圈',[0,11.602,83.823,-.348,.134,1.791,1.486,0,2.224],'龙形椅圈沿两侧向前收低，细柱之上又有蟠龙缠绕。透过靠背的空隙，可以看到后方另一件独立的家具——七扇云龙纹座屏。'],
  ['dais','座毯',[.155,10.799,84.626,.539,.523,2.096,1.385,0,3.096],'宝座和脚踏立在铺毯的座台上，毯边有连续的回纹。向下是满铺高台的红毯，再往南才是正中的踏跺。']
 ]
+const sideStudies=[
+ [3,'flanks','三台四门',[.081,10.529,40.8,0,1.427,288.273,1.232,0,271.382],
+    '太和殿南','南面是太和殿与中左、中右门，北面是保和殿与后左、后右门。两条长甬道在三台之外，沿着两侧廊庑向北。'],
+ [3,'eaststeps','东侧石阶',[44.628,4.167,121.067,1.064,.737,38.294,1.203,0,49.956],
+    '中左门','从上层往东下一级，转向南面，再向东下到广场。每一段折角都留出一块平台。远处贴近掖墙的另一路石阶仅连通两层。'],
+ [3,'weststeps','西侧石阶',[-44.628,4.167,121.067,-1.064,.737,38.294,1.203,0,49.956],
+    '中右门','台前西侧石阶向西、南、西三次转换方向。坡道前不设御路石。'],
+ [4,'longsteps','中和殿东阶',[30.315,4.832,30.613,1.239,.316,21.179,1.211,0,37.615],
+    '中和殿','中和殿旁的石阶一气而下，通向两座门之间的甬道。栏杆在台沿分别让出开口。'],
+ [5,'courts','东西掖墙',[.272,9.619,-30.751,0,.611,104.392,1.226,0,226.464],
+    '保和殿东南侧','绕到中和殿后，能一眼看到保和殿和左右掖墙。墙旁各有一座后门，往东是后左门，往西是后右门。'],
+]
 const closeups=new Map()
 function added(id){
  if(closeups.has(id))return closeups.get(id)
@@ -524,8 +559,8 @@ function added(id){
    if(kind==='tablet'){
      const shaped=i===34||i===19||i===32
      const span=Math.max((shaped?2.839:inside?2.62:2.338)*h,w*(inside?1.044:1.581))
-     const lens=i===32?1.665:i===34?1.243:i===19?1.255:inside?Math.min(1.084,(i===43?2.174:4.519)/span):1.432
-     const shot=['匾额',x,y,z,a.yaw+(i===43?.0:.018),i===43?-.337:-a.angle-.01,span,lens,0,w*(shaped?2.733:inside?1.39:2.098),
+     const lens=i>=65?1.247:i===32?1.665:i===34?1.243:i===19?1.255:inside?Math.min(1.084,(i===43?2.174:4.519)/span):1.432
+     const shot=['匾额',x,y,z,a.yaw+(i===43?.0:.018),i>=65?-.332:i===43?-.337:-a.angle-.01,span,lens,0,w*(shaped?2.733:inside?1.39:2.098),
        {slug:tabletKey(a),kind:'plaque',a,title:signs[i]}]
      list.push(shot)
    }else if(kind==='hall'){
@@ -548,6 +583,8 @@ function added(id){
  furnishings(list,id)
  if(id===3)for(const [slug,label,title,c,story] of postStudies)list.push([label,...c,{slug,title,kind:'study',a:{story,inside:true,ref:'太和殿宝座'}}])
  if(id===3)for(const [slug,title,c,story] of courtStudies)list.push([title,...c,{slug,title,kind:'study',a:{story,inside:true,ref:'太和殿宝座',dais:true}}])
+ for(const [place,slug,title,c,ref,story] of sideStudies)if(place===id)
+   list.push([title,...c,{kind:'study',slug,title,a:{ref,story}}])
  closeups.set(id,list)
  return list
 }
@@ -613,7 +650,12 @@ export function views(id){
   }
   if(id===28){face[4]=.51;face[3]=.33}
   if(id===33||id===34)face[1]=7.75
-  if(id>=37){
+  if(id>=63&&id<67){
+    const v=id%2?1:-1
+    general.splice(0,9,x,6.671,z+2.641,-v*.302,.086,23.898,1.647,0,36.521)
+    face.splice(0,9,x,6.653,z+3.442,0,-.13,20.715,1.683,0,32.911)
+    high.splice(0,9,x-2.623*v,5.422,z,-.172*v,1.058,61.742,1.072,0,53.863)
+  }else if(id>=37){
     const tight={
       37:[-.311,.117,25.02,1.591,42.53,-.043,24.07,1.451],
       38:[-.276,.223,25.94,1.259,40.765,-.103,25.563,.868],
@@ -709,7 +751,7 @@ function overview(idx,w,h){
 // The eave tour follows the first upper corner built by each main hall.
 // No screen coordinates or copied Taihedian positions are involved. Mesh
 // markers already include the building translation, orientation and scale.
-export const roofStops=[0,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,19,20,21,22,23,24,25,26,27,29,30,31,32,33,34,37,38,39,40,41,42,44,45,46,47,48,49,50,54,55,57,60]
+export const roofStops=[0,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,19,20,21,22,23,24,25,26,27,29,30,31,32,33,34,37,38,39,40,41,42,44,45,46,47,48,49,50,54,55,57,60,63,64,65,66]
 export const roofName=id=>id===54?'堆秀山与御景亭':id===0?'午门正楼':id===10?'钦安殿':id>=11&&id<=13?entry(id).name+'城楼':id>=24&&id<=27?'紫禁城角楼':entry(id).name
 export const roofIndex=id=>id===3?14:roofStops.includes(id)?views(id).findIndex(row=>row[0]==='檐角'):-1
 export const ridgeView=(id,idx)=>id===3?idx===14||idx===3:idx>0&&roofIndex(id)===idx

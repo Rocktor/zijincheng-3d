@@ -9,6 +9,7 @@ import {rainView,rainStopIndex,crest,roofIndex,ridgeView} from './shots.js'
 import {dragonView} from './screen.js'
 import {streams} from './rain.js'
 import {camera,raycast} from './scene.js'
+import {grab,track,confine,slide} from './glide.js'
 import {clamp,TAU} from './geometry.js'
 import {GPU,surfaces,warmPrograms} from './webgl.js'
 import {build} from './model.js'
@@ -84,14 +85,24 @@ function reference(){
   const id=slug==='city'?-1:places.find(p=>p.slug===slug)?.id??3
   return [id,num==='walk'&&walkable(id)?'walk':jumpTo(id,num)]
 }
-function updateURL(id,j){
+// Named places and close-ups are browser destinations. Changes of weather,
+// camera gestures, initial handoff and same-view resets edit the current visit.
+let followingHistory=false,shownURL=''
+function updateURL(id,j,visit=false){
+  if(followingHistory)return
   const url=new URL(location.href)
   const mark=subject(id,j)?.slug||j
   url.hash=entry(id).slug+(mark?'/'+mark:'')
   const keep=rainView({place:id,framing:j})||id===6&&j===4
   if(weather==='day'&&!keep)url.searchParams.delete('weather')
   else url.searchParams.set('weather',strong||!storm()?weather:weather==='snow'?'flurry':'drizzle')
-  if(location.href!==url.href)try{history.replaceState(null,'',url.href)}catch{}
+  if(location.href===url.href){shownURL=url.href;return}
+  const record=visit&&!window.palaceArrival&&url.hash!==location.hash
+  try{
+    if(record)history.pushState(null,'',url.href)
+    else history.replaceState(history.state,'',url.href)
+    shownURL=url.href
+  }catch{}
 }
 function pause(){zoomAnchor=undefined}
 // Advance once, immediately before rendering a frame. There is no second
@@ -108,12 +119,10 @@ function steer(){
     if(walker.settle(dt))queue()
     state=walker.state(...size())
   }else{
-    const s=Math.sin(state.yaw),c=Math.cos(state.yaw)
-    state.x+=(c*x+s*z)*state.span
-    state.z+=(-s*x+c*z)*state.span
+    if(x||z)slide(state,x,z)
     state.yaw=(state.yaw+yaw)%TAU
     state.pitch+=pitch
-    stabilize(state)
+    constrain(state)
   }
   zoomAnchor=null;free=true
   if(active)queue()
@@ -167,11 +176,13 @@ function frame(){
     if(canvas.dataset.casting!==label)canvas.dataset.casting=label
   }else if(canvas.dataset.casting)delete canvas.dataset.casting
   canvas.setAttribute('aria-busy','false')
-  const detail=subject(ui.id,ui.idx)
+  accessibleView()
+}
+function accessibleView(){
   const headline=$('name').textContent.trim()
   const place=entry(ui.id).name,framing=views(ui.id)[ui.idx][0]
   const prefix=headline&&headline!==place&&!framing.includes(headline)?place+' · '+headline:place
-  const label=prefix+' · '+(walker.active?'地面漫游。拖动环顾四周，推摇杆或按 WASD 行走。':views(ui.id)[ui.idx][0]+'。拖动旋转，双指或滚轮缩放，点建筑看介绍。')
+  const label=prefix+' · '+(walker.active?'地面漫游。拖动环顾四周，推摇杆或按 WASD 行走。':framing+'。'+(panDefault?'拖动平移，右键或 Shift 拖动旋转，':'拖动旋转，点侧边按钮切换平移，')+'双指或滚轮缩放，点建筑看介绍。')
   if(canvas.getAttribute('aria-label')!==label)canvas.setAttribute('aria-label',label)
 }
 function queue(){
@@ -202,7 +213,7 @@ function go(id,idx=0){
   ui.close()
   if(ui.immersed)ui.immerse(false)
   labelOnFrame(id,idx)
-  updateURL(id,idx)
+  updateURL(id,idx,true)
   move(to)
 }
 function enterWalk(id,initial=false){
@@ -211,7 +222,7 @@ function enterWalk(id,initial=false){
   ui.close()
   if(ui.immersed)ui.immerse(false)
   free=false;state=walker.state(...size())
-  labelOnFrame(id,0);updateURL(id,'walk')
+  labelOnFrame(id,0);updateURL(id,'walk',!initial)
   if(!initial)queue()
 }
 function walkingFrame(){
@@ -220,58 +231,85 @@ function walkingFrame(){
 function walkStep(x,z){
   if(walker.active&&walker.step(x,z))walkingFrame()
 }
-function pan(dx,dy,pinching=false){
+let panDefault=true
+function setPanFirst(value){
+  panDefault=!!value
+  pause()
+  if(ready())accessibleView()
+}
+// Lock only a chosen interior. Looking over an exterior facade should not
+// capture a free camera forever if it brushes through the building volume.
+function roomID(s){
+  if(s.roomID!==undefined)return s.roomID
+  const id=s.place,i=s.framing,q=subject(id,i)
+  return s.roomID=(q?.a?.inside||q?.kind==='room'||id===3&&i>=23&&i<=26)?id:0
+}
+function constrain(s){
+  const room=roomID(s)
+  if(!room)return stabilize(s)
+  confine(s,room)
+  return s
+}
+function pan(dx,dy){
   if(walker.active)return walkStep(-dx*.025,dy*.025)
-  const h=Math.max(size()[1],300)
-  const s=state.span/h
-  const V=Math.sin(state.yaw),U=Math.cos(state.yaw)
-  state.x+=(-U*dx-V*dy)*s
-  state.z+=(V*dx-U*dy)*s
-  if(zoomAnchor&&!pinching)zoomAnchor=null
-  stabilize(state);transient()
+  const h=size()[1]
+  slide(state,-dx/h,dy/h)
+  pause()
+  constrain(state);transient()
 }
 function rotate(dx,dy){
   const k=Math.PI*.66/Math.max(510,Math.min(...size()))
   if(walker.active){walker.turn(dx*k*.57,dy*k*.483);return walkingFrame()}
   state.yaw=(state.yaw-dx*k)%TAU
   state.pitch+=dy*k*.623
-  zoomAnchor=null
-  stabilize(state);transient()
+  pause()
+  constrain(state);transient()
 }
 function north(){
   if(!ready())return
   if(walker.active){walker.yaw=0;return walkingFrame()}
-  free=true;move({...state,yaw:0})
+  free=true;move(constrain({...state,yaw:0}))
+}
+function drag(last,current,factor=1,twist=0){
+  if(!ready()||walker.active)return
+  const [w,h]=size(),room=roomID(state)
+  if(!zoomAnchor){
+    const c=camera(state,w,h)
+    // scene.raycast uses a non-normalized ray with dot(ray, forward)=1.
+    // Its distance is axial depth, exactly the unit of glide.grab.
+    const depth=visible&&!labelQueued?raycast(c,visible,last[0],last[1]).distance:Infinity
+    zoomAnchor=grab(state,w,h,last[0],last[1],depth,!!(c.courtInterior||c.lining))
+    // Use the same close-up floor as named view navigation.
+    zoomAnchor.min=stabilize({...state,span:0}).span
+  }
+  const [u,v]=current,lo=zoomAnchor.min
+  // The long-lens plan on a phone starts wider than the perspective cap.
+  // Remember that starting field even after several separate wheel gestures.
+  state.zoomCeiling??=Math.max(state.span,Math.min(5350,27900/state.lens))
+  track(state,zoomAnchor,w,h,u,v,factor,twist,lo,state.zoomCeiling,room)
+  const {x,y,z,pitch}=state
+  constrain(state)
+  if(state.x!==x||state.y!==y||state.z!==z||state.pitch!==pitch){
+    // On a wall or map edge rebase under the current finger. Reversing
+    // direction should move immediately with no extra mesh intersection.
+    zoomAnchor=grab(state,w,h,u,v,zoomAnchor.d,!!room)
+    zoomAnchor.min=lo
+  }
+  transient()
 }
 function zoom(f,x,y,reuse=false){
   if(!ready())return
   if(walker.active){walker.zoom(f);return walkingFrame()}
-  let current=camera(state,...size())
-  x??=current.cx;y??=current.cy
-  const step=clamp(state.span*f,subject(state.place,state.framing)||state.place===3&&(state.framing===3||state.framing>=11)?.324:1.76,Math.min(5350,27900/state.lens))/state.span
-  if(!reuse||!zoomAnchor){
-    const p=visible?raycast(current,visible,x,y):null
-    const valid=p&&p.distance<current.dist*1.65&&p.distance>current.dist*.22
-    zoomAnchor=valid?p.point:[state.x,state.y,state.z].map((v,i)=>v+current.a[i]*(x-current.cx)/current.focal*current.dist+current.b[i]*(current.cy-y)/current.focal*current.dist)
-  }
-  // Scale the whole eye/target pair about a point on the actual surface.
-  const anchor=zoomAnchor
-  if(step<1||state.span<545){
-    state.x=anchor[0]+(state.x-anchor[0])*step
-    state.y=anchor[1]+(state.y-anchor[1])*step
-    state.z=anchor[2]+(state.z-anchor[2])*step
-  }
-  state.span*=step
-  if(state.span>164)state.pitch=Math.max(state.pitch,.004+clamp((state.span-168)/880,0,.81))
-  state.dof=0
-  stabilize(state);transient()
+  const [w,h]=size(),point=[x??w/2,y??state.vp*h]
+  if(!reuse)pause()
+  drag(point,point,f)
 }
 function focus(point,hall){
   if(walker.active){resetWalk();walker.active=false;labelOnFrame(ui.id,0);updateURL(ui.id,0)}
   const [x,y,z]=point
   const goal=Math.min(Math.max(2,state.span*.49),hall?Math.max(19,hall[2]*1.66):117)
   free=true
-  move(stabilize({...state,x,y,z,span:goal,lens:clamp(state.lens,1.21,2.55),
+  move(constrain({...state,x,y,z,span:goal,lens:clamp(state.lens,1.21,2.55),
     pitch:Math.max(state.pitch,goal>88?.453:-.19),dof:0}))
 }
 function footprint(x,z){
@@ -399,7 +437,7 @@ function resized(){
   const [w,h]=size()
   if(walker.active)state=walker.state(w,h)
   else if(!free)state=aim(ui.id,ui.idx,w,h,world)
-  else state.vp=w/h<.81?.432:.482
+  else state.vp=w/h<.81?.432:h<510?.459:.482
   queue()
 }
 function failure(e){
@@ -444,7 +482,7 @@ async function start(){
   if(post)await post(gpu)
   performance.mark("high-shader")
   walker=new Pedestrian(world)
-  const api={go,queue,pan,rotate,zoom,pov:()=>walker.active,walkStep,live:()=>ready()&&!window.palaceArrival,pick,north,focus,pause,footprint,capture,setWeather,mode,
+  const api={go,queue,pan,rotate,zoom,grab:drag,panFirst:()=>panDefault,setPanFirst,pov:()=>walker.active,walkStep,live:()=>ready()&&!window.palaceArrival&&!$('panel').open,pick,north,focus,pause,footprint,capture,setWeather,mode,
     sculpture,markers:()=>ridgeView(ui.id,ui.idx)?crest(world,ui.id)?.marks:undefined,
     toggleWater,flow:switchFlow,strong:()=>strong,playing:()=>playing,software:()=>gpu.software,
     backend:()=>gpu.backend,overlay:()=>ui?.frame(cam)}
@@ -479,7 +517,20 @@ async function start(){
     const [w,h]=size()
     if(!cam||cam.w!==w||cam.h!==h)resized()
   })
-  window.addEventListener('hashchange',()=>{if(window.palaceArrival)return;const next=reference();initialWeather(...next);go(...next)})
+  // A visit can change both ?weather and the hash. Listen for a history
+  // traversal even when no standalone fragment change is reported.
+  const followVisit=()=>{
+    if(window.palaceArrival||shownURL===location.href)return
+    shownURL=location.href
+    followingHistory=true
+    try{
+      const next=reference()
+      initialWeather(...next)
+      go(...next)
+    }finally{followingHistory=false}
+  }
+  window.addEventListener('popstate',followVisit)
+  window.addEventListener('hashchange',followVisit)
   function adoptEntry(visibleEntry){
     const first=visibleEntry?.camera(id)
     if(first?.walking&&walker.active&&walker.id===id){
@@ -496,7 +547,7 @@ async function start(){
         ui.label(id,0);updateURL(id,0);state=aim(id,0,...size(),world)
       }
       Object.assign(state,first,{dof:0})
-      stabilize(state);free=true
+      constrain(state);free=true
     }
   }
   // A lost graphics driver must not restart this trip or reconstruct the

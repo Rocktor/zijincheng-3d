@@ -25,6 +25,7 @@ import {spans} from './terrain.js'
 import {exhibits,nearestExhibit} from './exhibits.js'
 import {Raster} from './raster.js'
 import {signs} from './materials.js'
+import {grab as eyeGrip,track as moveGrip,confine as stayInside,rooms as roomRanges,slide as slideFrame,angleDelta as twistAngle,pair as twoContacts} from './glide.js'
 import {installControls,Steering} from './controls.js'
 const get=name=>readFileSync(name,'utf8')
 const html=get('index.html'),letters=new Set(get('tools/characters.txt'))
@@ -75,7 +76,7 @@ import {rainView as defaultRain} from './shots.js'
      if(index>=fresh||index>=m)throw Error('Invalid position reference '+f)
    }
    assert.equal(fresh,m,f)
-   const ink=({'entry17b.bin':190,'entry17j.bin':191,'entry45.bin':63,'entry45c.bin':185,'entry45y.bin':186,'entry45f.bin':187})[f]
+   const ink=({'entry17b.bin':190,'entry17j.bin':191,'entry45.bin':63,'entry45c.bin':185,'entry45y.bin':186,'entry45f.bin':187,'entry63.bin':233,'entry64.bin':234,'entry65.bin':235,'entry66.bin':236})[f]
    if(ink){
      assert.ok(d.length>end+2048,'First frame text missing from '+f)
      assert.equal(d.readUInt16LE(14),ink,'Mismatched gate plaque '+f)
@@ -400,7 +401,7 @@ for(const [id,slug,,c,ref] of looks){
  assert.equal(subject(id,jumpTo(id,slug)).slug,slug)
 }
 assert.equal(route.length,12)
-assert.equal(places.length,63)
+assert.equal(places.length,67)
 assert.equal(procession.length,11)
 for(const [i,u] of wallDragons.entries()){
   const p=(h,d)=>[WX+u*Math.cos(wallAngle)-d*Math.sin(wallAngle),h,WZ+u*Math.sin(wallAngle)+d*Math.cos(wallAngle)]
@@ -408,7 +409,7 @@ for(const [i,u] of wallDragons.entries()){
   assert.equal(dragonView(p(2.8,-.28)),-1)
   assert.equal(dragonView(p(.62,.44)),-1)
 }
-assert.equal(new Set(roofStops).size,49)
+assert.equal(new Set(roofStops).size,53)
 assert.equal(new Set(rainStops).size,22)
 for(const id of rainStops)assert.ok(rainStopIndex(id)>0&&spouts.some(p=>p.id===id),entry(id).name)
 const closeUps={
@@ -941,7 +942,29 @@ for(const p of [city,...places]){
       assert.equal(hit.part,port?'钦安殿':'堆秀山与御景亭',context+' open door')
       assert.ok(hit.distance>c.dist*1.5)
     }
-    const expectedOwner=p.id===10&&j===2?52:p.id===10&&j===3?54:(p.id===49||p.id===50)&&spot?.slug==='gallery'?(p.id===49?43:51):opening?(spot.slug==='passage'?10:54):p.id===20&&spot?.slug==='backgate'?38:p.id
+    // Seen at an angle the open passage looks through to the opposite
+    // side range. The closed gates stop the very same ray. Sample both
+    // front posts and the lintel as well, including the narrow phone view.
+    const throughMiddle=(p.id===63||p.id===64)&&j===0
+    if(p.id>=63&&p.id<=66){
+      if(j<=1)for(const [dx,level,dz] of [[-3.008,4.55,4.18],[3.008,4.55,4.18],[0,7.79,3.7]]){
+        const [a,b]=c.project(p.x+dx,level,p.z+dz)
+        assert.ok(a>0&&a<w&&b>0&&b<h,context+' cropped portal')
+        assert.equal(raycast(c,v,a,b).id,p.id,context+' missing portal frame')
+      }
+      if(throughMiddle){
+        assert.equal(hit.part,p.id===63?'保和殿东庑':'保和殿西庑',context+' blocked throughway')
+        assert.ok(hit.distance>c.dist*2,context)
+      }else{
+        assert.ok(hit.distance>c.dist*.73&&hit.distance<c.dist*1.29,context)
+        const part=[p.name,p.name,p.name,'檐角走兽',null,p.name+' · 砖坡与栏板',p.name,p.name,'山花 · 卷草',p.name+' · 掖墙与横庑'][j]
+        if(part)assert.equal(hit.part,part,context)
+      }
+    }
+    const sharedStair=p.id===4&&spot?.slug==='longsteps'
+    if(sharedStair||p.id===3&&['flanks','eaststeps','weststeps'].includes(spot?.slug))
+      assert.equal(hit.part,'三台',context)
+    const expectedOwner=throughMiddle?-1:sharedStair?3:p.id===10&&j===2?52:p.id===10&&j===3?54:(p.id===49||p.id===50)&&spot?.slug==='gallery'?(p.id===49?43:51):opening?(spot.slug==='passage'?10:54):p.id===20&&spot?.slug==='backgate'?38:p.id
     if(p.id>=0&&!openWell&&!skyWell&&!shared.includes(choices[j][0]))assert.equal(hit.id,expectedOwner,context+' '+hit.part)
     if(p.id===3&&j===3){
       const a=v.find(m=>m.geo.name==='太和殿')
@@ -973,6 +996,38 @@ for(const [id,j] of [[3,0],[3,3],[1,2],[0,0],[-1,0],[3,22],[3,24],[11,2],[5,5],[
   }
 }
 assert.ok(stabilize({x:999,y:-1,z:999,yaw:0,pitch:-2,span:0,lens:.6}).span>=1.75)
+// Both routes pass through an open middle portal, go down the far
+// slope and stop at the closed rear doors. Exercise real collision cells,
+// not just a plan or a screenshot of an empty opening.
+{
+ const user=new Pedestrian(world)
+ const go=(...stages)=>{
+   for(const [x,z,y] of stages){
+     user.step(x-user.x,user.z-z)
+     assert.ok(Math.abs(user.x-x)+Math.abs(user.z-z)<.009&&Math.abs(user.y-y)<.049,
+       'Blocked or hovering at '+[x,z,y]+' -> '+[user.x,user.z,user.y])
+   }
+ }
+ for(const v of [1,-1]){
+   const X=v*78.38
+   assert.ok(user.start(v>0?63:64))
+   go([X,121,1.394],[X,113,2.637],[X,104,2.71],[X,98,2.71],[X,88,2.292],
+      [X,73,.072],[X,31,.072],[X,0,.072],[X,-20,2.359],[X,-32,2.71])
+   user.step(0,3)
+   assert.ok(user.z>-33.16&&user.z<-32.48,'Closed leaves must stop a visitor')
+   Object.assign(user,{x:58.61*v,z:132.49,y:0})
+   go([44*v,132.49,2.71],[41.56*v,132.49,2.71],[41.56*v,121.49,5.42],[32.61*v,121.49,8.13])
+   Object.assign(user,{x:65.42*v,z:110.14,y:2.71})
+   go([58*v,110.14,5.42])
+   Object.assign(user,{x:52.15*v,z:30.72,y:.04})
+   go([41.11*v,30.72,2.018],[35.55*v,30.72,3.825],[20.49*v,30.72,8.13])
+ }
+ for(const p of spouts){
+   const d=Math.abs(p.x)
+   assert.ok(d<66.45||d>90.4||Math.abs(p.z-101.61)>11.4&&Math.abs(p.z+33.18)>11.4,'Outlet in gate deck')
+   assert.ok(!(d>51&&d<69&&Math.min(Math.abs(p.z-101.61),Math.abs(p.z+33.18))<.758),'Outlet in stepped wall')
+ }
+}
 const walker=new Pedestrian(world)
 // A walker passes through the fork in both directions but not through
 // either bole. Both octagonal stones obstruct a direct approach.
@@ -1113,21 +1168,120 @@ for(let id of [-1,0,1,3,10,11]){
   assert.ok(pixelData.some((v,i)=>v>0&&i%4<3),entry(id).name)
   if(id>=0)assert.equal(raycast(c,v,c.cx,c.cy).id,id,'software '+entry(id).name)
 }
-// Input unit test. A second pointer may zoom or pan but must not trigger a tap.
-const listeners=new Map()
-let rotation=0,zoom=1,pan=0,clicks=0
-const canvas={addEventListener:(name,callback)=>listeners.set(name,callback),setPointerCapture(){}}
-globalThis.document={addEventListener(){}}
-installControls(canvas,{pause(){},live:()=>true,rotate:dx=>rotation+=dx,pan:dx=>pan+=dx,
-  zoom:f=>zoom*=f,pick:()=>clicks++})
-const input=(name,id,x,y)=>listeners.get('pointer'+name)({button:0,pointerId:id,clientX:x,clientY:y,preventDefault(){}})
-input('down',1,100,100);input('move',1,120,104);input('down',2,220,100);input('move',2,245,101)
-input('up',2,245,101);input('up',1,120,104)
-assert.equal(rotation,20);assert.ok(zoom<.9&&pan>10);assert.equal(clicks,0)
-input('down',1,99,101);input('up',1,99,101)
-input('down',1,100,101);input('up',1,100,101)
-assert.equal(clicks,1)
-console.log('Software depth rasterization, selection, rotation, pinch, pan and double-tap passed.')
+// Input and projection. Tests use CSS pixels even when the renderer has a
+// higher pixel ratio. An oblique camera ray is intentionally not unit length.
+{
+  const c=camera({x:0,y:0,z:0,yaw:0,pitch:0,span:8,lens:2,vp:.5},800,600)
+  const face={bounds:[-20,-20,0,20,20,0],geo:{id:3,name:'target'},data:Float32Array.from(
+    [[-20,-20],[20,-20],[0,20]].flatMap(([x,y])=>[x,y,0,0,0,0,0]))}
+  const hit=raycast(c,[face],637,345)
+  assert.ok(Math.abs(hit.distance-16)<1e-8)
+  assert.ok(Math.hypot(...hit.point.map((x,i)=>x-c.eye[i]))>hit.distance)
+  let projections=0,interiors=0
+  for(const [w,h]of [[320,568],[390,844],[568,320],[1024,768],[1920,1080]]){
+    for(const pitch of [-1.522,-.118,.08,.547,.76,1.3,1.57075])for(const yaw of [-3.1,-1.2,0,.48,2.14]){
+      for(const lens of [.2,.351,1.2,4.65,28])for(const f of [.72,1,1.24]){
+        const s={x:13,y:8,z:-27,yaw,pitch,span:12.8,lens,vp:.432}
+        const X=w*.308,Y=h*.567
+        const a=eyeGrip(s,w,h,X,Y,lens*s.span*.824,pitch<0)
+        for(let t=0;t<5;t++){
+          const x=X+t*w*.071,y=Y-t*h*.062
+          moveGrip(s,a,w,h,x,y,f,.071)
+          const [u,v]=camera(s,w,h).project(a.X,a.Y,a.Z)
+          assert.ok(Math.hypot(u-x,v-y)<1e-6,'Lost pointer anchor '+[pitch,yaw,lens,f,t])
+          projections++
+        }
+      }
+    }
+    const cityPlan=aim(-1,1,w,h),original=cityPlan.span
+    const pinned=eyeGrip(cityPlan,w,h,120,140,0,false)
+    moveGrip(cityPlan,pinned,w,h,170,200,1,0,1.75,27900/cityPlan.lens)
+    assert.equal(cityPlan.span,original,'Dragging cannot crop the city plan')
+    for(const key of Object.keys(roomRanges)){
+      const id=Number(key)
+      for(const [i,v] of views(id).entries()){
+        const q=v[10]
+        if(!(q?.a?.inside||q?.kind==='room'||id===3&&i>=23&&i<=26))continue
+        const s=aim(id,i,w,h)
+        const inside=()=>{
+          const c=camera(s,w,h)
+          assert.equal(c.courtInterior?3:c.lining?.id,id,'Eye crossed a wall '+[id,i,w,h])
+        }
+        inside()
+        assert.equal(stayInside(s,id),false,'Initial camera outside the safe volume '+[id,i])
+        const pin=eyeGrip(s,w,h,w*.68,h*.36,0,true)
+        for(let n=0;n<48;n++){
+          const f=n<24?1.223:.81
+          moveGrip(s,pin,w,h,w*.68,h*.36,f,0,.32,5350,id)
+          stayInside(s,id)
+          assert.ok(Number.isFinite(s.span)&&s.span>=.31999)
+          inside()
+        }
+        for(let k=0;k<8;k++){
+          s.yaw=k*Math.PI/4
+          s.pitch=k%2?1.569:-1.52
+          slideFrame(s,k%2?150:-150,k%3?-250:250)
+          stayInside(s,id)
+          inside()
+        }
+        interiors++
+      }
+    }
+  }
+  assert.ok(Math.abs(twistAngle(Math.PI-.01,-Math.PI+.01)-.02)<1e-10)
+  assert.deepEqual(twoContacts([5,7],[9,7]),[7,7,4,0])
+  console.log('Pointer projection checks',projections,'interior checks',interiors)
+}
+// Real handler order, including one pointer left after a two-finger gesture.
+{
+  const listeners=new Map()
+  let rotate=0,pan=0,scale=1,twist=0,picks=0,walking=false,panFirst=true,relax=0
+  const zooms=[]
+  const surface={addEventListener:(name,fn)=>listeners.set(name,fn),setPointerCapture(){}}
+  globalThis.document={addEventListener(){}}
+  installControls(surface,{
+    pause(){relax++},live:()=>true,pov:()=>walking,panFirst:()=>panFirst,
+    grab:(a,b,f,t)=>{pan+=b[0]-a[0];scale*=f;twist+=t},
+    rotate:dx=>rotate+=dx,pan:dx=>pan+=dx,
+    zoom:(f,...args)=>{scale*=f;zooms.push([f,...args])},pick:()=>picks++
+  })
+  const event=(name,id,x,y,rest={})=>listeners.get('pointer'+name)({button:0,pointerId:id,clientX:x,clientY:y,preventDefault(){},...rest})
+  const swipe=(rest={})=>{
+    event('down',1,100,100,rest);event('move',1,118,105);event('up',1,118,105)
+  }
+  swipe()
+  assert.equal(pan,18);assert.equal(rotate,0)
+  swipe({button:2});swipe({shiftKey:true})
+  panFirst=false;swipe()
+  assert.equal(rotate,54);assert.equal(pan,18)
+  panFirst=true
+  event('down',1,100,100);event('down',2,200,100)
+  event('move',2,245,129)
+  event('up',2,245,129)
+  const before=pan
+  event('move',1,110,110);event('up',1,110,110)
+  assert.equal(pan-before,10);assert.ok(scale<.8&&twist>.1)
+  assert.equal(rotate,54);assert.equal(picks,0)
+  event('down',1,88,87);event('cancel',1,88,87);event('up',1,88,87)
+  for(let i=0;i<2;i++){event('down',1,99,101);event('up',1,99,101)}
+  assert.equal(picks,0);assert.equal(zooms.length,1)
+  assert.deepEqual(zooms[0].slice(1,3),[99,101])
+  const wheel=x=>listeners.get('wheel')({clientX:x,clientY:97,deltaMode:0,deltaY:-58,preventDefault(){}})
+  wheel(162);wheel(162);wheel(180)
+  assert.ok(zooms[2][3]);assert.ok(!zooms[3][3])
+  let visited=0
+  const target={closest:s=>s==='.tag'?target:null,click:()=>visited++}
+  const offset=pan
+  swipe({target})
+  assert.equal(pan-offset,18);assert.equal(visited,0)
+  event('down',1,120,160,{target});event('up',1,120,160)
+  assert.equal(visited,1)
+  walking=true
+  swipe();swipe({shiftKey:true})
+  assert.equal(rotate,90)
+  assert.ok(relax>=9);assert.equal(picks,0)
+  console.log('Mouse, touch, pinch, twist, wheel, cancellation and walking look passed.')
+}
 // Integrate at several refresh rates. The first tick, maximum yaw per
 // frame, diagonal movement, and the release tail are bounded independently.
 function drive(hz,diagonal=false){

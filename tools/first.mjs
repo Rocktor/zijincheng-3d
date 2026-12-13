@@ -1,5 +1,7 @@
 import {launch} from './delivery.js'
 import {localWalker} from './steps.js'
+import {grab,track,confine,slide as drift} from './glide.js'
+import {installPointers} from './controls.js'
 // A real WebGL scene rendered from an offline LOD of the exact model.
 // No framework, no animation loop. Repaint only on gestures or viewport resize.
 (()=>{
@@ -112,26 +114,31 @@ function draw(){
 function update(){
   changed++;revision++
   if(landing)pos=camera()
+  else if(inside&&exact)confine(pos,id)
   else{
+    pos.x=clamp(pos.x,-455,455);pos.z=clamp(pos.z,-562,579)
     pos.y=clamp(pos.y,.16,57)
-    const limit=id===49||id===50||id===52||id===53?-1.57075:id===3&&idx>=23||id===21&&num==='octagon'?-1.535:-.94
+    const limit=[49,50,52,53,61,62].includes(id)?-1.57075:id===3&&idx>=23||id===21&&num==='octagon'?-1.535:-.94
     pos.pitch=clamp(pos.pitch,max(limit,asin(clamp((.85-pos.y)/(pos.lens*pos.span),-.99999999,.991))),PI*.499994)
   }
   if(render&&!queued)queued=requestAnimationFrame(draw)
 }
-function zoom(f,x,y){
-  if(landing){pos.scale=clamp(pos.scale/f,.83,2.5);return update()}
-  const {span,yaw,pitch,vp}=pos
-  const h=el.clientHeight,k=clamp(span*f,max(.33,initial*.235),min(5350,initial*3.4))/span
-  const dx=(x-el.clientWidth/2)*span/h*(1-k),dy=(h*vp-y)*span/h*(1-k)
-  pos.x+=cos(yaw)*dx-sin(yaw)*sin(pitch)*dy
-  pos.y+=cos(pitch)*dy
-  pos.z-=sin(yaw)*dx+cos(yaw)*sin(pitch)*dy
-  pos.span*=k
-  if(pos.span>164)pos.pitch=max(pos.pitch,.004+clamp((pos.span-168)/880,0,.81))
+let anchor
+function resetPivot(){anchor=null}
+function drag(a,b,f,t){
+  const w=el.clientWidth,h=el.clientHeight,room=inside&&exact?id:0
+  if(!anchor)anchor=grab(pos,w,h,a[0],a[1],0,!!room)
+  track(pos,anchor,w,h,b[0],b[1],f,t,max(.33,initial*.235),min(5350,initial*3.4),room)
+  if(room&&confine(pos,room))anchor=grab(pos,w,h,b[0],b[1],anchor.d,true)
   update()
 }
+function zoom(f,x,y,reuse){
+  if(landing){pos.scale=clamp(pos.scale/f,.83,2.5);return update()}
+  if(!reuse)resetPivot()
+  drag([x,y],[x,y],f,0)
+}
 function turn(x,y){
+  resetPivot()
   const k=PI*.66/max(510,min(el.clientWidth,el.clientHeight))
   if(landing){
     pos.yaw=(pos.yaw-x*k*.57)%(2*PI);pos.pitch=clamp(pos.pitch+y*k*.483,-1.21,1.10)
@@ -141,10 +148,6 @@ function turn(x,y){
   update()
 }
 function controls(){
-  const mid=()=>{
-    const [a,b=a]=points.values()
-    return [(a[0]+b[0])/2,(a[1]+b[1])/2,hypot(a[0]-b[0],a[1]-b[1])]
-  }
   // A contact may start before the model's network response. Capture on
   // the persistent container and apply its real deltas to the chosen shot
   // once the camera table is available, including a pinch still in flight.
@@ -158,46 +161,26 @@ function controls(){
     }
     if(waiting.length<100)waiting.push([fn,args])
   }
-  function pan(dx,dy,d,D,x,y){
-    if(landing){
-      if(d>6&&D>6)zoom(clamp(D/d,.59,1.68),x,y)
-      else turn(dx,dy)
-      return
-    }
-    const k=pos.span/max(300,el.clientHeight),C=cos(pos.yaw),S=sin(pos.yaw)
-    pos.x+=k*(-C*dx-S*dy);pos.z+=k*(S*dx-C*dy)
-    if(d>6&&D>6)zoom(clamp(D/d,.59,1.68),x,y)
-    else update()
-  }
-  let last,shift
-  on(box,'pointerdown',e=>{
-    if(e.target.closest('button,dialog')||e.button>2)return
-    e.preventDefault();box.setPointerCapture(e.pointerId)
-    shift=e.button!==0||e.shiftKey
-    points.set(e.pointerId,[e.clientX,e.clientY]);last=mid()
-  })
-  on(box,'pointermove',e=>{
-    if(!points.has(e.pointerId))return
-    points.set(e.pointerId,[e.clientX,e.clientY])
-    const [x,y,d]=mid(),dx=x-last[0],dy=y-last[1],D=last[2];last=[x,y,d]
-    if(!(dx||dy||D!==d))return
-    if(points.size===1&&!shift)return apply(turn,dx,dy)
-    apply(pan,dx,dy,d,D,x,y)
-  })
-  for(const k of ['pointerup','pointercancel','lostpointercapture'])on(box,k,e=>{
-    if(points.delete(e.pointerId)&&points.size)last=mid()
-  })
-  on(box,'contextmenu',e=>e.preventDefault())
-  on(box,'wheel',e=>{
-    if(e.target.closest('button,dialog'))return
-    e.preventDefault()
-    apply(zoom,exp(clamp(e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?340:1)*(e.ctrlKey?.004:.0011),-.22,.22)),e.clientX,e.clientY)
-  },{passive:false})
-  on(box,'dblclick',e=>!e.target.closest('button,dialog')&&apply(zoom,.54,e.clientX,e.clientY))
+  const resetPointers=installPointers(box,{
+    live:()=>!done&&!menu.open&&!navigated,
+    pov:()=>!!landing,
+    panFirst:()=>true,
+    pause:()=>apply(resetPivot),
+    grab:(...args)=>apply(drag,...args),
+    zoom:(...args)=>apply(zoom,...args),
+    rotate:(...args)=>apply(turn,...args),
+    pan:(dx,dy)=>apply(()=>{
+      if(!stepper)return turn(dx,dy)
+      stepper.yaw=pos.yaw
+      stepper.step(-dx*.025,dy*.025)
+      update()
+    })
+  },on,points)
   // Match the main camera's angular and pan speeds. Browser key-repeat
   // intervals are unrelated to the display clock and can starve handover.
   let lastKey=0,keyTick=0
   function stride(x,z,dt,shifted,right,forward){
+    resetPivot()
     if(landing){
       const turn=x*dt*.59
       if(stepper){
@@ -210,9 +193,7 @@ function controls(){
       }
       pos.yaw=(pos.yaw-2*turn)%(2*PI)
     }else if(shifted){
-      const c=cos(pos.yaw),s=sin(pos.yaw),step=dt*pos.span*.413
-      pos.x+=(c*x+s*z)*step
-      pos.z+=(-s*x+c*z)*step
+      drift(pos,x*dt*.413,z*dt*.413)
     }else{
       pos.yaw=(pos.yaw+x*dt*1.073)%(2*PI)
       pos.pitch-=z*dt*.729
@@ -270,11 +251,12 @@ function controls(){
   })
   on(pad,'pointermove',slide)
   for(const k of ['pointerup','pointercancel','lostpointercapture'])on(pad,k,e=>{if(e.pointerId===thumb)release()})
-  const reset=resetInput=()=>{release();held.clear();points.clear();lastKey=0}
+  const reset=resetInput=()=>{release();held.clear();resetPointers();waiting.length=0;lastKey=0}
   on(window,'blur',reset)
   on(document,'visibilitychange',reset)
   on(window,'resize',()=>{
     if(!pos)return
+    resetPivot()
     if(landing||!changed){pos=camera();initial=pos.span}
     else pos.vp=camera().vp
     draw()
@@ -296,7 +278,7 @@ function controls(){
   return swap=>{
     if(swap){
       pad.hidden=!stepper
-      cue.textContent=stepper?'推摇杆或按 WASD 行走 · 拖动环顾':'拖动旋转 · 双指或滚轮缩放'
+      cue.textContent=stepper?'推摇杆或按 WASD 行走 · 拖动环顾':'拖动平移 · 双指或滚轮缩放'
     }
     if(landing&&!stepper){
       release();pad.hidden=true;cue.textContent='拖动环顾 · 双指或滚轮缩放'
@@ -374,6 +356,24 @@ async function decode({data:response,id,palette:external,inside}){
   return [{pos,scale,card,size,data,picture:detail,blob,route,ground:route[2]},palette,horizon]
 }
 
+function swatches(sheet,data){
+  // The shared sheet can carry hundreds of materials. Only keep the
+  // tiles addressed by this entrance. Lighting still uses the original
+  // material number, including for JS-clipped triangles and on snow days.
+  const table=new Uint8Array(256),used=new Set()
+  for(let i=13;i<data.length;i+=16)used.add(data[i])
+  const S=sheet.width/16,keys=[...used].sort((a,b)=>a-b)
+  keys.forEach((m,i)=>table[m]=i)
+  const rows=ceil(keys.length/16)
+  function pack(g,size){
+    for(let i=0;i<keys.length;i++){
+      const m=keys[i]
+      g.drawImage(sheet,(m%16)*S,(m>>4)*S,S,S,(i%16)*size,(i>>4)*size,size,size)
+    }
+  }
+  return {table,rows,pack}
+}
+
 function renderer(gl){
   const program=gl.createProgram()
   function stage(type,text){
@@ -386,17 +386,18 @@ function renderer(gl){
     layout(location=1) in vec2 coord;
     layout(location=2) in vec4 rgb;
     layout(location=3) in vec2 axis;
+    uniform highp uvec4 lookup[64];
     uniform vec4 center,screen,weather;
     uniform vec3 target,R,U,D;
     out vec2 uv;
     out vec3 tint;
-    flat out float m;
+    flat out float m,layer;
     out float fog;
     void main(){
       vec3 p=point/center.w+center.xyz-target;
       float d=screen.x-dot(p,D);
       gl_Position=vec4(dot(p.xz,R.xz)*screen.y,dot(p,U)*screen.z+R.y*d,d-screen.w,d);
-      m=floor(rgb.a*255.+.5);uv=coord/(m==170.?4096.:128.);
+      m=floor(rgb.a*255.+.5);layer=float(lookup[int(m)>>2][int(m)&3]);uv=coord/(m==170.?4096.:128.);
       vec3 col=rgb.rgb;
       if(m==1.||m==15.||m==67.||m==68.)col*=vec3(.918,.832,.82);
       if(m==4.||m==5.||m==3.||m==17.||m==19.||m==18.)col*=vec3(.938,.906,.887);
@@ -414,11 +415,11 @@ function renderer(gl){
     uniform float painting;
     in vec2 uv;
     in vec3 tint;
-    flat in float m;
+    flat in float m,layer;
     in float fog;
     out vec4 pixel;
     void main(){
-      vec3 color=texture(materials,vec3(uv,m)).rgb*tint;
+      vec3 color=texture(materials,vec3(uv,layer)).rgb*tint;
       if(painting>0.&&m==painting)color=texture(detail,clamp(uv,.001,.999)).rgb*.94;
       if(painting==255.&&m>=100.&&m<109.){
         float i=m-100.;
@@ -482,14 +483,19 @@ function renderer(gl){
       return t
     }
     const picture2D=(i,bitmap)=>{
-      tex(i);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,bitmap)
+      tex(i)
+      if(bitmap)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,bitmap)
+      else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
       gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
     }
-    picture2D(2,picture||sheet);picture2D(3,horizon||sheet)
-    const tmp=document.createElement('canvas'),S=sheet.width/16,H=sheet.height/S
-    tmp.width=sheet.width;tmp.height=sheet.height
+    // An unaddressed sampler still needs a complete texture. Do not make
+    // a second full copy of the material sheet just to bind a placeholder.
+    picture2D(2,picture||card&&sheet);picture2D(3,horizon||!inside&&sheet)
+    const {table,rows:H,pack}=swatches(sheet,data)
+    const tmp=document.createElement('canvas'),S=sheet.width/16
+    tmp.width=sheet.width;tmp.height=H*S
     const ctx=tmp.getContext('2d',{willReadFrequently:true})
-    ctx.drawImage(sheet,0,0)
+    pack(ctx,S)
     const src=ctx.getImageData(0,0,tmp.width,tmp.height).data,raw=new Uint8Array(src.length)
     for(let j=0;j<H;j++)for(let i=0;i<16;i++)for(let y=0;y<S;y++){
       const from=((j*S+y)*16+i)*S*4
@@ -517,6 +523,7 @@ function renderer(gl){
     gl.useProgram(bg);int('clouds',3,bg)
     gl.useProgram(program)
     int('materials',0);int('detail',2)
+    gl.uniform4uiv(loc('lookup[0]'),new Uint32Array(table))
     gl.uniform1f(loc('painting'),card)
     gl.uniform4f(loc('center'),...pos,scale)
     return ({x,y,z,yaw,pitch,span,lens,vp})=>{
@@ -566,18 +573,19 @@ function clip(A,B,C,near){
 // Keep the JavaScript implementation when Wasm is blocked, unavailable,
 // or memory cannot be reserved. No work is scheduled on the GPU path.
 let rasterCode
-function nativeLines(base,detail,data){
+function nativeLines(base,detail,data,table){
   try{
     rasterCode??=new WebAssembly.Module(Uint8Array.from('__CPU_RASTER__'.match(/../g),v=>parseInt(v,16)))
     const state={}
     const {m,r,p}=new WebAssembly.Instance(rasterCode,{e:{c:i=>state.clip(i)}}).exports
     const levels=detail?[base,detail]:[base]
-    let bytes=4194368+data.byteLength
+    let bytes=4194624+data.byteLength
     for(const list of levels)for(let k=1;k<list.length;k++)bytes+=list[k].data.byteLength
     m.grow(Math.ceil(bytes/65536))
     const raw=new Uint8Array(m.buffer)
     const tiles=new Uint32Array(m.buffer,4194304,16)
-    let at=4194368,j=0
+    raw.set(table,4194368)
+    let at=4194624,j=0
     // Retain only one copy of the texture pyramid and positions.
     // The near-plane clipper and the plain JS fallback share these views.
     for(const list of levels)for(let k=1;k<list.length;k++){
@@ -602,11 +610,14 @@ function raster({data,size,pos:origin,scale,card,picture},sheet,horizon){
     for(const k of [1,2,8,16]){
       const w=tmp.width=X*size/k,h=tmp.height=Y*size/k
       const g=tmp.getContext('2d',{willReadFrequently:true})
-      g.drawImage(image,0,0,w,h);levels.push(g.getImageData(0,0,w,h))
+      if(image===sheet)pack(g,size/k)
+      else g.drawImage(image,0,0,w,h)
+      levels.push(g.getImageData(0,0,w,h))
     }
     return levels
   }
-  const base=pyramid(sheet,sheet.width>=2048?128:sheet.width>=1024?64:32,16,round(sheet.height*16/sheet.width))
+  const {table,rows,pack}=swatches(sheet,data)
+  const base=pyramid(sheet,sheet.width>=2048?128:sheet.width>=1024?64:32,16,rows)
   const wall=card===255,detail=picture&&pyramid(picture,wall?128:card===170?512:256,wall?3:1,wall?3:1)
   // Fade the photographed sky into the local gradient along the edges.
   // A hard cutoff would draw a horizontal seam between distant roofs.
@@ -625,7 +636,7 @@ function raster({data,size,pos:origin,scale,card,picture},sheet,horizon){
     horizon=sky
   }
   const ctx=el.getContext('2d',{alpha:false,willReadFrequently:true})
-  const kernel=nativeLines(base,detail,data)
+  const kernel=nativeLines(base,detail,data,table)
   if(kernel)data=kernel.vertices
   const points=new Int16Array(data.buffer,data.byteOffset,data.byteLength/2)
   let depth
@@ -745,7 +756,7 @@ function raster({data,size,pos:origin,scale,card,picture},sheet,horizon){
       if(m===3||m===4||m===5||m===17||m===18||m===19){R*=.941;G*=.895;B*=.861}
       if(dusk){G*=.77;B*=.61}
       if(snow&&ny>.49){R=.865;G=.926;B=1}
-      material=m;surface=base;tileX=m%16;tileY=m>>4
+      material=m;surface=base;tileX=table[m]%16;tileY=table[m]>>4
       if(detail&&m===card){tileX=tileY=0;surface=detail;R=G=B=.951}
       if(wall&&m>=100&&m<109){tileX=(m-100)%3;tileY=(m-100)/3|0;surface=detail;R=G=B=.951}
       if(min(A[2],B1[2],C[2])>=near)tri(A,B1,C)

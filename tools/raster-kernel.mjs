@@ -133,7 +133,10 @@ export function rasterKernel(){
    when(isMat(3,4,5,17,18,19),scaleRGB(.941,.895,.861)),
    when('dusk',scaleRGB(1,.77,.61)),
    when(and('snow',gt('ny',d(.49))),[set('red',d(.865)),set('green',d(.926)),set('blue',d(1))]),
-   set('tx',rem('m',i(16))),set('ty',shr('m',i(4))),
+   // Byte lookup immediately after the eight mip descriptors. Keep
+   // m unchanged for directional light, lettering and snow.
+   set('tx',load(0x2d,0,'m',4194368)),
+   set('ty',shr('tx',i(4))),set('tx',rem('tx',i(16))),
    set('useDetail',and(nz('detail',i(0)),ieq('m','card'))),
    when('useDetail',[set('tx',i(0)),set('ty',i(0))]),
    when(and(ieq('card',i(255)),and(igt('m',i(99)),ilt('m',i(109)))),[

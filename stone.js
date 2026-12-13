@@ -1,3 +1,4 @@
+import {sideFlights,centralFlight,middleZ,rearZ,gateEnd} from './court-plan.js'
 import {reliefMesh} from './relief.js'
 import {C,M,clamp,sides,TAU,lerp,norm,sub,cross} from './geometry.js'
 const limestone=0xe6dece,alabaster=0xfff6e5,plinth=0xe1d6c2
@@ -174,9 +175,27 @@ export function rings(i,segment){
           const A=[a*v,b],B=[c*v,d]
           segment(v>0?A:B,v>0?B:A)
         }
-        if(j===5){run(x,z,x,29.18);run(X,21.18,X,Z)}
-        else if(j===3){run(x,z,x,114.1);run(X,106.9,X,Z)}
-        else run(x,z,X,Z)
+        // Subtract the same clearances from the rails and from the
+        // distribution of rain spouts. Clip in the direction of the run.
+        const cuts=[]
+        if(j===5)cuts.push([centralFlight.z,centralFlight.width])
+        if(j===3||j===7)cuts.push([j===3?middleZ:rearZ,i===0?gateEnd*2+.18:1.53])
+        for(const [tier,edge,a,b,w] of sideFlights)
+          if(i===tier&&j===edge)cuts.push([z===Z?a:b,w])
+        if(!cuts.length){run(x,z,X,Z);continue}
+        const flat=z===Z,sign=flat?Math.sign(X-x):Math.sign(Z-z)
+        const start=(flat?x:z)*sign,end=(flat?X:Z)*sign
+        const pass=(a,b)=>{
+          if(b-a<.05)return
+          if(flat)run(a*sign,z,b*sign,Z)
+          else run(x,a*sign,X,b*sign)
+        }
+        let cursor=start
+        for(const [at,width] of cuts.sort((a,b)=>(a[0]-b[0])*sign)){
+          pass(cursor,Math.min(end,at*sign-width/2))
+          cursor=Math.max(cursor,at*sign+width/2)
+        }
+        pass(cursor,end)
       }
     }
  }
@@ -201,7 +220,10 @@ export function platforms(g){
       {rails:true,center:w,rot:Math.PI,lanes:[-7,7],reliefs:panels,owner:5})
   }
   for(let side of sides){
-    stair(g,22.2*side,8.13,25.18,8,8.065,29,{rot:-side*Math.PI/2,rails:true})
-    stair(g,53.8*side,8.13,110.5,7.2,8.065,22.3,{rot:-side*Math.PI/2,rails:true})
+    const {z,width,run}=centralFlight
+    const rot=-side*Math.PI/2
+    stair(g,terraces[2][5]*side,8.13,z,width,8.065,run,{rot,rails:true,s:.945})
+    for(const [tier,edge,x,Z,w,L] of sideFlights)
+      stair(g,x*side,(tier+1)*floorH,Z,w,floorH-(tier===0?.065:0),L,{rot:edge===2?0:rot,rails:true,s:.858})
   }
 }

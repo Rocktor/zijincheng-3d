@@ -1,5 +1,6 @@
 // The projections, relative scale and carving are inferred from views of the Three Terraces.
 import {M,TAU,sides,sub,norm,cross,add,mul,lerp,clamp} from './geometry.js'
+import {sideFlights,middleZ,rearZ,gateEnd} from './court-plan.js'
 import {rings,floorH} from './stone.js'
 const stone=0xf4ecdc,lip=0xe1d6c2,light=0xfff6e5,ash=0xc3b6a2,cut=0x948675
 export const spouts=[]
@@ -7,6 +8,16 @@ for(let i=0;i<3;i++)rings(i,([x,z],[u,v])=>{
   const dx=u-x,dz=v-z,d=Math.hypot(dx,dz),n=Math.max(1,Math.round(d/(2.52*.98)))
   for(let j=1;j<n;j++){
     const X=x+dx*j/n,Z=z+dz*j/n
+    // A side outlet may miss its own stair break but still discharge
+    // across an adjacent flight, a wing wall or the cap of a gate base.
+    const V=Math.abs(X),test=[1,2.05,3.24].some(t=>{
+      const xx=V-dz/d*Math.sign(X)*t,zz=Z+dx/d*t
+      if(xx>=52.7&&[middleZ,rearZ].some(c=>Math.abs(zz-c)<1.06||xx>65.8&&Math.abs(zz-c)<gateEnd+.5))return true
+      return sideFlights.some(([tier,edge,a,b,w,L])=>tier<=i&&
+        (edge===2?Math.abs(xx-a)<=w/2+.48&&zz>b-.55&&zz<b+L+.55:
+          Math.abs(zz-b)<=w/2+.48&&xx>a-.55&&xx<a+L+.55))
+    })
+    if(test)continue
     spouts.push({x:X,y:(i+1)*floorH,z:Z,angle:Math.atan2(dz,dx),tier:i,dx:-dz/d,dz:dx/d,key:spouts.length})
   }
 })
@@ -167,11 +178,6 @@ function qinOutlet(p){
  if(dz===-1&&p.x>.3&&p.x<1)selected.set(10,{p:obj})
 }
 qinMouths.slice(0,20).forEach(qinOutlet)
-// Only the two open ends of each flanking terrace are free to drain.
-for(const x of [-77,77])for(const z of [-33.14,101.34]){
-  const add=outlets(z<0?5:3,x,z,5.99)
-  for(const side of sides)for(const v of sides)add(6.405*side,v*9.21,10.905*side,v*9.21,0,v)
-}
 court(14,105,199.91,58.22,23.54,2.45,13.57,1,false,Math.PI/2)
 court(15,-105,198.5,58.22,23.54,2.45,13.57,1,false,-Math.PI/2)
 // Discharge only over free faces, avoiding staircases, the elevated

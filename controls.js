@@ -1,63 +1,113 @@
-import {clamp} from './geometry.js'
-/** Pointer Events keeps one input path for desktop, pen and touch. */
-export function installControls(canvas,api,shortcuts=true){
-  const pos=new Map()
-  const between=()=>{
-    const points=[...pos.values()],a=points[0],b=points[1]||a
-    return [(a.x+b.x)*.5,(a.y+b.y)*.5,Math.hypot(a.x-b.x,a.y-b.y)]
-  }
-  let start,last,moved,secondary,lastHit,clickTimer,wheel,px,py
+import {clamp,pair,angleDelta} from './glide.js'
+/** The same press can resolve to a pick, a grab or an orbit. Do not let
+ * a finger left after a pinch turn into a click or re-use the pinch pivot. */
+export function installPointers(canvas,api,on=(node,t,f,opt)=>node.addEventListener(t,f,opt),pos=new Map()){
+  const between=()=>{const [a,b]=pos.values();return pair(a,b)}
+  let start,last,label,moved,secondary,lastHit,clickTimer,wheel,px,py,rotating=false,torsion=0
   const stop=()=>{clearTimeout(clickTimer);lastHit=null}
-  canvas.addEventListener('pointerdown',e=>{
-    if(e.button>2||!api.live())return
+  const reset=()=>{wheel=undefined;rotating=false;torsion=0;api.pause()}
+  on(canvas,'pointerdown',e=>{
+    if(e.button>2||!api.live()||e.target?.closest?.('button:not(.tag),dialog'))return
     e.preventDefault()
     canvas.setPointerCapture(e.pointerId)
-    pos.set(e.pointerId,{x:e.clientX,y:e.clientY})
+    pos.set(e.pointerId,[e.clientX,e.clientY])
     if(pos.size===1){
-      start=between();secondary=e.button!==0||e.shiftKey;moved=secondary
+      label=e.target?.closest?.('.tag')
+      start=between();secondary=e.button!==0||!api.pov()&&e.shiftKey;moved=secondary
+      if(secondary||label)stop()
     }else{moved=true;stop()}
     last=between()
-    wheel=null;api.pause()
+    reset()
   })
-  canvas.addEventListener('pointermove',e=>{
+  on(canvas,'pointermove',e=>{
     if(!pos.has(e.pointerId))return
-    pos.set(e.pointerId,{x:e.clientX,y:e.clientY})
+    pos.set(e.pointerId,[e.clientX,e.clientY])
     const current=between()
     if(!moved&&Math.hypot(current[0]-start[0],current[1]-start[1])<4)return
     if(!moved){moved=true;stop()}
     const dx=current[0]-last[0],dy=current[1]-last[1]
     if(pos.size>=2){
-      api.pan(dx,dy,true)
-      if(last[2]>6&&current[2]>6)api.zoom(clamp(last[2]/current[2],.76,1.31),current[0],current[1],true)
-    }else if(secondary||e.shiftKey)api.pan(dx,dy)
-    else api.rotate(dx,dy)
+      const pinch=last[2]>12&&current[2]>12
+      const k=pinch?clamp(last[2]/current[2],.6,1.66):1
+      let turn=0
+      if(pinch&&last[2]>26&&current[2]>26){
+        const angle=angleDelta(last[3],current[3])
+        torsion+=angle
+        if(rotating)turn=angle
+        else if(Math.abs(torsion)>.051){rotating=true;turn=torsion-Math.sign(torsion)*.051}
+      }
+      if(api.pov()){
+         if(pinch)api.zoom(k,current[0],current[1],true)
+         if(dx||dy)api.rotate(dx,dy)
+      }else api.grab(last,current,k,turn)
+    }else if(api.pov()){
+      if(secondary)api.pan(dx,dy)
+      else api.rotate(dx,dy)
+    }else if(secondary||e.shiftKey||!api.panFirst()){
+      secondary=true
+      api.rotate(dx,dy)
+    }else api.grab(last,current,1,0)
     last=current
   })
   function end(e,cancelled){
-    if(!pos.has(e.pointerId))return
-    pos.delete(e.pointerId)
-    if(pos.size){last=between();return}
+    if(!pos.delete(e.pointerId))return
+    reset()
+    if(pos.size){last=between();moved=true;return}
     if(moved||cancelled)return
+    if(label){label.click();return}
     const x=e.clientX,y=e.clientY,t=performance.now()
     if(lastHit&&t-lastHit.t<320&&Math.hypot(x-lastHit.x,y-lastHit.y)<29){
-      stop();api.pick(x,y,true);return
+      stop()
+      if(api.pov()&&api.pick)api.pick(x,y,true)
+      else api.zoom(.539,x,y,false)
+      return
     }
     stop();lastHit={t,x,y}
-    clickTimer=setTimeout(()=>{api.pick(x,y,false);lastHit=null},300)
+    if(api.pick)clickTimer=setTimeout(()=>{if(api.live())api.pick(x,y,false);lastHit=null},300)
   }
-  canvas.addEventListener('pointerup',e=>end(e,false))
-  canvas.addEventListener('pointercancel',e=>end(e,true))
-  canvas.addEventListener('lostpointercapture',e=>end(e,true))
-  canvas.addEventListener('contextmenu',e=>e.preventDefault())
-  canvas.addEventListener('wheel',e=>{
+  on(canvas,'pointerup',e=>end(e,false))
+  on(canvas,'pointercancel',e=>end(e,true))
+  on(canvas,'lostpointercapture',e=>end(e,true))
+  on(canvas,'contextmenu',e=>e.preventDefault())
+  on(canvas,'wheel',e=>{
+    if(!api.live()||e.target?.closest?.('button:not(.tag),dialog'))return
     e.preventDefault()
-    if(!api.live())return
-    let dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?340:1)
+    stop()
+    const dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?340:1)
     const t=performance.now()
-    const reuse=wheel&&t-wheel<238&&Math.hypot(px-e.clientX,py-e.clientY)<15
+    const reuse=wheel&&t-wheel<238&&Math.hypot(px-e.clientX,py-e.clientY)<1
     api.zoom(Math.exp(clamp(dy*(e.ctrlKey?.004:.0011),-.22,.22)),e.clientX,e.clientY,reuse)
     wheel=t;px=e.clientX;py=e.clientY
   },{passive:false})
+  return ()=>{pos.clear();stop();reset()}
+}
+
+export function installControls(canvas,api,shortcuts=true){
+  // A caption can be both the start of a drag and a shortcut. Capture its
+  // pointer on the canvas as well, even if that label disappears while moving.
+  const pins=document.getElementById?.('pins')
+  // Some touch browsers emit a native click on the original caption even
+  // after capture moved to the canvas. It has already been activated once.
+  let pressed
+  pins?.addEventListener('click',e=>{
+    if((e.pointerType||e.detail)&&e.target===pressed&&canvas.isConnected){
+      pressed=null
+      e.preventDefault()
+      e.stopPropagation()
+    }
+  },true)
+  const reset=installPointers(canvas,api,(node,type,listener,options)=>{
+    node.addEventListener(type,listener,options)
+    if(['pointerdown','contextmenu','wheel'].includes(type)){
+      pins?.addEventListener(type,e=>{
+        if(!node.isConnected||!e.target.closest('.tag'))return
+        if(type==='pointerdown')pressed=e.target
+        listener(e)
+      },options)
+    }
+  })
+  if(typeof window!=='undefined')window.addEventListener('blur',reset)
+  document.addEventListener('visibilitychange',reset)
   if(!shortcuts)return
   document.addEventListener('keydown',e=>{
     if(e.ctrlKey||e.altKey||e.metaKey||!api.live()||document.querySelector('dialog[open]'))return

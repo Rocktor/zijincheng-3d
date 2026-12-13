@@ -14,7 +14,7 @@ export function finial(g,y,s=1){
 }
 // A separate rectangular apron is used for lower eaves, so its surface cannot
 // poke through the upper roof. Hip, gable, pyramidal and flat crowns share the same loft.
-export function roof(g,{w,d,y,h,kind='hip',topW,topD=0,beasts=0,ornament=0,scale=1,colour=C.tile,lift,flourish=1,small=false,edging=0,tipTop=finial,checker=false,ceramicBay=null,pottery=null}){
+export function roof(g,{w,d,y,h,kind='hip',topW,topD=0,beasts=0,ornament=0,scale=1,colour=C.tile,lift,flourish=1,small=false,edging=0,tipTop=finial,checker=false,ceramicBay=null,pottery=null,decoratedGable=false}){
   const lod=g.level, detail=small?0:lod
   const trim=colour===0x418d66
   const border=edging||C.tile
@@ -23,7 +23,7 @@ export function roof(g,{w,d,y,h,kind='hip',topW,topD=0,beasts=0,ornament=0,scale
   const lower=kind==='apron',point=kind==='point',gable=kind==='gable',straight=kind==='straight',flat=kind==='flat'
   const s=scale, halves=[w*.5,d*.5]
   const corn=lift??Math.min(1.2*s,h*.44)
-  const hipWidth=point?0:lower||flat?topW/2:straight?w*.5:gable?w*.5-d*.186:Math.max(.1,(w-d)*.5)
+  const hipWidth=point?0:lower||flat?topW/2:straight?w*.5:gable?w*.5-d*(decoratedGable?.251:.186):Math.max(.1,(w-d)*.5)
   const zEnd=topD/2,runZ=d/2-zEnd,runX=w/2-hipWidth,join=.4
   function widths(t){return [w*.5-runX*(gable?Math.min(1,t/join):t),d*.5-runZ*t]}
   const height=t=>h*(lower?(.67*t+.33*t*t):(.54*t+.32*t*t+.14*t*t*t))
@@ -93,7 +93,47 @@ export function roof(g,{w,d,y,h,kind='hip',topW,topD=0,beasts=0,ornament=0,scale
         }
       }
     }
-    if(!small&&part){
+    if(!small&&part&&decoratedGable){
+      // Recessed russet bargeboards with a triangular gilded cut-out
+      // field. The curves are interpolated in the actual roof plane.
+      const axis=face===1?1:-1
+      const [X,Y]=pointAt(face,join,0),L=d*(1-join)*.5
+      const peak=pointAt(face,1,0)[1]
+      const at=(u,t,r=0)=>[X+axis*r,Y+(peak-Y)*t,L*u]
+      const edge=(u,off=0)=>pointAt(face,join+(1-join)*(1-Math.abs(u)),u<0?-1:1)[1]-off
+      const top=u=>(edge(u,.256*s)-Y)/(peak-Y)
+      g.rod(at(-1,.01,.077),at(1,.01,.077),.154*s,0x63251d,M.wood,6)
+      if(detail)for(const v of sides){
+        for(let j=0;j<10;j++){
+          const a=j/10,b=(j+1)/10
+          g.rod(at(v*a,top(a),.068),at(v*b,top(b),.068),.161*s,0x572117,M.wood,7)
+        }
+        const obj=at(0,.314,.113)
+        g.piece('山花 · 卷草',...obj,L+.329,0,(q,l)=>{
+          const stroke=(a,r=.05)=>{
+            const p=a.map(([u,t])=>sub(at(v*u,t,.128),obj))
+            if(!l)return
+            q.line(p,r,0xe9b259,M.bronze,l>1?6:4)
+          }
+          const pts=Array.from({length:12},(_,i)=>[.811*i/11,Math.max(.071,top(.811*i/11)-.097)])
+          stroke(pts,.042);stroke([[0,.069],[.816,.069]],.042)
+          const scroll=(x,y,s,sign)=>{
+            const n=l>1?28:11
+            stroke(Array.from({length:n+1},(_,j)=>{
+              const t=j/n,r=s*(1-.85*t),a=sign*(t*7.644-.784)
+              return [x+Math.sin(a)*r*.658,y+Math.cos(a)*r]
+            }),l>1?.048:.056)
+          }
+          const border=[[0,.107],[.057,.161],[.116,.257],[.153,.294],[.199,.299],[.234,.247],[.303,.18],[.36,.19],[.403,.233],[.454,.249],[.496,.22],[.522,.151],[.606,.125]]
+          stroke(border)
+          for(const [x,y,r,k] of [[.067,.287,.105,-1],[.16,.173,.105,-1],[.286,.337,.099,1],[.448,.164,.082,-1],[.606,.14,.061,1],[.107,.531,.159,1],[.037,.717,.072,-1]])scroll(x,y,r,k)
+          if(l>1){
+            stroke([[.0,.393],[.047,.416],[.1,.482],[.167,.49],[.223,.422],[.27,.326],[.354,.273],[.398,.273]])
+            for(const u of [.055,.205,.354,.517,.693])stroke([[u-.043,.07],[u,.139],[u+.043,.07]],.029)
+          }
+        },2.945,6.7)
+      }
+    }else if(!small&&part){
       let a=pointAt(face,join,-1),b=pointAt(face,join,1),p=pointAt(face,1,0)
       g.rod(a,b,.22*s,gilt,M.ridge,6)
       g.rod(lerp(a,b,.5),p,.11*s,0xdca94e,M.wood,6)

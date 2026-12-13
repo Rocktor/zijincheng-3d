@@ -1,3 +1,5 @@
+import {gateCourt} from './court-gates.js'
+import {rearZ} from './court-plan.js'
 import {wenyuan} from './library.js'
 import {ancestralCourt} from './wings.js'
 import {westPalace,cx} from './west.js'
@@ -43,7 +45,7 @@ function taihemen(g){
 // The corner of Baohe meets a solid low wall rather than a through
 // gallery. The position of its service door is fitted to the south view.
 function baoBoundary(g,v){
- const A=24.62,B=53.91,D=33.31,F=-26.52,W=1.961
+ const A=24.62,B=53.91,D=33.31,F=rearZ,W=1.961
  g.at(0,8.13,F,0,()=>{
    for(const [a,b] of [[A,D-W/2],[D+W/2,B]]){
      g.box((a+b)*v/2,0,0,b-a,.448,.903,0xa89a8c,M.stone,1.542)
@@ -69,23 +71,20 @@ function baoBoundary(g,v){
    g.box(v*(A+B)/2,3.64,0,B-A,.265,1.131,0x803126,M.wood)
    g.at(v*(A+B)/2,0,0,0,()=>roof(g,{w:B-A+.258,d:1.487,h:.499,y:3.916,scale:.303,small:true,lift:.027,kind:'straight'}))
  })
- const x=v*60.023
- g.box(x,0,F,12.448,5.993,1.17,0xad9f92,M.stone,2.34)
- g.at(x,5.993,F,0,()=>partition(g,12.597,4.206,1.06))
 }
 function galleryGroup(world,v){
-  world.add('保和殿掖墙',45*v,-26.52,23.61,5,g=>baoBoundary(g,v),{y:9.14})
+  world.add('保和殿掖墙',39*v,rearZ,16.77,5,g=>baoBoundary(g,v),{y:9.14})
+  gateCourt(world,v)
   const r=PI*.5*v,X=105*v,E=v>0
   const id=E?14:15
-  const arr=[[403.6,456],[316,376.62],[232,289],[152.29,167.91],[112.52,133.68],
-    [-19.8,92.76],[-72,-44.32],[-106.4,-97.4]]
+  const arr=[[403.6,456],[316,376.62],[232,289],[157.48,170.91],[-73.5,-42.45],[-106.4,-97.4]]
   for(const [a,b] of arr){
     world.add('外朝廊庑',X,(a+b)/2,(b-a)*.55+16,-1,g=>g.at(X,.31,(a+b)/2,r,()=>{
       g.box(0,-.21,0,b-a,.21,11.12,0xb7ab93,M.stone,2.82)
       row(g,b-a,11.17,9.09,{deep:true,extended:.33,bays:a>300?11:0})
     }),{detail:1,range:.45})
   }
-  for(const z of [303.81,-33.17]){
+  for(const z of [303.81]){
     world.add('崇楼',X,z,21,-1,g=>g.at(X,0,z,r,()=>{
       deck(g,21,18.4,1.3)
       g.at(0,1.3,0,0,()=>hall(g,{w:17.52,d:15.32,n:5,m:3,scale:.69,edge:2.05,eave:11.72,kind:'point',height:19.64,beasts:5}))
@@ -135,7 +134,6 @@ function galleryGroup(world,v){
       vat(g,a*15.61,2.45,10.04)
     }
   }),{y:13,range:.885})
-  outbuilding(world,-1,E?'左翼门':'右翼门',X,143.15,13.39,6.11,r,{...gateS,w:13.39,d:6.11,n:3,step:.75})
   outbuilding(world,E?31:32,E?'景运门':'隆宗门',X,-84.36,21.49,9.56,r,{...gateS,w:21.49,d:9.56,n:5,step:1.33,height:12.78,eave:6.7,sign:E?26:27})
   outbuilding(world,E?29:30,E?'昭德门':'贞度门',64.6*v,303.8,21,9.68,0,{...gateS,w:21,d:9.68,n:3,eave:6.8,height:12.19,step:1.87,sign:E?24:25})
   world.add('太和门两翼',v*54,303.8,59,-1,g=>{
@@ -143,14 +141,6 @@ function galleryGroup(world,v){
     walk(g,78.12*v,303.8,96.26*v,303.8,10.58,8.1,false)
     walk(g,62.99*v,461.89,109.4*v,461.89,9.44,8.31,false)
   },{detail:1})
-  for(let z of [101.34,-33.14]){
-    world.add('东西门庑',77*v,z,41,-1,g=>g.at(v*77,0,z,0,()=>{
-      deck(g,21.81,18.42,5.99,{rails:true,stairs:12.81,run:14.32,back:true,center:2.71})
-      g.at(0,5.99,0,0,()=>hall(g,{...gateS,n:3,w:17.92,d:10.67,height:11.85,edge:2.08,eave:6.62,scale:.684}))
-      for(let a of sides)g.at(a*10.91,0,0,0,()=>g.box(0,0,0,.447,6.19,17.95,0xb9ab99,M.stone,2.25))
-      g.at(v*15.65,0,0,0,()=>partition(g,9.63,7.1,1.87))
-    }),{detail:1})
-  }
 }
 function innerGate(g){
   // The gilded pair stands on the pavement just beyond the lower

@@ -69,7 +69,28 @@ function section(data,front){
   }
   return result.subarray(0,len)
 }
+// Preserve the four terrace gates on first paint as well. The generic
+// outbuilding silhouette has neither a central opening nor a ramp. Reuse
+// the actual footprint, sloping surfaces and screen, reducing only roof
+// sampling and background timber on the build machine.
+function courtContext(id,items){
+  if(![3,4,5,63,64,65,66].includes(id))return
+  const side=id>5?(id%2?1:-1):0
+  const g=new Mesh(0)
+  g.distantCourt=true
+  for(const o of world.items){
+    if(o.spout||o.id===id||side&&o.x*side<0)continue
+    const gates=o.id>=63&&o.id<=66
+    const ledge=o.name==='三台'&&side
+    const corner=o.name==='保和殿掖墙'
+    const surround=/^保和殿[东西]庑|^[东西]北崇楼|^[左右]翼门|^[东西]甬道/.test(o.name)
+    const hall=[3,4,5].includes(o.id)&&o.name===places[o.id].name
+    if(gates||ledge||corner||surround||hall)o.make(g,0)
+  }
+  items.push(g.finish())
+}
 function surroundings(id,x,z,items){
+  courtContext(id,items)
   // Keep open plazas open. Only use the actual outbuildings from plan.json.
   const g=new Mesh(),remote=id===-1
   for(const [a,b,w,d,r,h] of hallRows){
@@ -82,6 +103,7 @@ function surroundings(id,x,z,items){
     })
   }
   for(const a of places){
+    if([3,4,5,63,64,65,66].includes(id)&&[3,4,5,63,64,65,66].includes(a.id))continue
     if(a.id===id||id===1&&a.id===2||[1,10,28,35].includes(a.id)||!remote&&hypot(a.x-x,a.z-z)>256)continue
     const host=towers.find(o=>o.id===a.id&&(/城楼|正楼|角楼/.test(o.name)||o.name===a.name))
     if(!host)continue

@@ -1,6 +1,6 @@
 # 紫禁城 · 中轴入画
 
-[打开三维故宫](https://rocktor.github.io/zijincheng-3d/) · [雨中三台](https://rocktor.github.io/zijincheng-3d/?weather=rain#taihe/12) · [红墙白雪](https://rocktor.github.io/zijincheng-3d/?weather=snow#qianqingmen/4) · [仙人走兽](https://rocktor.github.io/zijincheng-3d/#taihe/14) · [御路石龙](https://rocktor.github.io/zijincheng-3d/#taihe/22) · [云龙金柱](https://rocktor.github.io/zijincheng-3d/#taihe/24) · [神武门题字](https://rocktor.github.io/zijincheng-3d/#shenwu/2) · [人字柏](https://rocktor.github.io/zijincheng-3d/#garden/4) · [九龙壁](https://rocktor.github.io/zijincheng-3d/#jiulongbi) · [从午门漫游](https://rocktor.github.io/zijincheng-3d/#wumen/walk) · [查看全城](https://rocktor.github.io/zijincheng-3d/#city)
+[打开三维故宫](https://rocktor.github.io/zijincheng-3d/) · [三台四门](https://rocktor.github.io/zijincheng-3d/#taihe/flanks) · [雨中三台](https://rocktor.github.io/zijincheng-3d/?weather=rain#taihe/12) · [红墙白雪](https://rocktor.github.io/zijincheng-3d/?weather=snow#qianqingmen/4) · [仙人走兽](https://rocktor.github.io/zijincheng-3d/#taihe/14) · [御路石龙](https://rocktor.github.io/zijincheng-3d/#taihe/22) · [云龙金柱](https://rocktor.github.io/zijincheng-3d/#taihe/24) · [神武门题字](https://rocktor.github.io/zijincheng-3d/#shenwu/2) · [人字柏](https://rocktor.github.io/zijincheng-3d/#garden/4) · [九龙壁](https://rocktor.github.io/zijincheng-3d/#jiulongbi) · [从午门漫游](https://rocktor.github.io/zijincheng-3d/#wumen/walk) · [查看全城](https://rocktor.github.io/zijincheng-3d/#city)
 
 这是一座可旋转、缩放、步行游览的中文三维沙盘。网页使用原生 ES 模块和 WebGL 2。为避免浏览器拦截本地模块，请从项目根目录运行 `python3 -m http.server 8000`，通过 [本地预览](http://localhost:8000/) 打开。
 
@@ -10,16 +10,16 @@
 
 [建筑核对录](survey.html)可以按地点或构件查到各处文献形制、全景可见、比例推定和未核范围。核对录是独立页面，游览时不预载全景或文献。
 
-「导览」共 63 处地点，包含中轴十二站和两翼、御花园、城垣等五十一处旁访。可沿以下路线游览。
+「导览」共 67 处地点，包含中轴十二站和两翼、御花园、城垣等五十五处旁访。在「主题」下可选「三台四门」，从太和殿俯视三层台基和两翼甬道。另有以下路线。
 
-- **匾额寻踪** 收录 56 块檐下匾额和 8 块殿内横匾。选择匾名可连续看上一匾、下一匾。详见[各张底图、作者与许可](CREDITS.html)。部分满蒙字形尚待校勘。
+- **匾额寻踪** 收录 60 块檐下匾额和 8 块殿内横匾。选择匾名可连续看上一匾、下一匾。详见[各张底图、作者与许可](CREDITS.html)。部分满蒙字形尚待校勘。
 - **殿内陈设** 收有八座宫殿的明间视角。**宫门瑞兽** 可切换六对铜狮及两处角兽。室内家具与动物细部为视觉推定。
 
-- **建筑细看** 按构件分组。「各处飞檐」可在 49 处檐角间切换。太和殿还有垂兽、大吻、勾头滴水、斗栱、套兽和彩椽。选「丹陛」查看铜鹤、铜龟、日晷等六件陈设。去皇极门前的九龙壁可以点击龙身逐条近看。
+- **建筑细看** 按构件分组。「各处飞檐」可在 53 处檐角间切换。太和殿还有垂兽、大吻、勾头滴水、斗栱、套兽和彩椽。选「丹陛」查看铜鹤、铜龟、日晷等六件陈设。去皇极门前的九龙壁可以点击龙身逐条近看。
 - **雨中寻龙** 提供 22 处台基排水观察点。以三大殿台基为主，另可去内廷、御花园与两翼宫院。下雨时在各院之间切换，落水会从当前场景的螭首口中流出。日景下可以观察石刻和出水口。
 - **红墙白雪** 选「下雪」后点左上方同名按钮，抵达乾清门旁。可带着雪景去御花园看连理柏，或到神武门看北面的题字。雨雪都能切换大小、暂停和播放。启用系统的「减少动态」时默认暂停。兼容模式只显示静态效果。
 
-单指或鼠标拖动旋转，双指捏合或滚轮缩放，双指同向拖动或按住右键平移。双击可重设观察中心。点建筑或底部标题查看建筑志。部分地点有「标示高度」选项。右侧圆箭头复位当前镜头，全城按钮或 Home 键回到总览。按 H 隐藏和显示界面。游览说明里可以导出当前画面，图片保留底图数据署名。
+默认单指或鼠标拖动平移。用双指捏合，或将鼠标移到想看的部位后滚轮缩放。转动双指、右键拖动或按住 Shift 拖动可以旋转。点右侧“平移 / 旋转”可切换拖动方式，双击局部放大。点建筑或底部标题查看建筑志。部分地点有「标示高度」选项。右侧圆箭头复位当前镜头，全城按钮或 Home 键回到总览。按 H 隐藏和显示界面。游览说明里可以导出当前画面，图片保留底图数据署名。
 
 在任一地点的默认视图点“漫游”，从距离脚下约 1.65 米的视点观察建筑。拖动画面环顾，键盘 W、A、S、D 或左侧摇杆行走，左右方向键可同时转向，按住 Shift 加快。上一站、下一站可以直接切换起点。碰撞来自建筑的简化网格，能走上桥拱、台阶和部分门廊。栏杆、柱脚、立面和台阶使用近似边界，局部可能出现穿插或无法通行。这套路径不代表现场开放范围。
 
@@ -206,7 +206,7 @@
 
 ### 御花园
 
-点「导览」里的「御花园」进入三路游览。全站有 61 个漫游起点，51 处附院方全景对照，共 98 条参考视点。匾目收录 64 方匾，其中 8 方为殿内横匾。园中新添的 9 方按可见题名、匾色和书写布局补绘，细笔和满文未逐字核定。
+点「导览」里的「御花园」进入三路游览。全站有 67 个漫游起点，58 处附院方全景对照，共 107 条参考视点。匾目收录 68 方匾，其中 8 方为殿内横匾。园中新添的 9 方按可见题名、匾色和书写布局补绘，细笔和满文未逐字核定。
 
 - [万春亭 · 贴金盘龙](https://rocktor.github.io/zijincheng-3d/#wanchun/well)和[千秋亭 · 两重隔扇](https://rocktor.github.io/zijincheng-3d/#qianqiu/through)可从台阶看进亭内，再仰看双凤天花。四面门洞可步行穿过。东边从[摛藻堂](https://rocktor.github.io/zijincheng-3d/#chizao/walk)可以沿桥进入浮碧亭。
 - [澄瑞亭 · 金龙天花](https://rocktor.github.io/zijincheng-3d/#chengrui/ceiling)、[浮碧亭 · 双龙戏珠](https://rocktor.github.io/zijincheng-3d/#fubi/well)和[浮碧亭 · 石桥](https://rocktor.github.io/zijincheng-3d/#fubi/pool)分别展示井心、藻井四周井板和水面上的券桥。两座亭的设色、纹样分别制作。
@@ -247,6 +247,25 @@
 
 ### 维护与验证
 
-`tianyi.js`、`tianyi-eaves.js`、`tianyi-frame.js`、`tianyi-ding.js` 和 `tianyi-garden.js` 分别控制门体、瓦、匾框、铜炉和树池。更新字形可按 `tools/facsimile.mjs` 的说明安装依赖，用 `QINAN_ONLY=assets/calligraphy.bin node tools/facsimile.mjs photos assets` 仅重建手绘的欽安殿和天一門两方。生成獬豸使用 `python3 tools/xiezhi.py`，依赖 NumPy、SciPy 和 VTK。改动雕塑后同步更新 `garden-cast.js` 内的文件摘要。
+`tianyi.js`、`tianyi-eaves.js`、`tianyi-frame.js`、`tianyi-ding.js` 和 `tianyi-garden.js` 分别控制门体、瓦、匾框、铜炉和树池。更新字形可按 `tools/facsimile.mjs` 的说明安装依赖，用 `QINAN_ONLY=assets/calligraphy.bin node tools/facsimile.mjs photos assets` 重建手绘的欽安殿、天一門及三台四门六方。生成獬豸使用 `python3 tools/xiezhi.py`，依赖 NumPy、SciPy 和 VTK。改动雕塑后同步更新 `garden-cast.js` 内的文件摘要。
 
 浏览器丢失图形上下文时保留当前机位、漫游状态和天气，重建局部画布并转入兼容渲染。低配路径会简化材质与光照。压缩性能记录和重新测试说明见[入口、拖动与像素一致性对照](docs/performance/v15.md)。默认入口三次在一秒内可见拖动结果，包含深层链接的 24 次对照中为 5 次，完整高清接管另计。
+
+## 三台与两翼四门
+
+从[雨天俯瞰三台](https://rocktor.github.io/zijincheng-3d/?weather=rain#taihe/flanks)入手。沿太和殿的[东侧石阶](https://rocktor.github.io/zijincheng-3d/#taihe/eaststeps)和[西侧石阶](https://rocktor.github.io/zijincheng-3d/#taihe/weststeps)往下看，逐层转向。两座中门在更远处，自有台面和砖坡道。到[中和殿东阶](https://rocktor.github.io/zijincheng-3d/#zhonghe/longsteps)能看到贯穿三层的另一条阶梯。向北看[保和殿和掖墙](https://rocktor.github.io/zijincheng-3d/#baohe/courts)，两座后门与中门遥相对望。
+
+| 东西两路 | 故宫博物院参考 | 观察内容 |
+| --- | --- | --- |
+| [中左门](https://rocktor.github.io/zijincheng-3d/#zhongzuo) | [院方全景](https://pano.dpm.org.cn/#/panorama?regionId=20&secondAreaId=2013779953911173122&vpId=1978&sphPicId=1943131446062137344) | 向北穿过明间，回望坡顶 |
+| [后左门](https://rocktor.github.io/zijincheng-3d/#houzuo) | [院方全景](https://pano.dpm.org.cn/#/panorama?regionId=20&secondAreaId=2013779953911173124&vpId=2014585095820513280&sphPicId=2054033393736060928) | 门扇、窗格、西侧木凳 |
+| [中右门](https://rocktor.github.io/zijincheng-3d/#zhongyou) | [院方全景](https://pano.dpm.org.cn/#/panorama?regionId=20&secondAreaId=2013779953911173123&vpId=1665&sphPicId=1943153407207194624) | 门簪、敞开的门扇和甬道 |
+| [后右门](https://rocktor.github.io/zijincheng-3d/#houyou) | [院方全景](https://pano.dpm.org.cn/#/panorama?regionId=20&secondAreaId=2013779953911173125&vpId=1800&sphPicId=1943172481853210624) | 匾框、门扇、东侧槛窗 |
+
+开间、门扇状态、槛窗样式与坡道来自图像观察。匾额根据细照手绘笔势。各门开合取自对应全景的拍摄时刻。台面高差、楼梯宽度、坡度及转角相接处是模型拟合值。门扇下沿有遮挡，门钉末行及背面结构尚未完全核定。查阅[实景来源及推定项](CREDITS.html#three-terraces)。
+
+建筑与漫游地面共用 `court-plan.js` 中的坐标。门楼及廊庑见 `court-gates.js`。台阶、栏杆、泄水口和行走碰撞分别在 `stone.js`、`dragon.js`、`walk.js` 中核对。调整台阶时要同时检查侧面和上下两层的开口。浏览器从轻量场景切换到高清场景时，两个阶段共用 `glide.js` 的触点与视线计算。
+
+### 四门首屏复核
+
+[首屏对照、测试脚本与原始记录](docs/performance/v17-entry-review.zip)针对本轮开发中的同一组四门几何，早于最后的标签点击和全城缩放修正。四门入口仅建立当前模型实际使用的材质页，单个入口的 WebGL 基础纹理从 1,536,000 字节减至 204,800 字节。141 对画面逐像素校验相同。模拟手机下行 2 Mbps、延迟 110 毫秒，本机 20 次冷开有 13 次在一秒内看见模型，5 次在一秒内看见拖动反馈。可见中位数从 902.5 变为 906.5 毫秒。此项优化节省纹理分配，未能证明冷开更快。高清接管另计，实际公网和设备速度会有差异。

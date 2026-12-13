@@ -52,7 +52,7 @@ body[data-approach=evening] #arrival{background:linear-gradient(#61576d,#d89363 
 @media(max-height:520px){#earlyMenu[open]{display:grid;width:min(786px,95vw);grid-template-columns:43% 1fr;column-gap:14px;padding:9px 12px;max-height:95dvh}#earlyMenu #earlyPlaces{grid-column:2;grid-row:1 / span 4;margin:0;max-height:min(68vh,240px)}#earlyMenu input{align-self:start}#arrival #earlyGuide{top:12px}}
 @media(prefers-reduced-motion:reduce){#arrival{transition-duration:.1s}}</style>
 <div id="arrival">
-  <canvas id="first" tabindex="0" aria-label="故宫三维预览"></canvas>
+  <canvas id="first" tabindex="0" aria-label="故宫三维预览，拖动平移，右拖旋转，双指或滚轮缩放"></canvas>
   <button id="earlyWalk" type="button" hidden aria-label="推摇杆行走，也可使用 WASD 键"><svg viewBox="0 0 100 100" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="m44 13 6-6 6 6m-12 74 6 6 6-6M13 44l-6 6 6 6m74-12 6 6-6 6"/></svg><i></i></button>
   <button id="earlyGuide" type="button" aria-haspopup="dialog" aria-controls="earlyMenu" hidden>导览</button>
   <dialog id="earlyMenu" aria-labelledby="earlyHeading">
@@ -64,7 +64,7 @@ body[data-approach=evening] #arrival{background:linear-gradient(#61576d,#d89363 
   </dialog>
   <header>紫禁城</header>
   <section><button id="resume" hidden>重新连接</button><small id="quality" aria-live="polite">正在准备三维场景</small><span id="subject"></span></section>
-  <aside>拖动旋转 · 双指或滚轮缩放</aside>
+  <aside>拖动平移 · 双指或滚轮缩放</aside>
   <span id="osm">© OpenStreetMap contributors</span>
 </div>
 <script>__BOOT__</script>

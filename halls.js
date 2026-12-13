@@ -324,6 +324,22 @@ export function hall(g,opt){
   if(interior)room(g,chamber,plan?Math.min(plan.w,iw||plan.w):iw,plan&&plan.porch==='none'?D:id,eave-.73*s,plinth,plan)
   if(g.roomOnly)return
   if(!plan&&!opt.screen)g.box(0,0,0,W+2.15*s,plinth,D+2.15*s,C.stone,M.marble,2.1)
+  if(g.distantCourt&&!opt.screen){
+    // Coarse, closed hall for neighbouring views, with both eaves on
+    // their actual rings. No fake ground-level block under the terraces.
+    g.box(0,0,0,W,eave-1.11,D,0x962d22,M.wood,2.714)
+    g.box(0,eave-1.11,0,W+.56,1.137,D+.56,C.white,M.beam,4.53)
+    let Y=eave,X=roofW,Z=roofD
+    if(double){
+      const [a,b]=opt.upper||[iw,id]
+      roof(g,{w:X,d:Z,y:Y,h:rise,kind:'apron',topW:a-.33,topD:b-.33,scale:s,small:true})
+      Y+=rise
+      g.box(0,Y-.299,0,a,3.34*s+.299,b,C.white,M.brocade,2.563)
+      Y+=3.34*s;X=opt.crownW||a+upperEdge*2;Z=opt.crownD||b+upperEdge*2
+    }
+    roof(g,{w:X,d:Z,y:Y,h:height-Y-(kind==='point'?2.15:.82)*s,kind,scale:s,small:true,decoratedGable:opt.decoratedGable})
+    return
+  }
   const b0=belt(g,xx,zz,eave,roofW,roofD,s,false,ornate,lod&&sign===3?[taiheAxes.x[10]*2-.107,taiheAxes.z[4]*2-.232]:null,opt.gilding||0)
   const h=b0-plinth
   const ceremonial=mode==='gate'&&(sign===2||sign===6||opt.ceremonial)
@@ -404,7 +420,7 @@ export function hall(g,opt){
     put(Math.min(e-.914,w2*.223),Math.min(f-.72,d2*.204),A,Y+headroom*.65)
   }
   roof(g,{w:w2,d:d2,y:Y,h:Math.max(.75,height-Y-extra),kind,beasts,ornament,scale:s,colour:tile,
-    topW:opt.topW,topD:opt.topD,lift:opt.lift})
+    topW:opt.topW,topD:opt.topD,lift:opt.lift,small:!!g.distantCourt,decoratedGable:opt.decoratedGable})
 }
 export const taihe={
   w:sum(taiheGrid.x),d:sum(taiheGrid.z),n:taiheGrid.x,m:taiheGrid.z,sign:3,
