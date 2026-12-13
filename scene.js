@@ -1,3 +1,4 @@
+import {pack,unpack} from './indexed.js'
 import * as registry from './anchors.js'
 import {concealment} from './visibility.js'
 const {anchors,blocks=[]}=registry
@@ -12,7 +13,7 @@ function roomContaining(x,y,z){
    if(y>floor+.084&&y<floor+7.423*a.S)return a
  }
 }
-import {Mesh,clamp} from './geometry.js'
+import {Mesh,clamp,M} from './geometry.js'
 // The camera target and the view height at its plane are expressed in metres.
 // A short focal length gives a true perspective close-up. The overhead view uses a long lens.
 export function camera(s,w,h){
@@ -93,19 +94,35 @@ export class World{
       m.macro=level===3
       m.roomOnly=level===4
       obj.make(m,m.level)
-      const data=m.finish()
+      // The software coverage pass uses consecutive triangle-list IDs.
+      const compact=this.indexed?pack(m):null
+      const data=compact?compact.data:m.finish()
       // finish() returned a private, exact-size copy. Any retained
       // closure captures the completed mesh, never the next writer.
       this.staging=m.data.byteLength<=2097152?m.data:scratch
-      m.data=data;m.words=new Uint32Array(data.buffer);m.bytes=new Uint8Array(data.buffer)
-      const mesh={data,level,casting:m.casting,blocks:m.blocks,drips:m.drips,markers:m.markers,geo:obj,stamp:this.frame,bounds:bounds(data),buffer:null}
+      m.data=data;m.words=new Uint32Array(data.buffer,0,data.length);m.bytes=new Uint8Array(data.buffer,0,data.byteLength)
+      const mesh={data,index:compact?.index,level,casting:m.casting,inkReady:m.inkReady,blocks:m.blocks,drips:m.drips,markers:m.markers,geo:obj,stamp:this.frame,bounds:null,buffer:null}
+      mesh.bounds=bounds(data,mesh)
       mesh.pieces=m.pieces.map(p=>({...p,id:p.owner??obj.id,cast:obj.cast,cache:[],key:this.serial++,host:mesh}))
       this.loaded.add(mesh)
-      obj.cache[level]=mesh;this.bytes+=data.byteLength
+      obj.cache[level]=mesh;this.bytes+=data.byteLength+(mesh.index?.byteLength||0)
     }
     const mesh=obj.cache[level]
     mesh.stamp=this.frame
     return mesh
+  }
+  // Raster fallback expects triangle lists even after a WebGL context loss.
+  restoreTriangles(){
+    this.indexed=false
+    this.cancelHill?.()
+    for(const m of this.loaded){
+      m.buffer=m.vao=m.elements=null
+      if(!m.index)continue
+      this.bytes-=m.data.byteLength+(m.index?.byteLength||0)
+      m.data=unpack(m.data,m.index)
+      m.index=null
+      this.bytes+=m.data.byteLength
+    }
   }
   visible(cam,_legacyMotion=false,software=false){
     return this.prepare(cam,software,false).next().value
@@ -121,6 +138,7 @@ export class World{
   }
   *prepare(cam,software,partial){
     this.frame++
+    this.portraitGate=cam.place===44&&!cam.walking&&Math.hypot(cam.x,cam.z+370)<26&&cam.aspect<.81&&cam.span*cam.aspect<=21&&cam.span<46
     const [X,Y,Z]=cam.eye,view=[],ceiling=chamber(cam)
     const lining=cam.lining,hidden=cam.allCourts?null:concealment(cam,blocks)
     for(const obj of this.items){
@@ -146,7 +164,11 @@ export class World{
       const near=Math.hypot(obj.x-cam.x,obj.z-cam.z)
       let level=pp>12&&near<obj.r+36?2:pp>3.2&&near<obj.r+132?1:0
       const foreground=cam.place===obj.id&&near<=obj.r+15&&obj.r<75&&obj.id>=0
-      if(!software&&foreground&&cam.span<216&&pp>3.12)level=2
+      // Don't boost the entire garden's stone and timber to the close
+      // model when a courtyard is only a few pixels per metre. Keep the
+      // foreground cypress silhouette and all near models unchanged.
+      const inGarden=obj.z< -346&&obj.z> -445&&Math.abs(obj.x)<105
+      if(!software&&foreground&&cam.span<216&&pp>3.12&&(!inGarden||obj.leaves||cam.span<72||pp>11))level=2
       if(cam.walking&&Math.hypot(obj.x-X,obj.z-Z)<obj.r+15&&pp>12)level=2
       if(cam.span<42&&near<obj.r+10&&pp>10)level=2
       if(cam.span<26&&Math.abs(cam.y-obj.y)>cam.span*1.2&&obj.r>95)level=1
@@ -172,7 +194,7 @@ export class World{
         const diameter=cam.focal*1.631/Math.max(.525,dist)
         level=diameter>195?2:diameter>75?1:0
       }
-      if(!foreground&&!cam.walking&&near>13&&obj.id>=0&&obj.r<85&&cam.span<120){
+      if(!foreground&&(!cam.walking||inGarden)&&near>13&&obj.id>=0&&obj.r<85&&cam.span<120){
         // A smaller object behind the target can still show its main
         // roof and wall colours without loading every crest and tassel.
         const depth=(X-obj.x)*cam.c[0]+(Y-obj.y)*cam.c[1]+(Z-obj.z)*cam.c[2]
@@ -186,7 +208,10 @@ export class World{
         level=roofView&&obj.name==='太和殿'?2:Math.min(level,1)
       }
       level=cam.courtInterior||lining?Math.max(1,Math.min(level,obj.detail)):Math.min(level,obj.detail)
-      if(level===2&&!cam.walking&&Math.min(cam.span,cam.span*cam.aspect*1.38)<=21&&cam.span<28&&near<obj.r*1.22&&obj.id>=0&&(obj.name!=='丹陛陈设'||cam.framing>=5)&&!['三台','内廷连台','午门墩台','内金水河','内金水桥'].includes(obj.name))level=3
+      // A portrait frame can show the same narrow doorway as a close
+      // landscape view even while the vertical field exceeds 28 metres.
+      // Keep the high-detail gate and its tree group across that range.
+      if(level===2&&!cam.walking&&(this.portraitGate||Math.min(cam.span,cam.span*cam.aspect*1.38)<=21&&cam.span<28)&&near<obj.r*1.22&&obj.id>=0&&(obj.name!=='丹陛陈设'||cam.framing>=5)&&!['三台','内廷连台','午门墩台','内金水河','内金水桥'].includes(obj.name))level=3
       if(lining)level=4
       if(partial&&!obj.cache[level])yield
       const entry=this.mesh(obj,level)
@@ -218,33 +243,53 @@ export class World{
         view.push(this.mesh(p,software&&!((p.gardenCast&&px>415||p.finial&&px>217)&&!cam.walking)?Math.min(2,detail):detail))
       }
     }
-    return view.sort((a,b)=>{
-      const d=({geo:g})=>g.cast?Math.hypot(g.x-X,g.y-Y,g.z-Z)-g.r*.33:5000
-      return d(a)-d(b)||a.geo.key-b.geo.key
-    })
+    for(const mesh of view){
+      const g=mesh.geo
+      mesh.sortDistance=g.cast?Math.hypot(g.x-X,g.y-Y,g.z-Z)-g.r*.33:5000
+    }
+    return view.sort((a,b)=>a.sortDistance-b.sortDistance||a.geo.key-b.geo.key)
+  }
+  releaseBuffers(m,gl){
+    if(gl&&m.buffer){gl.deleteBuffer(m.buffer);gl.deleteVertexArray(m.vao)}
+    if(gl&&m.elements)gl.deleteBuffer(m.elements)
+    m.buffer=m.vao=m.elements=null
   }
   evict(cleanup,limit){
     if(this.bytes<limit)return
     const old=[...this.loaded].filter(m=>m.stamp<this.frame)
-    old.sort((a,b)=>a.stamp-b.stamp||b.level-a.level)
+    // A turn can briefly hide a high-cost censer or cypress behind
+    // the gate. Prefer these to cheap stale meshes for at most 45 frames,
+    // within the same cache budget and only in this close portrait view.
+    const age=m=>m.stamp+(this.portraitGate&&m.level===3&&(m.index?.length||m.data.length/7)>300000?45:0)
+    old.sort((a,b)=>age(a)-age(b)||b.level-a.level)
     for(const m of old){
       const free=t=>{
         if(!this.loaded.delete(t))return
         for(const p of t.pieces)for(const child of p.cache)if(child)free(child)
-        cleanup(t);this.bytes-=t.data.byteLength;t.geo.cache[t.level]=null
+        cleanup(t);this.bytes-=t.data.byteLength+(t.index?.byteLength||0);t.geo.cache[t.level]=null
       }
       free(m)
-      if(this.bytes<limit*.8)break
+      if(this.bytes<limit*.93)break
     }
   }
 }
-function bounds(p){
+function bounds(p,mesh){
+  const raw=new Uint8Array(p.buffer,p.byteOffset,p.byteLength)
+  let water
   let a=1e8,b=1e8,c=1e8,A=-1e8,B=-1e8,C=-1e8
   for(let t=0;t<p.length;t+=7){
     const x=p[t],y=p[t+1],z=p[t+2]
+    if(raw[t*4+23]===M.water){
+      if(!water)water=[x,y,z,x,y,z]
+      else{
+        water[0]=Math.min(water[0],x);water[1]=Math.min(water[1],y);water[2]=Math.min(water[2],z)
+        water[3]=Math.max(water[3],x);water[4]=Math.max(water[4],y);water[5]=Math.max(water[5],z)
+      }
+    }
     a=Math.min(x,a);b=Math.min(y,b);c=Math.min(z,c)
     A=Math.max(x,A);B=Math.max(y,B);C=Math.max(z,C)
   }
+  if(water)mesh.water=water
   return [a,b,c,A,B,C]
 }
 export function raycast(cam,view,x,y){
@@ -261,13 +306,15 @@ export function raycast(cam,view,x,y){
       t0=Math.max(t0,Math.min(a,b));t1=Math.min(t1,Math.max(a,b))
     }
     if(t0>t1)continue
-    const p=mesh.data
+    const p=mesh.data,index=mesh.index,length=index?index.length:p.length/7
     const bytes=mesh.geo.leaves?new Uint8Array(p.buffer,p.byteOffset,p.byteLength):null
-    for(let t=0;t<p.length;t+=21){
+    for(let f=0;f<length;f+=3){
+      const t=(index?index[f]:f)*7
       // Cutout leaf cards contain mostly empty space. Pick trunks or objects behind them.
       if(bytes&&(bytes[t*4+23]===65||bytes[t*4+23]===66||bytes[t*4+23]===194))continue
-      const x=p[t],y=p[t+1],z=p[t+2],l=p[t+7]-x,m=p[t+8]-y,n=p[t+9]-z
-      const i=p[t+14]-x,j=p[t+15]-y,k=p[t+16]-z
+      const B=index?index[f+1]*7:t+7,C=index?index[f+2]*7:t+14
+      const x=p[t],y=p[t+1],z=p[t+2],l=p[B]-x,m=p[B+1]-y,n=p[B+2]-z
+      const i=p[C]-x,j=p[C+1]-y,k=p[C+2]-z
       const r=v*k-w*j,s=w*i-u*k,o=u*j-v*i,D=l*r+m*s+n*o
       if(Math.abs(D)<1e-9)continue
       const H=X-x,J=Y-y,K=Z-z,U=(H*r+J*s+K*o)/D

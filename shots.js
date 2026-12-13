@@ -1,3 +1,4 @@
+import {couplets} from './words.js'
 import {flanks} from './court-plan.js'
 import {qinStudies} from './qinan-shots.js'
 import {positions as dragons,WX,WZ,wallAngle} from './screen.js'
@@ -550,6 +551,68 @@ const sideStudies=[
  [5,'courts','东西掖墙',[.272,9.619,-30.751,0,.611,104.392,1.226,0,226.464],
     '保和殿东南侧','绕到中和殿后，能一眼看到保和殿和左右掖墙。墙旁各有一座后门，往东是后左门，往西是后右门。'],
 ]
+// Keep the inscription cameras tied to the room transform. Near the
+// rear leaves the eye is already past the red facing of the front pair.
+// Inside cameras for the three state halls. The sightline to the
+// Taihe inscriptions sits between the northern and central pairs of posts.
+const courtInscriptions={
+  3:[4.236155,12.856,77.059,7.5,1,5.399,18.01,'太和殿宝座','乾隆御笔，悬在御座两侧的云龙纹金柱上。'],
+  4:[3.357771,12.689,22.323,5.495,.599,4.082,7.528,'中和殿内','乾隆御笔。横匾为「允執厥中」。'],
+  5:[3.806104,12.111,-36.038,4.311,.632,4.449,9.374,'保和殿内','乾隆御笔。横匾为「皇建有極」。']
+}
+function letterInfo(slug){
+ if(slug==='couplets')return {lettering:true}
+ if(/^(front|rear)(left|right)$/.test(slug))return {lettering:true,pair:slug.startsWith('front')?'front':'rear',hand:slug.endsWith('right')?'right':'left'}
+ return {}
+}
+function courtLeaves(list,id){
+ const [x,y,z,h,w,one,both,ref,by]=courtInscriptions[id]
+ const lines=id===3?['天心佑夫一德永言保之遹求厥寧','帝命式于九圍茲惟艱哉奈何弗敬']:couplets[id-4]
+ const add=(slug,title,X,Y,span,wide,distance,story,link={})=>{
+   // The bronze incense stands hide the lowest characters if the eye is
+   // exactly on the axis of either Baohe leaf. View it from just outside.
+   const yaw=id===5&&link.hand?Math.sign(X)*.46:0
+   list.push([title,X,Y,z,yaw,slug==='couplets'?(id===5?.061:id===3?.035:0):0,span,distance/span,0,wide,{kind:'study',slug,title,a:{story,ref,inside:true,lettering:true,...link}}])
+ }
+ add('couplets','御笔楹联',0,y+(id===5?.761:id===3?.669:h*.033),id===5?10.621:h*1.93,(x+w*.541)*2.683,both,by+'面向御座，从右往左读。点一幅可近看笔画与行款。')
+ for(const v of [1,-1]){
+   const hand=v>0?'right':'left'
+   add(hand+'leaf',v>0?'右幅·上联':'左幅·下联',v*x,y-.02*h,h*1.796,w*2.956,one,'「'+lines[v>0?1:0]+'」。'+by,{pair:'single',hand})
+ }
+}
+export function leafPick(id,[X,Y,Z]){
+ const p=courtInscriptions[id]
+ if(!p)return
+ const [x,y,z,h,w]=p
+ if(Math.abs(Z-z)<.096&&Math.abs(Math.abs(X)-x)<w*.514&&Math.abs(Y-y)<h*.513)return X>0?'rightleaf':'leftleaf'
+}
+const qianLeaves=[
+ ['frontleft','前联左幅','弘敷五典無輕民事惟難',-1,0],
+ ['frontright','前联右幅','表正萬邦慎厥身脩思永',1,0],
+ ['rearleft','后联左幅','惟精惟一道積于厥躬',-1,1],
+ ['rearright','后联右幅','克寬克仁皇建其有極',1,1]
+]
+function qianViews(list,a){
+ const S=a.S
+ function add(slug,title,X,Y,Z,span,dist,wide,story,pitch=0){
+   list.push([title,a.x+X*S,a.y+(Y-3.793)*S,a.z+Z*S,0,pitch,span*S,dist/span,0,wide*S,
+     {kind:'study',slug,title,a:{inside:true,ref:'乾清宫内',story,...letterInfo(slug)}}])
+ }
+ add('couplets','两副楹联',0,3.894,-1.099,9.267,8.546,14.008,'面向宝座，先看两侧近处的前联，再看宝座两旁稍小的后联。前联为乾隆摹康熙御笔，后联为乾隆御笔。每副从右幅读起。点任意一幅，可单独近看。',-.038)
+ for(const [slug,title,copy,side,rear] of qianLeaves){
+   add(slug,title,3.949*side,rear?3.651:3.625,rear?-2.876:.301,7.319,rear?2.078:5.51,2.131,'「'+copy+'」。'+(rear?'乾隆御笔，挂在御座后侧的红柱上。':'乾隆摹康熙御笔，挂在明间前侧。')+'笔画、字距与旁款保留整幅原迹的布局。')
+ }
+ add('band','匾下五龙',0,5.584,-3.395,3.817,4.817,8.131,'「正大光明」匾下是一道红地金龙横饰。中间的龙正面朝外，两侧各有两条。轮廓据殿内正面照校正，局部金饰纹理为模拟。')
+ add('screens','五扇座屏',0,2.712,-2.139,5.646,6.781,7.7,'中央一扇最高，两侧各两扇逐级收低。御座前的黄幔和两道深色垂带、两侧的香具及台下三路踏步都能从这里看到。',.014)
+}
+export function qianPick([x,y,z]){
+ const a=anchors.find(p=>p.id===7&&p.kind==='hall')
+ const X=(x-a.x)/a.S,Y=(y-a.y)/a.S+3.793,Z=(z-a.z)/a.S
+ if(Math.abs(X)<=3.141&&Y>4.922&&Y<6.227&&Math.abs(Z+3.396)<.08)return 'band'
+ if(Math.abs(Math.abs(X)-3.949)>.383||Y<1.631||Y>5.889)return
+ const rear=Math.abs(Z+2.876)<.136
+ if(rear||Math.abs(Z-.301)<.115)return qianLeaves[(rear?2:0)+(X>0?1:0)][0]
+}
 const closeups=new Map()
 function added(id){
  if(closeups.has(id))return closeups.get(id)
@@ -560,11 +623,11 @@ function added(id){
      const shaped=i===34||i===19||i===32
      const span=Math.max((shaped?2.839:inside?2.62:2.338)*h,w*(inside?1.044:1.581))
      const lens=i>=65?1.247:i===32?1.665:i===34?1.243:i===19?1.255:inside?Math.min(1.084,(i===43?2.174:4.519)/span):1.432
-     const shot=['匾额',x,y,z,a.yaw+(i===43?.0:.018),i>=65?-.332:i===43?-.337:-a.angle-.01,span,lens,0,w*(shaped?2.733:inside?1.39:2.098),
+     const shot=['匾额',x,y,z,a.yaw+(i===43||i===37?0:.018),i>=65?-.332:i===43?-.337:-a.angle-.01,span,lens,0,w*(shaped?2.733:i===37?1.531:inside?1.39:2.098),
        {slug:tabletKey(a),kind:'plaque',a,title:signs[i]}]
      list.push(shot)
    }else if(kind==='hall'){
-     list.push(['殿内',x,y+(a.cy-3.793)*a.S,z+a.offset*a.S,0,-.135,a.span*a.S,a.distance/a.span,0,a.minW*a.S,
+     list.push(['殿内',x,y+(a.cy-3.793)*a.S,z+a.offset*a.S,0,id===7?-.027:-.135,a.span*a.S,a.distance/a.span,0,a.minW*a.S,
        {slug:'inside',kind:'room',a,title:entry(id).name+'内'}])
    }else if(kind==='guardian'){
      const foot=y+a.foot,female=side===-1
@@ -585,6 +648,8 @@ function added(id){
  if(id===3)for(const [slug,title,c,story] of courtStudies)list.push([title,...c,{slug,title,kind:'study',a:{story,inside:true,ref:'太和殿宝座',dais:true}}])
  for(const [place,slug,title,c,ref,story] of sideStudies)if(place===id)
    list.push([title,...c,{kind:'study',slug,title,a:{ref,story}}])
+ if(courtInscriptions[id])courtLeaves(list,id)
+ if(id===7)qianViews(list,anchors.find(a=>a.id===7&&a.kind==='hall'))
  closeups.set(id,list)
  return list
 }

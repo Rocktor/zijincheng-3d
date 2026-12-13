@@ -113,13 +113,16 @@ class Floors extends Footing{
         })
       }
       const p=mesh.data,bytes=new Uint8Array(p.buffer,p.byteOffset,p.byteLength)
-      for(let i=0;i<p.length;i+=21){
+      const index=mesh.index,count=index?index.length:p.length/7
+      for(let j=0;j<count;j+=3){
+        const i=(index?index[j]:j)*7
         const t=bytes[i*4+23]
         if(t===M.water||t===M.needles||t===M.foliage||t===M.willow||t===M.leaf)continue
-        const a=p[i],b=p[i+2],c=p[i+7],d=p[i+9],u=p[i+14],v=p[i+16]
+        const second=index?index[j+1]*7:i+7,third=index?index[j+2]*7:i+14
+        const a=p[i],b=p[i+2],c=p[second],d=p[second+2],u=p[third],v=p[third+2]
         const minX=Math.min(a,c,u),maxX=Math.max(a,c,u),minZ=Math.min(b,d,v),maxZ=Math.max(b,d,v)
         if(maxX<X||minX>R||maxZ<Z||minZ>F)continue
-        const h=p[i+1],k=p[i+8],l=p[i+15],bottom=Math.min(h,k,l),top=Math.max(h,k,l)
+        const h=p[i+1],k=p[second+1],l=p[third+1],bottom=Math.min(h,k,l),top=Math.max(h,k,l)
         if(bottom>14||top<-.05)continue
         const A=c-a,B=d-b,C=u-a,D=v-b,det=A*D-B*C
         const m=k-h,n=l-h,up=det*det,side=(B*n-D*m)**2+(A*n-C*m)**2

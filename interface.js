@@ -140,14 +140,49 @@ function neighbours(id,walking){
 const shortName=id=>id===10?'钦安殿':entry(id).name
 const locationName=(id,q)=>id===45&&String(q?.a?.ref||'').startsWith('承光门')?'承光门':shortName(id)
 // Known traditional characters on the signs, plus common search words.
-const cjkMap=Object.fromEntries('門门 後后 宮宫 園园 銅铜 龍龙 獅狮 雲云 鳳凤 寶宝 極极 壽寿 養养 欽钦 華华 寧宁 內内 東东 閣阁 臺台 廣广 圖图 體体 長长 樓楼 貞贞 獻献 萬万 暉晖 飾饰 書书 順顺 軒轩 齋斋 橋桥 啟启 圓圆 處处 觀观 淵渊 義义 運运 協协 綏绥 執执 無无 為为 絳绛 瓊琼 額额 鐘钟 攬揽 簷檐 牆墙 風风 飛飞 獸兽 盤盘 觸触 鏤镂 繪绘 塗涂 綠绿 盞盏 轆辘 轉转 簾帘 區区 畫画 廳厅 階阶 橫横 龕龛 雙双'.split(' ').map(pair=>[...pair]))
+const cjkMap=Object.fromEntries('門门 聯联 對对 筆笔 寬宽 積积 輕轻 難难 脩修 讀读 鑒鉴 時时 錫锡 訓训 孫孙 當当 圍围 茲兹 艱艰 於于 祐佑 後后 宮宫 園园 銅铜 龍龙 獅狮 雲云 鳳凤 寶宝 極极 壽寿 養养 欽钦 華华 寧宁 內内 東东 閣阁 臺台 廣广 圖图 體体 長长 樓楼 貞贞 獻献 萬万 暉晖 飾饰 書书 順顺 軒轩 齋斋 橋桥 啟启 圓圆 處处 觀观 淵渊 義义 運运 協协 綏绥 執执 無无 為为 絳绛 瓊琼 額额 鐘钟 攬揽 簷檐 牆墙 風风 飛飞 獸兽 盤盘 觸触 鏤镂 繪绘 塗涂 綠绿 盞盏 轆辘 轉转 簾帘 區区 畫画 廳厅 階阶 橫横 龕龛 雙双'.split(' ').map(pair=>[...pair]))
 const clean=s=>Array.from(s.normalize('NFKC').toLowerCase().replace(/[\s，。、·・｜|,._\-/]+/g,''),c=>cjkMap[c]||c).join('')
-const regular=t=>t.replaceAll('牌匾','匾额').replaceAll('水缸','门海').replaceAll('大缸','门海')
+const regular=t=>t.replaceAll('对联','楹联').replaceAll('牌匾','匾额').replaceAll('水缸','门海').replaceAll('大缸','门海')
   .replaceAll('狮子','狮').replaceAll('千龙出水','千龙吐水').replaceAll('龙头戏水','千龙吐水')
   .replaceAll('檐兽','走兽').replaceAll('灵兽','走兽').replaceAll('盘龙柱','云龙柱')
   .replaceAll('蟠龙柱','云龙柱').replaceAll('斗拱','斗栱').replaceAll('屋檐','飞檐')
 const studyNames={14:'仙人走兽',16:'正脊大吻',17:'勾头与滴水',20:'飞椽与檐椽'}
 const hallNames={21:'三台御路',22:'御路石龙',23:'太和殿明间',24:'贴金云龙柱',25:'金漆宝座',26:'蟠龙藻井'}
+// The physical lettering follows the viewer's right-to-left reading order.
+// Route order and palette indices are independent of the order of the leaves.
+const readingCache=new Map()
+function reading(id){
+  if(readingCache.has(id))return readingCache.get(id)
+  const leaves=[]
+  let overview=-1
+  for(const [i,v]of views(id).entries()){
+    const a=v[10]?.a
+    if(!a?.lettering)continue
+    if(a.hand==='right'||a.hand==='left')leaves.push({i,pair:a.pair,hand:a.hand,title:v[10].title})
+    else overview=i
+  }
+  leaves.sort((x,y)=>Number(x.pair==='rear')-Number(y.pair==='rear')||Number(x.hand==='left')-Number(y.hand==='left'))
+  const result=overview>=0&&leaves.length?{overview,leaves,groups:groupBy(leaves,t=>t.pair)}:null
+  readingCache.set(id,result)
+  return result
+}
+const letterRows=(items,book)=>[items[book.overview],...book.leaves.map(a=>items[a.i])]
+const isStudy=v=>v?.kind==='study'&&v.a?.inside
+const throneStudy=(id,v)=>id===7&&isStudy(v)&&['band','screens'].includes(v.slug)
+const readingLabel='殿内楹联'
+function readingWords(q){
+  const a=q.a
+  const aliases=['书法','殿内','书迹','御笔','楹联','联幅']
+  for(const name of ['乾隆','康熙'])if(a.story?.includes(name))aliases.push(name)
+  if(!a.hand)return aliases.concat(['全景','全联','联文']).join(' ')
+  const right=a.hand==='right',side=right?'右':'左'
+  const place=a.pair==='front'?'前':a.pair==='rear'?'后':''
+  const verse=a.story?.match(/「([^」]+)」/)?.[1]
+  return [...aliases,side+'联',side+'幅',right?'上联':'下联',place+side,place+'联'+side,verse].filter(Boolean).join(' ')
+}
+function readingCredit(){
+  return link('殿内书迹 · 图像来源与处理说明','CREDITS.html#brushwork','source')
+}
 function describe(p,i,v){
   const {id}=p,q=v[10],k=q?.kind,spout=rainView({place:id,framing:i}),ridge=ridgeView(id,i)
   let title=q?.title||v[0],kind='沿途视角',tags=''
@@ -158,6 +193,12 @@ function describe(p,i,v){
     kind='内外匾额'
     title=(q.a.inside?'内匾 · ':'外匾 · ')+title
     tags='匾额 横匾 题字 '+(q.a.inside?'内匾':'外匾')
+  }else if(q?.a?.lettering){
+    kind=readingLabel
+    tags=readingWords(q)
+  }else if(throneStudy(id,q)){
+    kind='殿内与陈设'
+    tags=q.slug==='screens'?'御座 宝座 座屏 屏风 五扇屏 五扇屏风 殿内':'正大光明 匾下五龙 五龙横饰 金龙 殿内'
   }else if(k==='room'||id===3&&i===23){
     kind='殿内与陈设'
     title=id===3?hallNames[i]:title
@@ -241,7 +282,10 @@ function searchData(){
     const district=p.id<0?'紫禁城':districtName(p)
     const tags=isSideGate(p.id)?'三台四门 侧门 掖墙 角门 太和殿两翼 '+(p.x>0?'东侧甬道':'西侧甬道'):p.id<0?'全城 总览 全景 城图 地图':p.id===0?'南门':p.id===11?'北门':p.id===10?'御苑':p.id===1?'金水河':''
     record(p,0,p.id<0?'全城总览':p.name,district,p.form+' '+tags,true)
-    for(const a of placeRows(p.id).slice(1)){
+    const items=placeRows(p.id),book=reading(p.id)
+    // Equal search scores should put the start of a couplet ahead of its left leaf.
+    const ordered=book?[...items.filter(a=>a.kind!==readingLabel),...letterRows(items,book)]:items
+    for(const a of ordered.slice(1)){
       const context=(a.location||p.name)+(a.kind==='内外匾额'?'':' · '+a.kind)
       record(p,a.i,a.title,context,a.tags+' '+(a.slug||''))
     }
@@ -274,6 +318,32 @@ function boardLabel(t){
   const name=shortName(t.id),sign=signs[t.i]
   return t.inside?name+' · '+sign:clean(name)===clean(sign)?name:sign
 }
+// A rapid drag can make a mobile browser suppress its next synthetic click.
+// On the fixed HUD only, complete a stationary single-finger tap at touchend.
+// The canvas, joystick, links and scrollable dialogs keep their own gestures.
+function touchButtons(hud){
+  let press
+  // A second finger landing on the canvas must also cancel a pending tap.
+  document.addEventListener('touchstart',e=>{
+    const button=e.target.closest?.('button'),t=e.touches[0]
+    press=button&&hud.contains(button)&&!button.disabled&&e.touches.length===1?
+      {button,id:t.identifier,x:t.clientX,y:t.clientY,time:e.timeStamp}:null
+  },{capture:true,passive:true})
+  const within=t=>t&&t.identifier===press.id&&Math.hypot(t.clientX-press.x,t.clientY-press.y)<10
+  hud.addEventListener('touchmove',e=>{
+    if(press&&(e.touches.length!==1||!within(e.touches[0])))press=null
+  },{passive:true})
+  hud.addEventListener('touchcancel',()=>{press=null},{passive:true})
+  hud.addEventListener('touchend',e=>{
+    if(!press)return
+    const t=e.changedTouches[0],{button,time}=press
+    const tap=!e.touches.length&&within(t)&&e.timeStamp-time<650
+    press=null
+    if(!tap||!e.cancelable||document.elementFromPoint(t.clientX,t.clientY)?.closest('button')!==button)return
+    e.preventDefault()
+    button.click()
+  },{passive:false})
+}
 export class Interface{
   constructor(api){
     this.api=api;this.id=3;this.idx=0;this.showPins=false;this.immersed=false
@@ -291,6 +361,7 @@ export class Interface{
     this.magnified=false
     mountIcons()
     this.setupGuide()
+    touchButtons($('interface'))
     $('dragMode').onclick=()=>{
       if(api.pov())return
       api.setPanFirst?.(!(api.panFirst?.()??true))
@@ -557,6 +628,7 @@ export class Interface{
     $('recenter').title=walk?'回到漫游起点':'当前视角复位'
     $('recenter').setAttribute('aria-label',$('recenter').title)
     const row=$('views')
+    const turnKey=row.querySelector('button[data-turn]:focus-visible')?.dataset.turn
     row.replaceChildren()
     const add=(text,fn,selected,cls='')=>{
       const e=button(text,fn,cls)
@@ -610,6 +682,48 @@ export class Interface{
     }else if(id<0){
       choices.forEach(([t],j)=>visit(t,j))
       add('从午门出发',()=>this.go(route[0].id),null,'stroll')
+    }else if(q?.a?.lettering&&reading(id)){
+      const {overview,leaves,groups}=reading(id)
+      const n=leaves.findIndex(v=>v.i===idx)
+      title(q.title,p.name,n<0?'殿内':('楹联 '+progress(n,leaves.length)))
+      visit('回明间',detailIndex(id,'inside'))?.classList.add('leave')
+      if(n<0){
+        if(groups.size>1){
+          for(const [pair,items]of groups){
+            const t=pair==='front'?'前联':'后联'
+            const e=visit('读'+t,items[0].i)
+            e.title='从'+items[0].title+'读起'
+          }
+        }else{
+          for(const item of leaves)visit(item.hand==='right'?'读右幅':'读左幅',item.i)
+        }
+        byKey('看匾','motto')
+        explore()
+        this.contextHint='面向御座，从右幅读到左幅'
+      }else{
+        const turn=(caption,dir)=>{
+          const leaf=leaves[(n+dir+leaves.length)%leaves.length]
+          const e=visit(caption,leaf.i)
+          e.title=caption+' · '+leaf.title
+          e.setAttribute('aria-description',leaf.title)
+          e.dataset.turn=String(dir)
+        }
+        if(leaves.length>2)turn('上一幅',-1)
+        visit('看全联',overview)
+        turn(leaves.length===2?(leaves[n].hand==='right'?'读左幅':'读右幅'):'下一幅',1)
+        const info=add('释文',()=>this.details())
+        info.title='读'+q.title+'的释文与来源'
+        info.setAttribute('aria-haspopup','dialog')
+        this.contextHint='先右后左 · 点“释文”看题字与出处'
+      }
+    }else if(throneStudy(id,q)){
+      title(q.title,p.name,'明间')
+      byKey('回明间','inside')?.classList.add('leave')
+      byKey('看匾','motto')
+      byKey('楹联','couplets')
+      if(q.slug==='band')byKey('御座','screens')
+      else byKey('五龙','band')
+      explore()
     }else if(q){
       const {kind,a,slug}=q
       const counter={plaque:'匾额',room:'殿内',vessel:'门海',study:'细看',bronze:'瑞兽',lion:'铜狮'}
@@ -620,10 +734,21 @@ export class Interface{
         const n=list.indexOf(a)
         if(n>=0)$('counter').textContent='匾额 '+progress(n,list.length)
         stepping(list,n,e=>this.go(e.id,detailIndex(e.id,tabletKey(e))),()=>add('匾目',()=>this.album()),'匾')
-        if(a.inside)byKey('进殿','inside')
+        if(a.inside){
+          const door=byKey('进殿','inside')
+          if(door&&reading(id)){
+            door.title='进明间看楹联和御座'
+            this.contextHint='点“进殿”看楹联和御座'
+          }
+        }
         else byKey('内匾','motto')
       }else if(kind==='room'){
-        stepping(roomsInTour,roomsInTour.indexOf(id),k=>this.go(k,detailIndex(k,'inside')),()=>add('殿目',()=>this.album('room')),'殿')
+        if(reading(id)){
+          byKey('楹联','couplets')
+          if(detailIndex(id,'screens')>=0)byKey('御座','screens')
+          else byKey('看匾','motto')
+          add('殿目',()=>this.album('room'))
+        }else stepping(roomsInTour,roomsInTour.indexOf(id),k=>this.go(k,detailIndex(k,'inside')),()=>add('殿目',()=>this.album('room')),'殿')
         explore()
       }else if(kind==='lion'){
         const set=['lion','cub','face','male','ball'].map(k=>detailIndex(id,k)).filter(k=>k>=0)
@@ -640,7 +765,7 @@ export class Interface{
       }else{
         if(slug==='flanks'||slug==='courts'||isSideGate(id))add('四门',()=>this.flankMenu())
         const post=id===3&&a.inside
-        const group=choices.map((v,k)=>({k,q:v[10]})).filter(t=>t.q?.kind===kind&&
+        const group=choices.map((v,k)=>({k,q:v[10]})).filter(t=>t.q?.kind===kind&&!t.q.a?.lettering&&!throneStudy(id,t.q)&&
           (!!t.q.a?.inside===!!a.inside)&&(!post||!!t.q.a?.dais===!!a.dais)).map(t=>t.k)
         if(group.length>1)$('counter').textContent='细看 '+progress(group.indexOf(idx),group.length)
         series(group)
@@ -687,7 +812,8 @@ export class Interface{
       else if(idx===23){visit('金柱',24);visit('宝座',25);visit('藻井',26)}
       else if(idx===26){visit('殿内',23);visit('金柱',24);visit('宝座',25)}
       else{visit('御路',21);visit('石龙',22);visit('殿内',23)}
-      explore()
+      if(idx===23&&reading(id))byKey('楹联','couplets')
+      else explore()
     }else if(id===5&&[5,6].includes(idx)){
       title(idx===5?'九龙大石雕':'双龙与海水江崖',p.name,'殿后')
       up();visit('殿后',2);visit('石雕',5);visit('双龙',6);explore()
@@ -726,6 +852,7 @@ export class Interface{
       if(choices.length>3||id===35)explore()
       start()
     }
+    if(turnKey)row.querySelector('[data-turn="'+turnKey+'"]')?.focus({preventScroll:true})
     $('previous').title='上一站 · '+entry(this.neighbour(-1)).name
     $('next').title='下一站 · '+entry(this.neighbour(1)).name
     for(const btn of [$('previous'),$('next')])btn.setAttribute('aria-label',btn.title)
@@ -930,14 +1057,27 @@ export class Interface{
       extra.append(button('神武门 · 故宫博物院题字',()=>this.go(11,2),'outline'))
       b.append(extra,el('p','note','字形依据照片描摹或比照补绘。部分满、蒙文只模拟布局，尚待释读校勘。'),link('匾额与九龙壁的图像来源','CREDITS.html','source'))
     }else if(page==='room'){
+      const here=roomsInTour.indexOf(this.id)
+      if(here>=0){
+        const row=el('div','row adjacentRooms')
+        for(const d of [-1,1]){
+          const id=roomsInTour[(here+d+roomsInTour.length)%roomsInTour.length]
+          row.append(button((d<0?'上一殿':'下一殿')+' · '+entry(id).name,()=>this.go(id,detailIndex(id,'inside')),'outline'))
+        }
+        b.append(row)
+      }
       grid('进入明间',roomsInTour.map(i=>[i,'inside',entry(i).name]))
+      const letters=roomsInTour.filter(id=>reading(id))
+      grid('殿内楹联',letters.map(id=>[id,'couplets',entry(id).name]))
+      const seatViews=['leaves','poem','octagon','golden']
       for(const p of places){
         if(p.id===3)continue
-        const rows=placeRows(p.id).filter(a=>a.kind==='殿内与陈设'&&a.slug&&a.slug!=='inside').map(a=>[p.id,a.slug,a.title])
+        const rows=placeRows(p.id).filter(a=>a.kind==='殿内与陈设'&&a.slug&&a.slug!=='inside'&&!seatViews.includes(a.slug)).map(a=>[p.id,a.slug,a.title])
         if(rows.length)grid(p.name+' · 殿内细看',rows)
       }
       grid('太和殿 · 御座周围',[[3,24,'贴金云龙柱'],[3,25,'金漆宝座'],[3,26,'蟠龙藻井'],[3,'posts','明间六柱']])
-      grid('座屏与诗屏',looks.filter(a=>['leaves','poem','octagon','golden'].includes(a[1])).map(([id,slug,t])=>[id,slug,entry(id).name+' · '+t]))
+      grid('座屏与诗屏',looks.filter(a=>seatViews.includes(a[1])).map(([id,slug,t])=>[id,slug,entry(id).name+' · '+t]))
+      if(letters.length)b.append(readingCredit())
       b.append(el('p','note','室内陈设参照公开资料和全景。尺寸、背面及被遮挡的构件仍有推定。'))
     }else if(page==='vessel'){
       grid('门海 · 缸身、衔环与缸口',vessels.map(id=>[id,'vat',shortName(id)+' · 门海']))
@@ -969,6 +1109,12 @@ export class Interface{
         el('p','note',status+' 木框、彩饰和悬挂角度依据照片推定。'),link('底图、作者与改编说明','CREDITS.html#letters','source'))
     }else if(kind==='room'){
       b.append(el('p','',p.story),el('p','note','此视角呈现明间。柱距、家具比例与光线参考全景估计，屏后及两侧室内未完整重建。'))
+    }else if(a.lettering){
+      const text=a.story.match(/^「([^」]+)」[。]?\s*(.*)$/s)
+      if(text){
+        b.append(el('p','note','释文'),el('p','inscription',text[1]))
+        if(text[2])b.append(el('p','',text[2]))
+      }else b.append(el('p','',a.story))
     }else if(kind==='vessel'||kind==='study'){
       b.append(el('p','',a.story),el('p','note',kind==='study'?'轮廓与位置参照公开资料和全景，尺寸及遮挡处为推定。':'缸形、铺首和护栏参照公开照片。磨损和划痕为模拟，实际陈设可能随时间变动。'))
     }else{
@@ -977,14 +1123,24 @@ export class Interface{
     }
     if(id===19&&(a.inside||kind==='room'))b.append(link('座屏与陈设 · 材质和出处','CREDITS.html#yangxin','source'))
     if(id===21&&(a.inside||kind==='room'))b.append(link('皇极殿明间 · 材质与来源','CREDITS.html#huangji','source'))
-    if(id===3&&a.inside)b.append(link('金柱与宝座 · 制作依据','CREDITS.html#gold','source'))
+    if(a.lettering||reading(id)&&(kind==='room'||kind==='plaque'&&a.inside))b.append(readingCredit())
+    if(id===3&&a.inside&&!a.lettering)b.append(link('金柱与宝座 · 制作依据','CREDITS.html#gold','source'))
     if(a.ref&&panoUrl(a.ref))b.append(link('全景故宫 · '+a.ref+' ↗',panoUrl(a.ref),'source'))
     else if(a.ref==='石狮水法')b.append(link('北京市园林绿化局 · 图文参考 ↗',photographs[a.ref],'source'))
     else if(a.ref&&photographs[a.ref])b.append(link('实拍参考 · '+a.ref+' ↗',photographs[a.ref],'source'))
     else this.realLink(b,id,kind==='room'||a.inside)
     b.append(comparison(p),link('故宫博物院 · 建筑资料',sourceLink(p),'source'))
     const row=el('div','row')
-    if(id===3&&kind==='study'&&a.inside)row.append(button('看龙首',()=>this.go(3,24),'outline'),button('回明间',()=>this.go(3,23),'action'))
+    if(a.lettering&&reading(id)){
+      const leaves=reading(id).leaves
+      const current=detailIndex(id,slug),i=leaves.findIndex(t=>t.i===current)
+      const next=leaves[(i+1)%leaves.length]
+      row.append(button('回明间',()=>this.go(id,detailIndex(id,'inside')),'outline'),button((i<0?'先读':'再读')+next.title,()=>this.go(id,next.i),'action'))
+    }else if(throneStudy(id,q)){
+      row.append(button('回明间',()=>this.go(id,detailIndex(id,'inside')),'outline'),button('选景',()=>this.near(id),'action'))
+    }else if(reading(id)&&(kind==='room'||kind==='plaque'&&a.inside)){
+      row.append(button('看楹联',()=>this.go(id,reading(id).overview),'action'),button(kind==='room'?'殿目':'匾目',()=>this.album(kind),'outline'))
+    }else if(id===3&&kind==='study'&&a.inside)row.append(button('看龙首',()=>this.go(3,24),'outline'),button('回明间',()=>this.go(3,23),'action'))
     else if(kind==='study')row.append(button('回到建筑',()=>this.go(id),'outline'),button('选景',()=>this.near(id),'action'))
     else row.append(button('回到建筑',()=>this.go(id),'outline'),button('同类导览',()=>this.album(kind==='bronze'?'lion':kind),'action'))
     b.append(row)
@@ -1176,7 +1332,7 @@ export class Interface{
     }
     group('建筑与纹饰',[
       ['匾额寻踪',boards.length+' 方内外匾额',()=>this.album()],
-      ['殿内陈设',roomsInTour.length+' 处明间与御座',()=>this.album('room')],
+      ['殿内陈设','明间、楹联与御座',()=>this.album('room')],
       ['各处飞檐',roofStops.length+' 处檐角与脊兽',()=>this.corners()],
       ['建筑细看','御路石龙、金柱和藻井',()=>this.craft()],
       ['石雕与栏杆','御路石、望柱和须弥座',()=>this.collection('stone')],
@@ -1260,17 +1416,28 @@ export class Interface{
     const header=el('div','localHeader')
     header.append(title,top)
     b.append(header)
-    if(sideGates.length&&([3,4,5].includes(id)||isSideGate(id)))b.append(this.listRow('三台四门','两侧甬道、门窗与掖墙',()=>this.flankMenu()))
+    const book=reading(id)
+    const here=id===this.id?subject(id,this.idx):null
+    const indoors=id===this.id&&!this.api.pov()&&(here?.a?.inside||here?.kind==='room'||id===3&&this.idx===23)
     const groups=groupBy(items,v=>v.kind)
-    for(const [group,points]of groups){
-      const box=el('div','sides smallList')
+    if(sideGates.length&&([3,4,5].includes(id)||isSideGate(id))&&!indoors)b.append(this.listRow('三台四门','两侧甬道、门窗与掖墙',()=>this.flankMenu()))
+    const priority=book?[indoors?readingLabel:'沿途视角',readingLabel,'殿内与陈设','内外匾额']:[]
+    for(const group of new Set([...priority,...groups.keys()])){
+      const entries=groups.get(group)
+      if(!entries)continue
+      const letters=book&&group===readingLabel
+      const points=letters?letterRows(items,book):entries
+      const box=el('div','sides smallList'+(letters?' letterGrid':''))
       for(const {title,i}of points){
         const btn=button(title,()=>this.choose(id,i))
         btn.setAttribute('aria-current',String(id===this.id&&i===this.idx&&!this.api.pov()))
         box.append(btn)
       }
-      b.append(el('h3','localGroup',group),box)
+      const heading=el('h3','localGroup',group)
+      if(letters)heading.append(el('span','readOrder','面向御座 · 先右后左'))
+      b.append(heading,box)
     }
+    if(indoors&&[3,4,5].includes(id)&&sideGates.length)b.append(this.listRow('三台四门','两侧甬道、门窗与掖墙',()=>this.flankMenu()))
     if(inGarden(p)){
       const row=el('div','row')
       row.append(button('御花园 · 三路游览',()=>this.gardenMenu(),'outline'))
@@ -1360,11 +1527,13 @@ export class Interface{
     if(!base&&this.id===3&&id===3&&this.idx>=21&&this.idx<27){
       const i=this.idx,[title,description]=hallFocus[i-21]
       const body=this.panel(title,i<23?'太和殿  ·  汉白玉三台':'太和殿  ·  明间')
-      const note=i===24?'直径与数量据故宫博物院资料。龙首、宝珠、鳞片与柱脚据实景重绘，绕柱圈数、背面纹样、爪位和沥粉厚度为推定。':i<23?'台基总高依据故宫博物院公开资料。各段坡度和浮雕布局参照实景重新绘制。':'室内仅表现太和殿明间及周边。金柱数量和直径依据故宫博物院资料，横匾参照照片描摹，楹联按释文排写，陈设与照明为示意。'
+      const note=i===24?'直径与数量据故宫博物院资料。龙首、宝珠、鳞片与柱脚据实景重绘，绕柱圈数、背面纹样、爪位和沥粉厚度为推定。':i<23?'台基总高依据故宫博物院公开资料。各段坡度和浮雕布局参照实景重新绘制。':'室内仅表现太和殿明间及周边。金柱数量和直径依据故宫博物院资料，横匾参照照片描摹。陈设、照明和遮挡处细节为推定。'
       body.append(el('p','',description),el('p','note',note),link('故宫博物院 · 太和殿',sourceLink(p),'source'))
       const row=el('div','row')
       body.append(comparison(p))
+      if(i>=23&&reading(id))body.append(readingCredit())
       if(i>=23)body.append(link('金柱与宝座 · 制作依据','CREDITS.html#gold','source'),link('全景故宫 · 太和殿宝座 ↗',panoUrl('太和殿宝座'),'source'))
+      if(i===23&&reading(id))row.append(button('读楹联',()=>this.go(id,reading(id).overview),'outline'))
       row.append(button('建筑细看',()=>this.craft(),'outline'),button('看'+views(3)[i===26?21:i+1][0],()=>this.go(3,i===26?21:i+1),'action'))
       body.append(row);return
     }
@@ -1474,7 +1643,7 @@ export class Interface{
       ['触屏','单指拖动画面平移。双指捏合缩放，转动双指旋转，双击可放大。'],
       ['鼠标','拖动平移，右键拖动或按住 Shift 拖动旋转。滚轮对准要看的地方缩放，双击可放大。']
     ]
-    if(touch)gestures.reverse()
+    if(!touch)gestures.reverse()
     for(const row of gestures)add(...row)
     add('视角','侧边的“平移 / 旋转”显示当前拖动方式，点一下可切换。圆箭头回到当前视角起点，“全城”返回总览。')
     add('导览','按地点逛中轴与两翼，按主题找匾额、飞檐和铜器。选“本处”列出当前地点的全部视角。点左下角的名称读介绍。')

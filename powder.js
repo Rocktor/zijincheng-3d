@@ -122,8 +122,8 @@ async function load(gpu,world,tier){
     if(!profile){
       profile=miniMap(img)
       for(const m of world.loaded)if(m.geo.name===name){
-        world.loaded.delete(m);world.bytes-=m.data.byteLength;m.geo.cache[m.level]=null
-        if(m.buffer){gpu.gl.deleteBuffer(m.buffer);gpu.gl.deleteVertexArray(m.vao)}
+        world.loaded.delete(m);world.bytes-=m.data.byteLength+(m.index?.byteLength||0);m.geo.cache[m.level]=null
+        world.releaseBuffers(m,gpu.gl)
       }
     }
     upload(gpu,img)

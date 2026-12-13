@@ -1,4 +1,6 @@
-import {emulated,cachedCoverage,visibility,dimensions,idsVertex,idsFragment} from './coverage.js'
+import {emulated,visibility,dimensions,idsVertex,idsFragment} from './coverage.js'
+import {clippedDraw} from './indexed.js'
+import {waterWindows,reflectedTest} from './water.js'
 import {viewTest,shadowTest} from './visibility.js'
 import {resource} from './resource.js'
 import {engraving,carvingSize,styles} from './relief.js'
@@ -313,8 +315,10 @@ void main(){
     vec2 du=dFdx(uv),dv=dFdy(uv);
     bool east=world.x>200.,west=world.x< -70.;
     bool gate=west&&world.z> -166.;
-    vec2 px=vec2(east||west?1./1024.:1./1280.,0.),py=vec2(0.,gate?1./736.:east||west?1./1024.:1./1944.);
-    float detail=abs(seatReady-(gate?4.:west?3.:east?2.:1.))<.2?(1.-smoothstep(.0076,.023,max(length(du),length(dv)))):0.;
+    bool stateHall=abs(world.x)<6.6&&(abs(world.z+33.48)<8.12||abs(world.z-25.18)<7.29);
+    bool innerCourt=stateHall||abs(world.z+226.94)<7.81&&abs(world.x)<18.1;
+    vec2 px=vec2(east||west||innerCourt?1./1024.:1./1280.,0.),py=vec2(0.,gate?1./736.:east||west||innerCourt?1./1024.:1./1944.);
+    float detail=abs(seatReady-(stateHall?8.:innerCourt?7.:gate?4.:west?3.:east?2.:1.))<.2?(1.-smoothstep(.0076,.023,max(length(du),length(dv)))):0.;
     bool carpet=west?uv.y>.787:!east&&uv.x>.649&&uv.y>.471&&uv.y<.711;
     bool monogram=!west&&!east&&uv.x>.649&&uv.x<.776&&uv.y>.778&&uv.y<.861;
     vec3 under=carpet?vec3(.676,.196,.105):monogram?vec3(1.,.75,.259):vec3(.472,.242,.126)+tex*.122;
@@ -322,6 +326,10 @@ void main(){
       under=uv.y<.419&&uv.x<.397?vec3(.26,.19,.16):uv.x<.23&&uv.y<.576?vec3(.156,.253,.53):uv.y<.609&&uv.x<.398?vec3(.78,.544,.222):uv.y>.785?vec3(.677,.591,.464):uv.y>.591?vec3(.442,.27,.282):vec3(.432,.22,.121);
     }
     if(gate)under=world.z> -161.?vec3(.461,.317,.18):uv.x<.24&&uv.y<.53?vec3(.58,.41,.182):vec3(.263,.383,.284);
+    if(innerCourt){
+      carpet=false;monogram=false;
+      under=tint*(.61+.32*tex.g);
+    }
     base=under;
     if(detail>.001){
       vec3 tone=textureGrad(seatMap,uv,du,dv).rgb;
@@ -334,10 +342,14 @@ void main(){
       if(east)gain=uv.y<.26?vec3(.914,.856,.853):vec3(1.135,1.079,1.066);
       if(west)gain=uv.x>.236&&uv.x<.398&&uv.y>.425&&uv.y<.619?vec3(1.21,1.18,1.253):uv.y>.786?vec3(1.15,1.194,1.193):vec3(.939,1.034,1.005);
       if(gate)gain=world.z> -161.?vec3(.952,.941,.924):uv.x<.236&&uv.y>.688?vec3(.61,.674,.646):vec3(1.035,1.052,1.052);
+      if(innerCourt)gain=uv.y>.524&&uv.y<.879?vec3(1.08,1.117,1.161):vec3(1.048,1.076,1.166);
+      if(stateHall)gain=uv.y>.83?vec3(.872,.891,.938):uv.y>.178&&uv.y<.382?vec3(1.073,1.089,1.072):vec3(1.06,1.062,1.134);
       base=mix(under,tone*gain,detail);
       base*=.936+.108*noise(world.xy*87.61);
     }
     rough=carpet||monogram||west?.814:.466;brass=carpet||monogram||west?.064:.832;
+    if(innerCourt){brass=uv.x<.231&&uv.y>.23&&uv.y<.41?.04:.77;rough=.505;}
+    if(stateHall){bool matte=uv.y>.177&&uv.y<.381||uv.y>.83;rough=matte?.732:.422;brass=matte?.09:.723;}
     if(gate){bool metal=world.z> -161.;rough=metal?.465:.523;brass=metal?.779:.237;}
   }else if(m==98.||m==99.){
     vec2 stepUV=vec2(.00390625,0.);
@@ -886,6 +898,18 @@ void main(){
       brass=.61;
       float age=noise(st*52.72+noise(st*9.3)*.64);
       base*=1.-.246*smoothstep(.802,.975,age);
+      if(abs(world.x)<2.853&&abs(world.z+230.078)<.006&&world.y>7.84&&world.y<8.971){
+        // Chased scales along the gilded band below 正大光明.
+        // A continuous local field fades before it can sparkle on zoom.
+        vec2 q=world.xy*vec2(43.6,66.4);
+        float fade=1.-smoothstep(.22,1.08,length(fwidth(q)));
+        q+=vec2(.21*sin(world.y*29.),.243*sin(world.x*14.));
+        float f=fract(q.y),u=fract(q.x+.5*mod(floor(q.y),2.))-.5;
+        float line=abs(f-.259-1.85*u*u);
+        float flake=1.-smoothstep(.043,.21,line);
+        base*=1.+fade*(.059-.308*flake+.062*(.5-f));
+        rough+=.099*fade*flake;
+      }
     }else{
       rough=m==132.?.535:.611;
       if(m!=131.)base+=vec3(.021,.025,.031)*p;
@@ -1043,7 +1067,7 @@ void main(){
     }
     if(m>=86.&&m<=91.||m>=136.&&m<146.)irradiance+=vec3(.302,.262,.154);
     if(m==7.||m>=71.&&m<78.||m==24.||m==155.)irradiance+=vec3(.091,.116,.143)*inner;
-    if(m==8.||m==16.||m==154.||core&&m==158.){
+    if(m==8.||m==16.||m==154.||m==158.){
       float through=m==154.||m==158.?1.:doorEdge*(1.-smoothstep(4.379,4.491,P.y))*smoothstep(1.627,1.879,P.y);
       float paper=m==154.||m==158.?smoothstep(.43,.802,tex.g):1.-smoothstep(.23,.485,tex.r);
       base=mix(base,vec3(.803,.839,.93),through*paper);
@@ -1337,6 +1361,21 @@ void main(){
       env+=vec3(.249,.211,.146)*(.51*windowBand+.613*apertures+.21*glint);
       env+=vec3(.159,.163,.169)*pow(1.-view,3.);
       c=env*tint*vec3(1.14,1.201,1.324);
+      if(abs(world.z+230.47)<.36&&abs(abs(world.x)-5.815)<.82){
+        // Rectangular mirrors within the screens. An analytic image of
+        // the southern lattice changes with the reflected direction.
+        float t=8.69/max(.24,d.z);
+        vec2 r=P.xy+t*d.xy;
+        float entry=1.-smoothstep(2.04,2.76,abs(r.y-2.91));
+        float stiles=smoothstep(.031,.086,abs(fract(r.x*.567+.5)-.5));
+        float centre=1.-smoothstep(.22,.74,abs(abs(r.x)-3.69));
+        float smudge=noise(uv*vec2(11.13,5.53));
+        float light=entry*mix(.23,.94,stiles)*(1.-.78*centre);
+        c=vec3(.016,.022,.038)+vec3(.129,.176,.241)*light;
+        c+=vec3(.081,.063,.036)*centre;
+        c*=.681+.54*smudge+.037*noise(uv*254.);
+        c+=vec3(.083,.109,.114)*smoothstep(.37,.44,abs(uv.x-.5));
+      }
     }
     if(m==93.){
       float bay=pow(abs(cos((P.x+2.686)*.561)),12.);
@@ -1344,7 +1383,7 @@ void main(){
       float shade=1.-smoothstep(.02,1.016,max(abs(P.x)-3.31,P.z-.981));
       c+=vec3(.11,.127,.163)*(.081+.441*bay+.29*glint)*fade;
       c*=1.-.531*shade;
-      if(core&&mirror.z>0.&&mirrorLevel>8.4){
+      if(mirror.z>0.&&(core&&mirrorLevel>8.4||abs(mirrorLevel-3.263)<.02&&abs(P.z-world.z-226.94)<.03)){
         vec2 st=gl_FragCoord.xy*mirror.xy;
         vec2 seam=abs(fract(uv)-.5);
         float joint=smoothstep(.476,.5,max(seam.x,seam.y));
@@ -1772,12 +1811,22 @@ export class GPU{
       mesh.buffer=gl.createBuffer()
       gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buffer);gl.bufferData(gl.ARRAY_BUFFER,mesh.data,gl.STATIC_DRAW)
       mesh.vao=gl.createVertexArray();gl.bindVertexArray(mesh.vao)
+      if(mesh.index){
+        mesh.elements=gl.createBuffer()
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,mesh.elements)
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,mesh.index,gl.STATIC_DRAW)
+      }
       gl.vertexAttribPointer(0,3,gl.FLOAT,false,28,0)
       gl.vertexAttribPointer(1,2,gl.FLOAT,false,28,12)
       gl.vertexAttribPointer(2,4,gl.UNSIGNED_BYTE,false,28,20)
       gl.vertexAttribPointer(3,4,gl.UNSIGNED_BYTE,false,28,24)
       for(let i=0;i<4;i++)gl.enableVertexAttribArray(i)
     }else gl.bindVertexArray(mesh.vao)
+    if(mesh.index){
+      const type=mesh.index.BYTES_PER_ELEMENT===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT
+      if(!clippedDraw(gl,mesh,type,clip))gl.drawElements(gl.TRIANGLES,mesh.index.length,type,0)
+      return
+    }
     const count=mesh.data.length/7
     if(!clip||mesh.data.length<sectionWords*2||!this.occlude){
       gl.drawArrays(gl.TRIANGLES,0,count)
@@ -1850,7 +1899,7 @@ export class GPU{
     for(let i=0;i<use.length;i++)if(use[i]&&!allow[i])return this.main
     return pass
   }
-  pass(cam,visible,out,invert,mirror){
+  pass(cam,visible,out,invert,mirror,windows){
     const gl=this.gl,{span,dist,eye}=cam
     gl.bindFramebuffer(gl.FRAMEBUFFER,out.fb)
     gl.viewport(0,0,out.w,out.h)
@@ -1879,12 +1928,14 @@ export class GPU{
     const fog=weather?(this.snow?.00663:.00737)*(this.strong?1:.672):.00238
     gl.uniform4f(u.env,1/this.res,cam.walking?(weather?13:74):dist*(weather?.73:.79),
        cam.walking?(weather?fog:.00168):Math.min(fog,(weather?.267:.154)/span),invert?0:1)
-    const passes=invert?null:viewTest(cam)
+    // Apply the reflected camera's frustum. Mirroring only the eye is
+    // insufficient: up and forward have flipped vertically as well.
+    const passes=invert?reflectedTest(cam,this.mirrorLevel,windows):viewTest(cam)
     let isCarved=false
     gl.uniform1f(u.carved,0)
     for(const m of visible){
       if(passes&&m.bounds&&!passes(m.bounds))continue
-      if(invert&&(!m.geo.cast||Math.hypot(m.geo.x-cam.x,m.geo.z-cam.z)>168+m.geo.r))continue
+      if(invert&&(!m.geo.cast||m.bounds&&m.bounds[4]<this.mirrorLevel-.02||Math.hypot(m.geo.x-cam.x,m.geo.z-cam.z)>168+m.geo.r))continue
       // The long and paired stones share a texture unit. They are
       // bound only in the draw calls which actually sample each relief.
       if(m.geo.name==='六龙丹陛石'||m.geo.name==='龙凤御路石'||m.geo.name==='九龙大石雕'){
@@ -1906,7 +1957,7 @@ export class GPU{
       }
       if(isCarved!==!!m.geo.spout){isCarved=!isCarved;gl.uniform1f(u.carved,isCarved?1:0)}
       const draw=selected?.get(m)
-      if(!draw)this.draw(m,true)
+      if(!draw)this.draw(m,true,m.index?passes:undefined)
       else if(draw.n){
         gl.bindVertexArray(m.vao)
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,this.selectBuf)
@@ -1976,7 +2027,13 @@ export class GPU{
     const snap=x=>Math.round(x/tile)*tile
     const region=cam.walking?[snap(cam.eye[0]),snap(cam.eye[2]),width]:[snap(cam.x),snap(cam.z),width]
     const id=key+' '+region
-    if(this.coverKey===id)return
+    const roofs=visible.filter(m=>{
+      const a=m.geo
+      return a.cast&&!a.leaves&&Math.abs(a.x-region[0])<=width*.5+a.r&&Math.abs(a.z-region[1])<=width*.5+a.r
+    })
+    if(this.coverKey===id&&roofs.length===this.roofCount&&roofs.every(m=>m.coverTag===this.coverTag))return
+    this.coverTag={};this.roofCount=roofs.length
+    for(const m of roofs)m.coverTag=this.coverTag
     this.region=region;this.coverKey=id
     gl.bindFramebuffer(gl.FRAMEBUFFER,fb)
     gl.viewport(0,0,size,size)
@@ -1984,10 +2041,7 @@ export class GPU{
     const {p,u}=this.depth
     gl.useProgram(p);gl.uniform3fv(u.rect,region);gl.uniform3fv(u.skyDir,[0,1,0])
     gl.uniform1f(u.rollFade,this.rollFade)
-    for(const m of visible){
-      const a=m.geo
-      if(a.cast&&!a.leaves&&Math.abs(a.x-region[0])<=width*.5+a.r&&Math.abs(a.z-region[1])<=width*.5+a.r)this.draw(m,true)
-    }
+    for(const m of roofs)this.draw(m,true)
     gl.bindFramebuffer(gl.FRAMEBUFFER,null)
   }
   async prepareCoverage(cam,visible){
@@ -1999,9 +2053,23 @@ export class GPU{
   }
   render(world,cam,visible){
     const {w,h,span,dist}=cam,gl=this.gl
-    world.evict(m=>{
-      if(m.buffer){gl.deleteBuffer(m.buffer);gl.deleteVertexArray(m.vao)}
-    },this.memory)
+    // Once outside the northern courts, give buffers of the garden
+    // back to the driver. A modest hysteresis prevents cache churn at
+    // the boundary. Never release current views or hidden sun casters.
+    const away=this.visitedGarden&&(cam.z> -231||Math.abs(cam.x)>226)
+    if(cam.z< -333&&Math.abs(cam.x)<130)this.visitedGarden=true
+    if(away)this.visitedGarden=false
+    world.primeHill?.(cam,this)
+    let limit=this.memory
+    if(away){
+      let active=0
+      for(const m of world.loaded){
+        if(m.stamp===world.frame)active+=m.data.byteLength+(m.index?.byteLength||0)
+        else if(m.geo.z< -333&&Math.abs(m.geo.x)<130&&m.buffer)world.releaseBuffers(m,gl)
+      }
+      limit=Math.min(limit,active+12e6)
+    }
+    world.evict(m=>world.releaseBuffers(m,gl),limit)
     const [W,H]=dimensions(this.low,w,h)
     if(this.canvas.width!==W||this.canvas.height!==H){this.canvas.width=W;this.canvas.height=H}
     this.near=Math.max(.075,cam.dist*.00425)
@@ -2021,10 +2089,15 @@ export class GPU{
     this.rollFade=smoothstepJS(.017,.046,span/h)
     const projects=shadowTest(rect,sun)
     const casters=visible.filter(m=>m.geo.cast&&(!m.bounds||projects(m.bounds)))
-    const key=[this.dusk,this.rollFade,...rect,...casters.map(t=>t.geo.key*4+t.level).sort((a,b)=>a-b)].join(',')
+    const key=[this.dusk,this.rollFade,...rect].join(',')
     gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,this.skies[this.dusk])
     gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL)
-    if(this.key!==key){
+    // Mesh identity includes the actual generation after asynchronous
+    // upgrades. Tag the exact set rather than sorting a thousand numeric
+    // keys into a string for every pointer move.
+    if(this.key!==key||casters.length!==this.casterCount||casters.some(m=>m.shadowTag!==this.shadowTag)){
+      this.shadowTag={};this.casterCount=casters.length
+      for(const m of casters)m.shadowTag=this.shadowTag
       this.key=key;this.rect=rect
       gl.bindFramebuffer(gl.FRAMEBUFFER,this.fb)
       gl.viewport(0,0,this.res,this.res);gl.clear(gl.DEPTH_BUFFER_BIT)
@@ -2038,7 +2111,7 @@ export class GPU{
       for(const m of casters)if(m.geo.leaves)this.draw(m,true,projects)
       gl.disable(gl.POLYGON_OFFSET_FILL);gl.bindFramebuffer(gl.FRAMEBUFFER,null)
     }
-    if(this.wet||this.snow)this.shelter(cam,visible,this.dusk+' '+this.rollFade+' '+visible.filter(t=>t.geo.cast&&!t.geo.leaves).map(t=>t.geo.key*4+t.level).sort((a,b)=>a-b).join(','))
+    if(this.wet||this.snow)this.shelter(cam,visible,this.dusk+' '+this.rollFade)
     const river=(1-smoothstepJS(202,258,span))*smoothstepJS(0,1,cam.eye[1])*
       Math.max(smoothstepJS(257,316,cam.z),smoothstepJS(275,335,Math.abs(cam.x)),smoothstepJS(370,431,-cam.z))
     const puddles=this.wet?(1-smoothstepJS(135,214,span))*(1-smoothstepJS(13,26,cam.y))*smoothstepJS(.1,1.2,cam.eye[1]):0
@@ -2046,17 +2119,31 @@ export class GPU{
     // can be in frame. A separate, clipped pass reflects the actual posts.
     const floor=cam.courtInterior&&(cam.pitch>-.023||cam.y<12.9)&&cam.pitch+.51/cam.lens>0.
     const garden=cam.z< -385&&cam.z> -429&&Math.abs(Math.abs(cam.x)-53.5)<25&&span<56
-    this.mirrorLevel=floor?8.48:garden?.095:river>0?-1.04:0
+    const palaceFloor=cam.lining?.id===7?cam.lining.y-(3.793-.019)*cam.lining.S:0
+    const polished=palaceFloor>0&&cam.eye[1]>palaceFloor+.17&&
+      cam.pitch+Math.atan((1-cam.vp)/cam.lens)>Math.atan2(cam.eye[1]-palaceFloor,Math.max(2.2,cam.dist+3.74))
+    this.mirrorLevel=floor?8.48:polished?palaceFloor:garden?.095:river>0?-1.04:0
     const underSky=cam.pitch+.54/cam.lens>0||cam.eye[1]<1
-    const mirror=cam.courtInterior?(floor?1:0):garden?(underSky?1:0):river>0?river:puddles
+    const mirror=cam.lining?(polished?1:0):cam.courtInterior?(floor?1:0):garden?(underSky?1:0):river>0?river:puddles
     // With the river plane at -1.04, only material 14 can sample the
     // reflection. The floor and puddle branches use different planes.
     // Main-pass coverage already accounts for cutouts and occlusion.
-    const dryRiver=mirror&&this.mirrorLevel===-1.04&&this.occlude&&
-      cachedCoverage(this,cam,visible,W,H)?.materials?.[M.water]===0
-    const ref=mirror&&!dryRiver?this.target('reflection',Math.max(1,Math.round(W*.422)),Math.max(1,Math.round(H*.422)),4):null
-    if(ref)this.pass(cam,visible,ref,true,0)
+    // On emulated WebGL do the already-required coverage pass first.
+    // This also skips reflection on changed cameras with no visible
+    // water. The main pass reuses the exact same coverage by identity.
     const target=this.target('output',W,H,6)
+    const rw=Math.max(1,Math.round(W*.422)),rh=Math.max(1,Math.round(H*.422))
+    const riverPass=mirror&&this.mirrorLevel===-1.04
+    const windows=riverPass?waterWindows(cam,visible,rw,rh):null
+    const dryRiver=riverPass&&(windows?.length===0||this.occlude&&
+      visibility(this,cam,visible,target)?.materials?.[M.water]===0)
+    const ref=mirror&&!dryRiver?this.target('reflection',rw,rh,4):null
+    if(away&&!ref&&this.reflection){
+      const {color,depth,fb}=this.reflection
+      gl.deleteFramebuffer(fb);gl.deleteTexture(color);gl.deleteTexture(depth)
+      this.reflection=null
+    }
+    if(ref)this.pass(cam,visible,ref,true,0,windows)
     this.pass(cam,visible,target||{w:W,h:H,fb:null},false,ref?mirror:0)
     if(target){
       const back=(this.wet||this.snow||this.fountain)?this.target('still',W,H,8):null

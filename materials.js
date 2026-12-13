@@ -2,7 +2,6 @@ import {couplets,encomium,outerHuangji} from './words.js'
 import {wellPaint} from './well-paint.js'
 import {gardenPaint} from './garden-paint.js'
 import {bridgeMaps} from './bridge-relief.js'
-import {motto} from './court.js'
 import {M,TAU,rng} from './geometry.js'
 // Painted patterns are generated here. The north inscription is sampled separately.
 import {paintBoard,layer,signs} from './tablet.js'
@@ -516,12 +515,18 @@ export function* prepareTextures(input){
     ctx.fillText(c,x,y+size*.047)
     ctx.restore()
   }
-  // Paired hanging scrolls share 4x4 grids. Keep a separate character
-  // per cell so the eye can read each column under perspective.
+  // In four halls actual ink is drawn from the full, unbroken leaf.
+  // Here only the backing and its gentle variation are painted.
   for(let [n,lanes] of couplets.entries())for(const [side,words] of lanes.entries()){
     const b=n===0?'#fbc251':n===1?'#ffbe3e':n===2?'#edbd6a':n===5?'#d2b171':'#dca96a'
     fill(b)
-    for(const [j,c] of [...words].entries())letter(c,32+(j%4)*64,32+Math.floor(j/4)*64,n===1?59:57)
+    if(n<=3){
+      // Qianqing's lettering is an independent mesh, drawn in the area
+      // of this unprinted gold leaf ground. Match the entry colour ramp.
+      const grade=ctx.createLinearGradient(0,0,0,256)
+      grade.addColorStop(0,n<2?'#d8a442':'#bd9857');grade.addColorStop(.7,n<2?'#ecbb58':'#d5b26e');grade.addColorStop(1,n<2?'#d4a345':'#c9a56a')
+      ctx.fillStyle=grade;ctx.fillRect(0,0,256,256)
+    }else for(const [j,c] of [...words].entries())letter(c,32+(j%4)*64,32+Math.floor(j/4)*64,n===1?59:57)
     glaze(n<2?M.legend+n*2+side:M.scrolls+(n-2)*2+side,5,4)
   }
   // Woven wave bands and a blue fret surround a cloud medallion carpet.
@@ -755,8 +760,9 @@ export function* prepareTextures(input){
 
 
   for(let i=1;i<3;i++){
-    fill('#ffc85a')
-    for(const [j,c] of [...motto[i]].entries())letter(c,32+(j%4)*64,32+Math.floor(j/4)*64,57)
+    const grade=ctx.createLinearGradient(0,0,0,256)
+    grade.addColorStop(0,'#d0a045');grade.addColorStop(.7,'#e2b151');grade.addColorStop(1,'#cc9a3a')
+    ctx.fillStyle=grade;ctx.fillRect(0,0,256,256)
     glaze(M.legend+i+3,7,4)
   }
   // The wainscoting seen behind the crane. One seamless run of

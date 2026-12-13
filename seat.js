@@ -327,7 +327,7 @@ export function throne(g,l){
 }
 
 async function load(gpu,world,region){
-  const blob=await resource(region===5?'./assets/frame-yangxing.webp':region===6?'./assets/frame-yangxin.webp':region===4?'./assets/yangxinmen.webp':region===3?'./assets/yangxin.webp':region===2?'./assets/huangji.webp':'./assets/carved-seat.webp',r=>r.blob())
+  const blob=await resource(region===8?'./assets/harmony-relief.webp?v=af43701092b9':region===7?'./assets/qian-screen.webp?v=359fcf16706e':region===5?'./assets/frame-yangxing.webp':region===6?'./assets/frame-yangxin.webp':region===4?'./assets/yangxinmen.webp':region===3?'./assets/yangxin.webp':region===2?'./assets/huangji.webp':'./assets/carved-seat.webp',r=>r.blob())
   let img
   try{img=await createImageBitmap(blob,{premultiplyAlpha:'none',colorSpaceConversion:'none'})}
   catch{
@@ -347,8 +347,8 @@ function install(gpu,world,region,img,primer){
       contours=new Uint8Array(CW*CH)
       for(let j=0;j<contours.length;j++)contours[j]=Math.min(255,Math.max(0,(pixels[j*4]-56)*1.68))
       for(const m of world.loaded)if(m.geo.name==='金漆宝座'&&m.level>1||m.geo.name==='蟠龙藻井'&&m.level>0){
-        world.loaded.delete(m);world.bytes-=m.data.byteLength;m.geo.cache[m.level]=null
-        if(m.buffer){gpu.gl.deleteBuffer(m.buffer);gpu.gl.deleteVertexArray(m.vao)}
+        world.loaded.delete(m);world.bytes-=m.data.byteLength+(m.index?.byteLength||0);m.geo.cache[m.level]=null
+        world.releaseBuffers(m,gpu.gl)
       }
     }
     const gl=gpu.gl
@@ -373,7 +373,7 @@ export function trackSeat(gpu,world,c,visible,redraw){
   if(!gl)return
   const focus=c.span<19&&!c.lining&&!c.courtInterior&&visible.find(m=>
     m.level>1&&plateRegion(m.geo.tablet?.i)&&Math.hypot(c.x-m.geo.x,c.z-m.geo.z)<6.625)
-  const region=gpu.nextSeat=focus?plateRegion(focus.geo.tablet.i):c.lining?.id===19?3:c.lining?.id===21?2:c.courtInterior?1:
+  const region=gpu.nextSeat=focus?plateRegion(focus.geo.tablet.i):c.lining?.id===4||c.lining?.id===5?8:c.lining?.id===7?7:c.lining?.id===19?3:c.lining?.id===21?2:c.courtInterior?1:
     !c.lining&&c.span<37&&Math.abs(c.x+109.18)<16&&Math.abs(c.z+162.93)<8.9?4:0
   if(!region||region===1&&!visible.some(m=>m.geo.name==='金漆宝座'||m.geo.name==='蟠龙藻井'||m.geo.name==='宝座前陈设'||m.geo.tablet?.inside)){
     if(gpu.seatMap&&!gpu.seatTimer)gpu.seatTimer=setTimeout(()=>{

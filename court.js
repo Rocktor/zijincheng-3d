@@ -1,4 +1,5 @@
 import {M,C,TAU,sides,norm,add,mul,mix,rng} from './geometry.js'
+import {inkFace} from './brush.js'
 import {plaque} from './tablet.js'
 import {uvAt} from './domains.js'
 import {throne} from './seat.js'
@@ -35,12 +36,13 @@ function inscriptions(g,l){
     g.rod([v*2.19,10.466,z-.047],[v*2.19,10.543,z-.047],.029,old,G)
     g.box(X,Y,Z-.103,W,H,.13,rose,M.wood)
     surround(g,X,Y,Z-.014,W,H,.053,old)
-    const d=.502
-    face(g,X,Y+.053,Z+.012,W-.099,H-.103,G,leaf)
-    for(let j=0;j<14;j++){
-      const U=(j%4)*.25,V=Math.floor(j*.25)*.25
-      face(g,X,Y+H-.214-(j+1)*d,Z+.017,.61,d,M.legend+(v>0?5:4),C.white,[U,V,U+.25,V+.25])
-    }
+    const k=v>0?1:0
+    face(g,X,Y+.052,Z+.012,W-.1,H-.102,M.foil,0xcb9741)
+    surround(g,X,Y+.076,Z+.013,.85,H-.152,.014,0x9c5d28,M.foil)
+    surround(g,X,Y+.096,Z+.014,.788,H-.192,.019,0xe6b967,M.foil)
+    // Full leaf and seal pair in the historic order. Do not refit
+    // individual characters to a grid or to a modern font.
+    inkFace(g,306+k,M.legend+4+k,X,Y+.113,Z+.016,.728,H-.226)
     if(l>1){
       const {thread}=sculpt(g,1,l,G)
       for(let j=0;j<3;j++){
@@ -441,6 +443,7 @@ export function court(g){
   furnishings(g)
   plaque(g,36,0,8.943,boardZ,6.102,2.104,.027)
   g.piece('建极绥猷',0,5.261,-12.387,7.647,0,(m,d)=>m.at(0,-5.261,12.387,0,()=>inscriptions(m,d)),1.4,7)
+  g.pieces.at(-1).inkVolume=3
   g.piece('金漆宝座',0,platform+1.916,seatZ,3.814,0,(m,d)=>m.at(0,-1.898,0,0,()=>throne(m,d)),1.12,4)
   g.piece('宝座前陈设',0,1.818,-2.98,8.725,0,(m,d)=>m.at(0,-1.818,2.98,0,()=>approach(m,d)),1.01,3)
   for(const a of g.pieces)if(roomExtents[a.name])a.half=roomExtents[a.name]

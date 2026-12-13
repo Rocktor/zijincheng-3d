@@ -95,7 +95,7 @@ export function rockery(g,{field=crags,box=[-26.19,-.72,-5.962,52.3,10.21,14.233
  }
  if(shape)for(let k=1;k<nz-1;k++)for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){
    const a=k*dz+j*dy+i
-   V[a]=shape(X+i*step,Y+j*step,Z+k*step,V[a],step)
+   V[a]=shape(X+i*step,Y+j*step,Z+k*step,V[a],step,i,j,k)
  }
  // Retain only components that have a path down into the bank. The
  // smallest isolated chips otherwise survive as unsupported triangles.
@@ -117,13 +117,16 @@ export function rockery(g,{field=crags,box=[-26.19,-.72,-5.962,52.3,10.21,14.233
  // Average all edge crossings in a cell. Centre differences provide
  // normals at either end so a sloping cavity has true interior light.
  const corners=[0,1,dy,dy+1,dz,dz+1,dz+dy,dz+dy+1]
- const stride=[1,dy,dz],points=new Array(n)
+ // A quad references at most one previous z layer. A two-slice ring
+ // bounds the number of live point arrays on a close-up of Duixiu Shan.
+ const stride=[1,dy,dz],size=2*dz,points=new Array(size)
+ const patch=[0,0,1,1],tones=[0,0,0,0],normals=[null,null,null,null]
  const value=(i,v)=>V[clamp(i+v,0,n-1)]??V[i]
  for(let k=0;k<nz-1;k++)for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){
     const a=k*dz+j*dy+i
     let mask=0
     for(let m=0;m<8;m++)if(V[a+corners[m]]<0)mask|=1<<m
-    if(mask===255||mask===0)continue
+    if(mask===255||mask===0){points[a%size]=null;continue}
     let count=0,x=0,y=0,z=0,u=0,v=0,w=0
     for(const [left,right] of edges){
        const l=a+corners[left],r=a+corners[right]
@@ -143,12 +146,14 @@ export function rockery(g,{field=crags,box=[-26.19,-.72,-5.962,52.3,10.21,14.233
     const h=noise(Q[0]*.698,Q[1]*.728,Q[2]*.732)
     const tone=clamp(.843+.139*h+N[1]*.146+Q[1]*.017,.483,1.123)
     const A={p:Q,n:N,c:tone}
-    points[a]=A
+    points[a%size]=A
     for(let t=0;t<3;t++){
        if((mask&1)===((mask>>(1<<t))&1))continue
-       const [x,y]=axes[t],B=points[a-stride[x]],C=points[a-stride[x]-stride[y]],D=points[a-stride[y]]
+       const [x,y]=axes[t],B=points[(a-stride[x])%size],C=points[(a-stride[x]-stride[y])%size],D=points[(a-stride[y])%size]
        if(!(B&&C&&D))continue
-       g.quad(A.p,B.p,C.p,D.p,tint,L?M.karst:M.plain,[0,0,1,1],[tone,B.c,C.c,D.c],[N,B.n,C.n,D.n])
+       tones[0]=tone;tones[1]=B.c;tones[2]=C.c;tones[3]=D.c
+       normals[0]=N;normals[1]=B.n;normals[2]=C.n;normals[3]=D.n
+       g.quad(A.p,B.p,C.p,D.p,tint,L?M.karst:M.plain,patch,tones,normals)
     }
  }
 }

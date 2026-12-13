@@ -44,6 +44,7 @@ function meshes(o){
 }
 function silhouette(o,detail,showStuds=false){
   const g=new Mesh(+detail)
+  g.openingInk=true
   g.openingStuds=showStuds
   // Distant profiles retain their stepped and scalloped outlines. Bound
   // circumferential tessellation, especially for the repeated bronze pieces.
@@ -167,6 +168,24 @@ function openingUV(chart,mat,u,v){
   if(chart==='gate'){
     if(mat===M.chased)return [400*u,288*v]
     if(mat===layer(41))return [1+154*u,306+185*v]
+    return
+  }
+  if(chart==='taihe'||chart==='zhonghe'||chart==='baohe'){
+    const code=chart==='taihe'?4:chart==='zhonghe'?0:2
+    if(mat===M.legend+code||mat===M.legend+code+1)return [387+(mat-M.legend-code)*63+57*u,6+500*v]
+    if(chart==='taihe'){
+      const q=artUV(mat,u,v)
+      if(q)return [q[0]*382/512,q[1]]
+    }else if(mat===layer(chart==='zhonghe'?38:39))return [4+375*u,4+137*v]
+    else if(mat===M.chased)return [6+364*u,146+364*v]
+    return
+  }
+  if(chart==='qian'){
+    if(mat===M.chased)return [127+256*u,156+256*v]
+    if(mat===M.powder)return [126+260*u,99+50*v]
+    if(mat===layer(37))return [128+256*u,6+87*v]
+    if(mat>=M.scrolls&&mat<M.scrolls+4)
+      return [[4,451,65,390][mat-M.scrolls]+57*u,6+500*v]
     return
   }
   if(chart==='west'){
@@ -302,7 +321,10 @@ function predict(stream,n,m){
 }
 const pending=Object.create(null),separate=[]
 const palettes=JSON.parse(read(home+'palettes.json','utf8'))
-const colors=palettes.sha===sha(skin)?palettes.bank.map(([keys,b,kind])=>[new Set(keys),Buffer.from(b,'base64'),kind]):[]
+const colors=palettes.sha===sha(skin)?palettes.bank.map(([keys,b,kind])=>{
+  const image=Buffer.from(b,'base64')
+  return [new Set(keys),image,kind,!kind&&palettes.entrySheets?.[sha(image)]]
+}):[]
 function save(id,part){pending[id]=part}
 function publish(id,part,cameras){
   const {stream,artwork,mode,inside}=part
@@ -310,7 +332,10 @@ function publish(id,part,cameras){
   const n=stream.readUInt32LE(16),m=stream.readUInt32LE(20),o=24+6*m+9*n
   const used=new Set(stream.subarray(o,o+n))
   const garden=[...used].some(m=>m>=M.parkGold&&m<=M.parkJoint||m>=M.springFeng)
-  const color=colors.find(([keys,,kind])=>(!kind||id==='44'&&kind==='tianyi')&&[...used].every(k=>keys.has(k)))?.[1]||skin
+  // A reduced ordinary sheet is tied to this exact entrance and mask.
+  // Custom palettes keep their priority. Never substitute an interior.
+  const mask=[...used].sort((a,b)=>a-b).join()
+  const color=colors.find(([keys,,kind,scope])=>(!scope||!inside&&scope[id]===mask)&&(!kind||id==='44'&&kind==='tianyi')&&[...used].every(k=>keys.has(k)))?.[1]||skin
   const footer=Buffer.alloc(13)
   footer.writeUInt32LE(artwork.length,0)
   footer.writeUInt32LE(detail.length,4)
@@ -744,7 +769,7 @@ for(const p of landmarks){
         if(part.tablet?.inside||part.hall||/御座|宝座|陈设|明间天花|贴金柱|八角藻井|云龙柱|建极绥猷|蓝地珐琅器|仙鹤与海水|盘龙香亭|甪端香熏|宝象与嵌饰|蟠龙藻井/.test(part.name))list.push(silhouette(part,0).data)
       }
     }
-    if(list.length)save(id+'i',encode([...list,...posts],inside.slice(1,4),false,[3,19,21].includes(id)?M.powder:ink,true,0,id===19?'west':id===21?'east':null))
+    if(list.length)save(id+'i',encode([...list,...posts],inside.slice(1,4),false,[3,4,5,7,19,21].includes(id)?M.powder:ink,true,0,id===3?'taihe':id===4?'zhonghe':id===5?'baohe':id===7?'qian':id===19?'west':id===21?'east':null))
     if(id===3)for(const [suffix,chart] of [['d','head'],['c','hand'],['f','base']]){
       save(id+suffix,encode([...list,...close],inside.slice(1,4),false,M.powder,true,0,chart))
     }

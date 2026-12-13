@@ -3,7 +3,7 @@ Uses the same material generator and font setup as tools/swatches.py.
 Writes only the local authoring data file. Run at authoring time.
 """
 from pathlib import Path
-import os, json, threading, base64, hashlib
+import os, sys, json, threading, base64, hashlib
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
 base=Path(__file__).resolve().parent
@@ -26,7 +26,8 @@ with sync_playwright() as p:
     page=b.new_page()
     page.goto('http://127.0.0.1:%d/'%srv.server_port)
     data=page.evaluate("""async()=>{
-      const {textures}=await import('./materials.js'),{letters}=await import('./tablet.js')
+      const {textures}=await import('./materials.js'),{letters,layer}=await import('./tablet.js')
+      const {flanks}=await import('./court-plan.js')
       const {inscription}=await import('./inscription.js'),{ceramicRelief}=await import('./screen.js')
       const [stone,tiles]=await Promise.all([inscription(),ceramicRelief(),letters(),document.fonts.load('48px Brush','太和殿'),document.fonts.load('48px Kai','紫禁城宮門')])
       const raw=textures(stone,tiles)
@@ -67,6 +68,13 @@ with sync_playwright() as p:
           }
         }
       }
+      // The four court gate signs have separate high-resolution cards.
+      // Their material IDs still belong to the sheet coverage test. Keep
+      // the same tile size and positions, reserving more detail for the
+      // surrounding gates than the generic pavilion fallback. A future
+      // unlisted material forces the existing full-sheet fallback.
+      const cards=flanks.map(({sign})=>layer(sign))
+      bank.a40_94=sheet([0,1,2,3,4,5,6,7,8,12,15,16,17,18,19,21,23,24,26,27,67,130,132,159,160,...cards],40,.94)
       // Tianyi Gate also supplies the garden's ground-level entrance.
       bank.tianyi=sheet([0,1,2,3,4,5,6,7,12,15,17,18,19,21,22,24,26,27,31,64,67,68,110,130,132],40,.70)
       // Garden courtyard palettes use the same 16-column layout as
@@ -88,6 +96,10 @@ palettes=json.loads(file.read_text())
 digest=hashlib.sha256((dist/'assets/swatch.webp').read_bytes()).hexdigest()[:12]
 assert palettes['sha']==digest,'Generate the standard palette banks before painting the pavilions.'
 bank=[p for p in palettes['bank'] if len(p)==2]
+if '--gates-only' in sys.argv:
+    # Replacing just this bank leaves every unrelated painted tile intact.
+    bank=[p for p in palettes['bank'] if len(p)==2 or p[2]!='a40_94']
+    data={'a40_94':data['a40_94']}
 for key in sorted(data,key=lambda k:-len(data[k][1])):
     print(key,len(base64.b64decode(data[key][1])))
     bank.append(data[key]+[key])

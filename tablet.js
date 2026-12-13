@@ -1,6 +1,7 @@
 import {C,M,TAU,sides,norm,cross,sub,add,mul,clamp,tip} from './geometry.js'
 import {uvAt} from './domains.js'
 import {resource} from './resource.js'
+import {bandGold,readForms} from './brush.js'
 import {carvedBorder} from './scrollframe.js'
 import {sculpt} from './ceramic.js'
 import {tianyiFrame,mark} from './tianyi-frame.js'
@@ -17,24 +18,8 @@ const gilt=0xffd069,amber=0xc58338,rose=0xb72921,midnight=0x13234b
 const forms=new Map()
 export const layer=i=>i>=65?M.courtGate+i-65:i>=56?M.parkText+i-56:i>=54?M.readingRoom+i-54:i>=51?M.innerGate+i-51:i===50?M.natureText:i===49?M.sign+1:i<=32?M.sign+i:i>45?M.gardenText+i-46:M.extra+i-33
 export function decodeLetters(buffer){
- const data=new DataView(buffer)
- let n=0
- const word=()=>{const v=data.getUint16(n,true);n+=2;return v}
- if(word()!==0x4a5a||word()!==1)throw Error('无法识别题字数据')
- const count=word(),found=new Map()
- for(let j=0;j<count;j++){
-   const id=word(),N=word(),shapes=[]
-   for(let k=0;k<N;k++){
-     const r=word(),f=word()
-     const rings=Array.from({length:r},word),V=rings.reduce((n,a)=>n+a,0)
-     const xy=Array.from({length:V},()=>[word()/65535,word()/65535])
-     const triangles=Uint16Array.from({length:f},word)
-     if(f%3||triangles.some(index=>index>=V))throw Error('题字网格有误')
-     shapes.push({rings,xy,triangles})
-   }
-   found.set(id,shapes)
- }
- if(n!==data.byteLength||signs.some((v,i)=>v&&!found.get(i)?.length))throw Error('题字数据不全')
+ const found=readForms(buffer),count=found.size
+ if(signs.some((v,i)=>v&&!found.get(i)?.length))throw Error('题字数据不全')
  forms.clear()
  for(const [id,paths] of found)forms.set(id,paths)
  return count
@@ -60,7 +45,7 @@ export function pigment(i){
  if(i===41)return [0x303c6d,0xe5ba67,0x894637]
  if(i===10)return [0x1c2e78,0xd8a64e,0xa43625]
  if(i===9)return [0xc9b89f,0x4d3019,0x976842]
- if(i===37)return [0x171d1f,0xf0d69b,0x4d271e]
+ if(i===37)return [0x151c23,0xdec186,0x583820]
  if(i===42)return [0xba693c,0x221311,0x712e20]
  if(i===40)return [0xe4c896,0x211e19,0x965038]
  if(i===43)return [0xb98d5f,0x221b1a,0x764328]
@@ -387,14 +372,34 @@ function panel(g,l,i,w,h){
    }
    return
  }
+ if(i===37){
+   // Photographed profile, from the painted reveal to the outer edge.
+   // Two small rectangular retainers under the frame, no bosses.
+   for(const [a,b,u,v,c,m] of [
+     [-.003,.027,-.003,.014,0x6e391e,M.vermilion],
+     [.027,.044,.014,.024,0xb78547],[.044,.056,.024,.017,0x744020,M.board],
+     [.056,.122,.017,.054,0xd3b175],[.122,.148,.054,.036,0x95613b],
+     [.148,.17,.036,.028,0x67351e,M.vermilion],[.17,.194,.028,.041,0x9a643d,M.board],
+     [.194,.219,.041,.063,0xc8a068],[.219,.26,.063,.073,0xe1c489],
+     [.26,.299,.073,.041,0xc3a270],[.299,.313,.041,.029,0x8b623d],
+     [.313,.313,.029,rear,0x745326,M.board]
+   ])rim(a,b,u,v,c,m)
+   for(const v of sides){
+     const x=v*w*(v<0?.339:.305)
+     g.rod([x,-h*.703,.083*Z],[x*.994,-h*.839,.105*Z],.016*Z,0x7e3d20,M.vermilion,6)
+     g.rod([x*.994,-h*.839,.105*Z],[x*.992,-h*.839,-.094*Z],.016*Z,0x764326,M.vermilion,6)
+   }
+   bandGold(g,305,0,-h*.5,.004,w,h,0xc4aa75,l)
+   return
+ }
  if(inside){
-   const red=i===37?0x644329:i===40?0xa6593a:0xb63d25
-   const lip=i===40?0xefe1b6:i===37?0xbba982:0xe6ae5b
+   const red=i===40?0xa6593a:0xb63d25
+   const lip=i===40?0xefe1b6:0xe6ae5b
    rim(-.004,.014,-.002,.015,lip)
    rim(.014,.051,.015,.019,red,M.vermilion)
    rim(.051,.069,.019,.029,lip)
    rim(.069,.09,.029,.021,0x63352a,M.vermilion)
-   rim(.09,.137,.021,.041,i===37?0x86502e:0x87321c,M.vermilion)
+   rim(.09,.137,.021,.041,0x87321c,M.vermilion)
    rim(.137,.152,.041,.036,lip)
    rim(.152,.166,.036,.006,0x65371e,M.vermilion)
    rim(.166,.166,.006,rear,0x432018,M.vermilion,.86)

@@ -1,10 +1,11 @@
 // Historic inscriptions, read facing the seats. Left column first.
-// Transcribed text only. These small letters are typeset with WenKai.
+// Entries 2 and 3 are captions only. The two pairs in Qianqing are
+// reconstructed from the historic outlines, including the marginalia.
 export const couplets=[
  ['用敷五福而錫極彰厥有常','時乘六龍以御天所其無逸'],
  ['天心降鑒惟萬方臣庶當思容保無疆','祖訓昭垂我後嗣子孫尚克欽承有永'],
- ['弘敷五典無輕民事惟難','表正萬邦慎厥身修思永'],
- ['惟精惟一道積於厥躬','克寬克仁皇建其有極'],
+ ['弘敷五典無輕民事惟難','表正萬邦慎厥身脩思永'],
+ ['惟精惟一道積于厥躬','克寬克仁皇建其有極'],
  ['關雎麟趾立王化之始基','恆久咸和迓天庥而滋至'],
  ['調元益懋哉','保泰常欽若'],
  ['天所覆地所載萬年常鞏海山圖','日之升月之恆八表同登仁壽域']

@@ -63,8 +63,8 @@ export function trackStone(cam,list,world,gl,queue){
    getStone(t).then(()=>{
      for(const m of world.loaded){
        if(!m.geo.finialLion||!m.level||crestTier(m.geo,m.level)!==t)continue
-       if(gl&&m.buffer){gl.deleteBuffer(m.buffer);gl.deleteVertexArray(m.vao)}
-       world.bytes-=m.data.byteLength
+       world.releaseBuffers(m,gl)
+       world.bytes-=m.data.byteLength+(m.index?.byteLength||0)
        m.geo.cache[m.level]=null
        world.loaded.delete(m)
      }

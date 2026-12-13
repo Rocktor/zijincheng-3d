@@ -639,3 +639,25 @@ dialog :focus-visible{outline-color:#98492c}
  #panelBody .localHeader .row button{font-size:13px;letter-spacing:.03em;padding:6px 8px;white-space:nowrap;min-height:40px}
  #panelBody .localGroup{margin:10px 0 5px}
 }
+
+/* The grid matches the view toward the throne. Tab starts on the right. */
+#panelBody .letterGrid{direction:rtl}
+#panelBody .letterGrid button{direction:ltr}
+#panelBody .letterGrid button:first-child{grid-column:1/-1}
+#panelBody .readOrder{margin-left:12px;color:#786751;font-size:12px;letter-spacing:0}
+#panelBody .inscription{font:22px/1.8 var(--serif);letter-spacing:.05em;color:#752f1e;user-select:text;margin:0 0 12px}
+#panelBody .adjacentRooms{margin-block:0 15px}
+#panelBody .adjacentRooms button{flex:1}
+@media(max-width:390px){#panelBody .inscription{font-size:19px}}
+
+
+/* While reading a plaque or couplet, keep short status text off the lettering. */
+@supports selector(:has(*)){
+ .interior:has(~ #notice:not([hidden])) #hint{visibility:hidden}
+ @media(min-width:616px),(min-width:560px) and (max-height:520px){
+  .interior ~ #notice{top:auto;bottom:var(--base);left:calc(50% - 16px);width:max-content;max-width:calc(100vw - 276px);padding:0 4px;font-size:12px;line-height:17px}
+ }
+}
+@media(max-width:615px) and (min-height:521px),(max-width:559px) and (max-height:520px){
+ .interior ~ #notice{left:max(var(--side),env(safe-area-inset-left));transform:none;max-width:31vw;padding:5px 7px;font-size:12px;line-height:1.5;text-align:left;text-wrap:balance}
+}

@@ -27,7 +27,7 @@ with sync_playwright() as p:
     page=b.new_page()
     page.goto('http://127.0.0.1:%d/'%srv.server_port)
     data=page.evaluate("""async()=>{
-      const {textures}=await import('./materials.js'),{layer,letters,signs}=await import('./tablet.js')
+      const {textures}=await import('./materials.js'),{layer,letters,signs,paintBoard}=await import('./tablet.js')
       const {inscription}=await import('./inscription.js'),{ceramicRelief,glazeTile}=await import('./screen.js')
       const {Mesh}=await import('./geometry.js')
       const [stone,tiles]=await Promise.all([inscription(),ceramicRelief(),letters(),document.fonts.load('48px Brush','太和殿'),document.fonts.load('48px Kai','紫禁城宮門')])
@@ -76,9 +76,43 @@ with sync_playwright() as p:
       const sky=await createImageBitmap(await(await fetch('./assets/sky.webp')).blob(),{resizeWidth:512,resizeHeight:256,resizeQuality:'high'})
       const upper=canvas(512,128);upper.drawImage(sky,0,0)
       cards.wall=picture(wall,.72)
+      const {warmInk,plateInk}=await import('./brush.js')
+      if(!await warmInk(7))throw Error('Qianqing contours missing')
+      const qian=canvas(512,512)
+      qian.fillStyle='#40291a';qian.fillRect(0,0,512,512)
+      paintBoard(ctx,37)
+      qian.imageSmoothingQuality='high'
+      qian.drawImage(ctx.canvas,128,6,256,87)
+      plateInk(qian,305,128,6,256,87)
+      plateInk(qian,304,126,99,260,50)
+      for(const [j,x] of [4,451,65,390].entries())plateInk(qian,300+j,x,6,57,500)
+      const qImage=await createImageBitmap(await(await fetch('./assets/qian-screen.webp')).blob())
+      qian.drawImage(qImage,127,156,256,256)
+      qImage.close()
+      const halls={qian:{image:picture(qian,.87)}}
+      for(const [id,name,key,tablet] of [[3,'taihe',306,36],[4,'zhonghe',309,38],[5,'baohe',312,39]]){
+        if(!await warmInk(id))throw Error('Missing ink book '+id)
+        const leaf=canvas(512,512)
+        leaf.fillStyle='#795334'
+        leaf.fillRect(0,0,512,512)
+        leaf.imageSmoothingQuality='high'
+        if(id===3){
+          const base=await createImageBitmap(await(await fetch('./assets/hall-preview.webp')).blob())
+          leaf.drawImage(base,0,0,382,512)
+          base.close()
+        }else{
+          paintBoard(ctx,tablet)
+          leaf.drawImage(ctx.canvas,4,4,375,137)
+          const carvings=await createImageBitmap(await(await fetch('./assets/harmony-relief.webp')).blob())
+          leaf.drawImage(carvings,6,146,364,364)
+          carvings.close()
+        }
+        for(let j=0;j<2;j++)plateInk(leaf,key+j,387+63*j,6,57,500)
+        halls[name]={image:picture(leaf,id===3?.706:.873)}
+      }
       // Preserve RGB triplets from the perspectively corrected museum inscription.
       const north=slabs.canvas.toDataURL('image/png').split(',')[1]
-      return {far:picture(far,.74),sheet:picture(sheet,.65),sky:picture(upper,.68),cards,north}
+      return {halls,far:picture(far,.74),sheet:picture(sheet,.65),sky:picture(upper,.68),cards,north}
     }""")
     b.close()
 srv.shutdown()
@@ -86,7 +120,18 @@ srv.shutdown()
 # board at a stop. Do not disturb hand-processed plates of other rooms.
 parser=argparse.ArgumentParser()
 parser.add_argument('--tablets',type=int,nargs='+')
+parser.add_argument('--halls',action='store_true')
 args=parser.parse_args()
+if args.halls:
+    file=base/'inlays.json'
+    old=json.loads(file.read_text())
+    for key,art in data['halls'].items():
+        blob=base64.b64decode(art['image'])
+        assert blob[8:12]==b'WEBP'
+        old[key]=art
+        print(key,len(blob))
+    file.write_text(json.dumps(old,separators=(',',':'))+'\n')
+    raise SystemExit(0)
 if args.tablets:
     file=base/'swatches.json'
     old=json.loads(file.read_text())

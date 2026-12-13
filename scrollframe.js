@@ -29,9 +29,9 @@ export function loadBorder(gpu,world,img,region){
  // entire group of adjacent structures keep their GPU allocations.
  for(const m of world.loaded)if(m.geo.tablet?.i===id&&m.level>1){
    world.loaded.delete(m)
-   world.bytes-=m.data.byteLength
+   world.bytes-=m.data.byteLength+(m.index?.byteLength||0)
    m.geo.cache[m.level]=null
-   if(m.buffer){gpu.gl.deleteBuffer(m.buffer);gpu.gl.deleteVertexArray(m.vao)}
+   world.releaseBuffers(m,gpu.gl)
  }
 }
 const crowns=[

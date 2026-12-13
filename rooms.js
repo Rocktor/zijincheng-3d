@@ -1,3 +1,5 @@
+import {stateThrone,rearGold} from './harmony.js'
+import {qianHall,qianSeat} from './qianqing.js'
 import {studyWalls,studySeat} from './study.js'
 import {huangjiSeat,huangjiBack,huangjiWell} from './east-throne.js'
 import {goldPost} from './powder.js'
@@ -6,9 +8,10 @@ import {goldPost} from './powder.js'
 // columns and shell. At distant LOD the closed exterior is sufficient.
 import {M,C,sides,TAU,lerp,mix,rng} from './geometry.js'
 import {plaque} from './tablet.js'
-import {royalSeat,crownScroll} from './fret.js'
+import {crownScroll} from './fret.js'
 import {sculpt} from './ceramic.js'
 import {innerGrid} from './frames.js'
+import {inkFace} from './brush.js'
 import {couplets} from './words.js'
 
 const {sin,cos,abs,hypot,min,max,PI}=Math
@@ -18,9 +21,9 @@ const plum=0x52201b,cedar=0x70251b,dark=0x301917,cherry=0x923825,wheat=0xffcf60,
 // [board, height, depth, clear field width, field height, pitch, focal
 // point, camera distance, vertical span, min portrait width]
 export const rooms={
-  4:[38,5.34,-.842,3.576,.932,.109,3.436,7.13,9.881,9.26],
-  5:[39,6.165,-1.148,4.119,1.294,.115,3.616,6.965,9.943,10.13],
-  7:[37,6.138,-1.623,4.631,1.206,.108,3.345,8.636,9.847,11.168],
+  4:[38,5.34,-.842,3.576,.932,.109,2.938,8.88,11.48,16.884],
+  5:[39,6.165,-1.148,4.119,1.294,.115,2.829,7.888,12.09,16.756],
+  7:[37,6.817,-2.623,4.018,.824,.114,3.072,8.762,12.963,18.81],
   8:[40,4.712,-1.973,3.183,1.245,.086,3.415,6.728,8.348,10.72],
   19:[42,6.018,-2.906,3.17,.874,.063,3.651,8.395,8.021,12.78],
   21:[43,6.517,-3.333,4.317,1.223,.079,3.417,8.472,11.069,11.3],
@@ -51,7 +54,14 @@ function couplet(g,pair,dir,x,y,z,w,h,l){
  plate(g,x,y+w*.067,z,w*.864,h-w*.134,tone)
  rim(g,x,y+w*.045,z+.009,w*.91,h-w*.09,w*.026,0xd6a762)
  if(l>1)rim(g,x,y+w*.087,z+.013,w*.824,h-w*.174,w*.012,0xac802a)
- for(let j=0;j<n;j++){
+ if(pair<2){
+   const u=pair===0?.827:.597
+   inkFace(g,309+pair*3+k,mat,x,y+w*.091,z+.005,w*u,h-w*.182)
+   if(pair===1){
+     rim(g,x,y+w*.081,z+.011,w*.629,h-w*.162,w*.014,0x965421)
+     rim(g,x,y+w*.064,z+.014,w*.704,h-w*.128,w*.022,0xefbd66)
+   }
+ }else for(let j=0;j<n;j++){
    const U=(j%4)*.25,V=Math.floor(j/4)*.25
    const f=.003
    plate(g,x,y+.9585*h-(j+1)*height,z+.005,min(height,w*.779),height,C.white,mat,[U+f,V+f,U+.25-f,V+.25-f])
@@ -117,7 +127,21 @@ function dais(g,l,id){
      if(l)for(let i=0;i<6;i++)g.oval(X+.102*cos(i*TAU/6),y+t+.218,z+.104*sin(i*TAU/6),.026,.053,.025,light,G,6)
    }
  }
- if(l)for(let v of sides)for(let t of [.21,.705]){
+ if(l&&bao){
+   // End the return before the rear pair of pillars. The former
+   // continuous rail passed right through the pillar and the last word.
+   const end=-1.764
+   for(const v of sides){
+     const x=W*v
+     for(let t of [.21,.705])g.rod([x,H+t,.323],[x,H+t,end],.039,rail,B,7)
+     g.rod([x,H+.43,.32],[x,H+.43,end],.018,shade,G,6)
+     for(let i=0;i<=8;i++){
+       const z=.298+(end-.298)*i/8
+       g.post(x,H+.057,z,i%4?.019:.053,.686,rail,B,7)
+       if(i%4===0)g.oval(x,H+.774,z,.077,.098,.077,0xdab573,G,8)
+     }
+   }
+ }else if(l)for(let v of sides)for(let t of [.21,.705]){
    g.rod([W*v,H+t,.323],[W*v,H+t,-3.914],.044,rail,B,7)
    if(t>.4)for(let i=0;i<15;i++){
      const z=.273-i*.292
@@ -275,76 +299,15 @@ function inkPainting(g,w,h,i){
 }
 
 function throneGroup(g,l,id){
+ if(id===7)return qianSeat(g,l)
  if(id===21)return huangjiSeat(g,l)
- const qian=id===7,huang=id===21,zhong=id===4,bao=id===5
- const Z=qian?-2.246:zhong?-1.542:-1.659
- let y=zhong?.196:dais(g,l,id)
- if(zhong){
+ if(id===4){
    g.box(0,.003,-.501,6.843,.188,6.293,plum,B)
    carpet(g,0,.199,-.501,6.823,6.259,M.imperialMat,0xefdeca)
    g.box(0,.035,2.678,6.834,.137,.1,0xb88849,B)
+   return stateThrone(g,l,id,.196)
  }
- const lean=huang||qian?0:-.034
- g.at(0,y+.011,Z-1.327,0,()=>screens(g,l,id))
- g.at(0,y+.018,Z,lean,()=>{
-   if(zhong)darkChair(g,l,id)
-   else{
-     g.box(0,0,-.175,2.315,.414,1.277,0x8e4f22,B)
-     g.box(0,.428,.018,2.111,.447,1.223,ochre,G)
-     g.box(0,.892,0,1.894,.073,1.058,0xf1b24e,G)
-     g.box(0,.871,-.397,1.173,.986,.103,shade,B)
-     plate(g,0,.942,-.334,1.156,.913,light,M.fret)
-     royalSeat(g,min(l,2))
-     if(!l)g.box(0,.964,-.467,1.381,.964,.131,gold,G)
-     if(qian){
-       g.box(0,.037,1.019,2.803,1.07,1.009,0xfff7be,M.silkGold)
-       g.box(0,1.103,1.019,2.8,.56,1.019,0x473021,B)
-       for(let v of sides)g.box(v*.84,.054,1.534,.056,1.034,.019,0xc17b5a,B)
-     }
-   }
- })
- for(let v of sides){
-   const zPad=zhong?2.809:qian?1.836:2.325
-   for(const x of [zhong?1.362:1.669,zhong?3.326:qian?4.024:3.409]){
-     incense(g,Math.min(l,2),v*x,zPad,.017,zhong?1.351:qian?1.279:1.405,zhong)
-   }
-   if(l){
-     if(qian||bao||huang){
-       const x=2.918*v
-       // A tall pierced lantern narrows each side of the throne.
-       g.box(x,y,Z,.573,.216,.521,plum,B)
-       g.post(x,y+.213,Z,.058,2.017,gold,G,9)
-       g.lathe(x,y+2.041,Z,[[0,.064],[.062,.135],[.144,.301],[.212,.244],[.338,.264],[.857,.263],[.898,.371],[.961,.302],[1.089,.14],[1.173,.031]],C.white,M.fret,8)
-       g.oval(x,y+3.189,Z,.068,.094,.068,gold,G,7)
-       if(l>1)for(let j=0;j<8;j++){
-         const a=j*TAU/8
-         g.post(x+.269*cos(a),y+2.225,Z+.269*sin(a),.013,.731,light,G,6)
-       }
-     }
-     const X=(qian?5.753:4.68)*v
-     if(qian){
-       g.box(X,.071,1.506,1.559,.181,1.571,cedar,B)
-       for(let k of sides)for(let a of sides){
-         g.post(X+k*.54,.188,1.506+a*.54,.077,.326,shade,G,6)
-         g.oval(X+k*.594,.286,1.506+a*.591,.147,.14,.112,blue,G,7)
-       }
-       for(let k=0;k<3;k++){
-         g.box(X,.469+k*.353,1.506,1.27,.333,1.27,C.white,M.enamelware)
-         g.box(X,.802+k*.353,1.506,1.324,.024,1.321,shade,G)
-         for(let r=-1;r<=1;r++){
-           plate(g,X+r*.37,.519+k*.353,2.151,.251,.203,0x335173,G)
-           g.oval(X+r*.37,.621+k*.353,2.161,.076,.078,.014,gold,G,7)
-         }
-       }
-       g.lathe(X,1.531,1.506,[[0,.93],[.091,.92],[.35,.602],[.461,.301],[.523,.212],[.653,.091]],C.white,M.enamelware,8)
-       g.oval(X,2.221,1.506,.099,.144,.098,gold,G,8)
-     }else if(zhong){
-       g.lathe(X,0,.546,[[0,.404],[.12,.416],[.148,.315],[.338,.282],[.482,.459],[.816,.48],[.961,.427],[.97,.364],[.714,.369]],0x4c4431,M.bronze,12)
-       g.post(2.984*v,.087,1.947,.032,1.852,0x4e5241,M.bronze,7)
-       g.oval(2.984*v,1.965,1.947,.111,.136,.093,shade,G,7)
-     }
-   }
- }
+ if(id===5)stateThrone(g,l,id,dais(g,l,id))
 }
 function wrappedBox(g,l,x,z,Y,w,h,d,k){
  const phase=.7*k,t=0xfff6dd
@@ -381,7 +344,8 @@ function rearWall(g,id){
  g.box(0,.047,z,2*x,high,.187,back,B)
  const tall=peace?2.601:qian?1.042:1.511
  const y=peace?4.312:qian?4.141:4.525
- if(id!==40){
+ if(id===5)rearGold(g)
+ else if(id!==40){
    // Opposed dragons flank the painted pearl.
    const w=2*x-.69
    for(let v of sides){
@@ -435,6 +399,83 @@ function cabinets(g,l,id){
  }
 }
 
+// Interior joinery follows the same jambs as the outside elevations.
+// Several wall faces are shorter than the eave axes. Clip their end bays
+// at the return walls without rescaling, equalising or shifting a post.
+export function roomBays(plan,S,W,D,v,side){
+ if(!plan||![4,5,7].includes(plan.key))return []
+ const ring=plan.key===4
+ const pattern=side?plan.sides:v>0?plan.front:plan.back
+ const extent=side?D:W,dir=side?v:-v
+ const axes=(side?plan.iz:plan.ix).map(t=>t/S)
+ const stop=extent/2-.264
+ if(pattern==='solid')return [{x:0,w:stop*2,kind:'B',panes:0}]
+ const list=[]
+ for(let j=0;j<pattern.length;j++){
+   const l=max(axes[j],-stop),r=min(axes[j+1],stop)
+   if(r-l<.148)continue
+   const kind=pattern[j],panes='DW'.includes(kind)?ring?4:kind==='W'?4:Math.abs(r+l)<.015?6:4:0
+   list.push({kind,w:r-l,x:dir*(l+r)/2,panes})
+ }
+ return list
+}
+function innerWall(g,l,plan,S,W,D,v,side){
+ const row=roomBays(plan,S,W,D,v,side)
+ const X=side?v*(W/2-.337):0,Z=side?0:v*(D/2-.337),wood=0x742119
+ g.at(X,0,Z,side?v*PI/2:v>0?PI:0,()=>{
+   for(const {x,w,kind,panes} of row){
+     if(!panes){
+       g.box(x,.029,.002,w,7.61,.153,kind==='B'?0x6c3024:wood,B,1.723)
+       if(l)plate(g,x,.157,.093,w-.102,1.039,0xad9081,M.wainscot,[0,0,w/1.28,1])
+       continue
+     }
+     const window=kind==='W',b=(w-.341)/panes,paint=plan.key===5?0x941e1a:0x872222
+     g.box(x,.013,0,w+.012,5.203,.102,wood,B)
+     for(let a of sides)g.box(x+a*(w-.115)*.5,.02,.023,.171,5.328,.264,paint,B)
+     if(window){
+       g.box(x,.021,.091,w-.336,1.172,.198,0x716862,M.bond,1.683)
+       g.box(x,1.159,.139,w-.274,.114,.215,wood,B)
+     }
+     for(let j=0;j<panes;j++){
+       const X=x+b*(j+.5-panes*.5)
+       g.box(X,window?1.26:.133,.083,b-.01,window?3.87:4.997,.077,paint,B)
+       const H=plan.key===4?3.007:2.826,bottom=window?1.462:1.618
+       const width=b-.189
+       if(!window){
+         plate(g,X,.293,.126,b-.155,1.081,0xd2a992,M.redSkirt)
+         g.box(X,.114,.103,b,.082,.132,wood,B)
+       }
+       if(width>.074){
+         for(let [y,h] of [[bottom,H],[bottom+H+.119,5.018-bottom-H]]){
+           if(h<.112)continue
+           // Keep the scale of the six-petal cells the same at a corner.
+           plate(g,X,y,.129,width,h,0xfae9d6,M.linghuaPaper,[0,0,width/1.833,h/1.833])
+           if(l)for(let q of sides)g.box(X,y+(h+.028)*(1+q)*.5-.048,.147,width+.071,.056,.065,0x60221b,B)
+         }
+       }
+       if(l){
+         g.box(X-b*.471,window?1.264:.159,.149,.044,window?3.815:4.95,.073,0x98352a,B)
+         if(!window)g.box(X,1.439,.14,b-.082,.029,.04,0xb88350,G)
+       }
+     }
+     g.box(x,5.092,.036,w,.226,.335,paint,B)
+     g.box(x,5.293,.012,w,2.311,.21,wood,B)
+     if(plan.key===4){
+       // Three high openings per bay seen between the red transom
+       // and the ceiling in the north and side elevations.
+       const b=(w-.277)/3
+       for(let k=-1;k<=1;k++){
+         const X=x+k*b
+         plate(g,X,5.513,.139,b-.246,.555,0xffeed5,M.linghuaPaper,[0,0,(b-.246)/2.089,.555/2.089])
+         if(l)for(const v of sides)g.box(X+(b-.179)*v*.5,5.436,.154,.065,.711,.094,paint,B)
+       }
+       g.box(x,6.113,.151,w,.11,.21,paint,B)
+     }else plate(g,x,5.432,.139,w-.052,1.16,0xb29d8d,M.hexiPanel)
+     g.box(x,6.741,.14,w,.412,.408,0xd2b28b,M.hexiBand,1.577,true)
+     if(l)g.box(x,5.33,.172,w,.09,.277,0x66432f,B)
+   }
+ })
+}
 function chamber(g,l,i,W,D,plan,S){
  const darkened=i===4||i===40,H=7.679
  const half=W/2,depth=D/2
@@ -444,7 +485,7 @@ function chamber(g,l,i,W,D,plan,S){
    g.box(v*(half-.243),-.011,0,.069,H-.001,D-.407,0x471f15,B,1.663,true)
    g.box(0,-.011,v*(depth-.204),W-.369,H-.001,.063,0x4e2316,B,1.719,true)
  }
- g.box(0,-.045,0,W-.37,.064,D-.281,0x70615e,M.floor,.902)
+ g.box(0,-.045,0,W-.37,.064,D-.281,i===7?0x434751:0x70615e,M.floor,.902)
  // Deep painted soffit with an offset lattice. A real ceiling closes
  // the room so that weather and light do not pass through the rafters.
  g.box(0,H-.045,0,W-.26,.12,D-.113,C.white,M.agedCeiling,.987,true)
@@ -462,6 +503,10 @@ function chamber(g,l,i,W,D,plan,S){
    // The rear rail in Zhonghe is pierced all the way through; the other
    // rooms have screens, shelves or a raised altar in front of the wall.
    g.box(v*x,.049,0,.112,7.589,D-.395,0x73291d,B)
+   if(plan&&[4,5,7].includes(i)){
+     innerWall(g,l,plan,S,W,D,v,false)
+     innerWall(g,l,plan,S,W,D,v,true)
+   }else{
    for(let n=-2;n<=2;n++){
      g.box(n*W/5,.187,v*z,W/5-.127,5.029,.037,0x85432d,B)
      for(let j=0;j<4;j++){
@@ -476,6 +521,7 @@ function chamber(g,l,i,W,D,plan,S){
    }
    for(let t of sides){
      g.box(x*v,1.216,t*depth*.448,.224,3.816,depth*.76,0xbeb0a5,M.brightLattice)
+   }
    }
    if(i!==19)for(let j=0;j<3;j++){
      const w=7.914-j*.27
@@ -497,7 +543,8 @@ function chamber(g,l,i,W,D,plan,S){
    if(l>0)g.box(x,7.33,z,1.106,.227,1.084,0xd2b377,M.hexiBand)
  }
  if(i===8||i===19)well(g,l,i)
- if(i===21)huangjiBack(g,l)
+ if(i===7)qianHall(g,l,columns)
+ else if(i===21)huangjiBack(g,l)
  else if(i===19)studyWalls(g,l,S)
  else if(i!==4)rearWall(g,i)
  else{
@@ -505,8 +552,8 @@ function chamber(g,l,i,W,D,plan,S){
    g.box(0,4.329,-3.656,7.027,.304,.244,0x853824,B)
    g.box(0,4.605,-3.677,7.024,.046,.27,light,G)
  }
- if(i!==8&&i!==19&&i!==40&&i!==21){
-   carpet(g,0,.027,depth*.519,9.26,depth*.893,M.hallRug,i===7?0x9a7662:0xeac697)
+ if(i!==7&&i!==8&&i!==19&&i!==40&&i!==21){
+   carpet(g,0,.027,depth*.519,9.26,depth*.893,M.hallRug,0xeac697)
  }
  function texts(index,x,y,z,w,h){
    for(let v of sides){
@@ -523,7 +570,6 @@ function chamber(g,l,i,W,D,plan,S){
  }
  if(i===4)texts(0,3.622,.851,-1.251,.642,5.894)
  else if(i===5)texts(1,3.392,1.138,-1.501,.622,4.243)
- else if(i===7){texts(2,5.178,1.482,.572,.883,5.402);texts(3,4.133,1.622,-2.82,.681,4.015)}
  else if(i===8)texts(4,4.443,1.216,-1.822,.695,4.082)
  else if(i===21)texts(6,4.318,1.052,-1.448,.674,4.883)
 }
@@ -571,6 +617,7 @@ export function room(g,key,W,D,head,floor,plan){
  g.at(0,floor+.042,0,0,()=>{
    const first=g.pieces.length
    const q=local(g,names+' · 明间',3.793,0,r/S,S,(m,l)=>chamber(m,l,key,W/S,D/S,plan,S),1.91,10.821)
+   if(key===4||key===5||key===7)q.inkVolume=key
    q.hall={key,S,cy,z:-1.068,distance,span,minW,sw:W,sd:D,head:head-floor}
    if([8,19,40].includes(key))local(g,names+' · 陈设',1.772,-.143,8.672,S,(m,l)=>cabinets(m,l,key),1.243,11)
    else local(g,names+' · 御座',2.103,-1.049,6.522,S,(m,l)=>throneGroup(m,l,key),1.616,11)
@@ -587,6 +634,7 @@ export function room(g,key,W,D,head,floor,plan){
    }
    plume(g,key,S)
    plaque(g,number,0,S*y,S*z,w*S,h*S,slope)
+   if(key===7)g.pieces.at(-1).inkVolume=7
    for(let j=first;j<g.pieces.length;j++)g.pieces[j].inner=q.hall
  })
 }

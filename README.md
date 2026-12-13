@@ -1,18 +1,44 @@
 # 紫禁城 · 中轴入画
 
-[打开三维故宫](https://rocktor.github.io/zijincheng-3d/) · [三台四门](https://rocktor.github.io/zijincheng-3d/#taihe/flanks) · [雨中三台](https://rocktor.github.io/zijincheng-3d/?weather=rain#taihe/12) · [红墙白雪](https://rocktor.github.io/zijincheng-3d/?weather=snow#qianqingmen/4) · [仙人走兽](https://rocktor.github.io/zijincheng-3d/#taihe/14) · [御路石龙](https://rocktor.github.io/zijincheng-3d/#taihe/22) · [云龙金柱](https://rocktor.github.io/zijincheng-3d/#taihe/24) · [神武门题字](https://rocktor.github.io/zijincheng-3d/#shenwu/2) · [人字柏](https://rocktor.github.io/zijincheng-3d/#garden/4) · [九龙壁](https://rocktor.github.io/zijincheng-3d/#jiulongbi) · [从午门漫游](https://rocktor.github.io/zijincheng-3d/#wumen/walk) · [查看全城](https://rocktor.github.io/zijincheng-3d/#city)
+[打开三维故宫](https://rocktor.github.io/zijincheng-3d/) · [御花园](https://rocktor.github.io/zijincheng-3d/#garden) · [乾清宫楹联](https://rocktor.github.io/zijincheng-3d/#qianqing/couplets) · [三台四门](https://rocktor.github.io/zijincheng-3d/#taihe/flanks) · [雨中三台](https://rocktor.github.io/zijincheng-3d/?weather=rain#taihe/12) · [红墙白雪](https://rocktor.github.io/zijincheng-3d/?weather=snow#qianqingmen/4) · [仙人走兽](https://rocktor.github.io/zijincheng-3d/#taihe/14) · [御路石龙](https://rocktor.github.io/zijincheng-3d/#taihe/22) · [云龙金柱](https://rocktor.github.io/zijincheng-3d/#taihe/24) · [神武门题字](https://rocktor.github.io/zijincheng-3d/#shenwu/2) · [人字柏](https://rocktor.github.io/zijincheng-3d/#garden/4) · [九龙壁](https://rocktor.github.io/zijincheng-3d/#jiulongbi) · [从午门漫游](https://rocktor.github.io/zijincheng-3d/#wumen/walk) · [查看全城](https://rocktor.github.io/zijincheng-3d/#city)
 
 这是一座可旋转、缩放、步行游览的中文三维沙盘。网页使用原生 ES 模块和 WebGL 2。为避免浏览器拦截本地模块，请从项目根目录运行 `python3 -m http.server 8000`，通过 [本地预览](http://localhost:8000/) 打开。
 
+## 御花园和殿内楹联
+
+- [御花园](https://rocktor.github.io/zijincheng-3d/#garden)可以直接到[钦安殿](https://rocktor.github.io/zijincheng-3d/#garden/1)、[人字柏](https://rocktor.github.io/zijincheng-3d/#garden/4)、[天一门](https://rocktor.github.io/zijincheng-3d/#tianyimen)或[地面漫游](https://rocktor.github.io/zijincheng-3d/#garden/walk)。在室外可用右键看向两旁。走路时，按住 WASD 移动，左右方向键连续转身。
+- [乾清宫两副楹联](https://rocktor.github.io/zijincheng-3d/#qianqing/couplets)分挂在前后两对柱位。面朝宝座，先右后左。点某一幅可以细看，或在下方选择前联与后联。还可以从[匾下五龙](https://rocktor.github.io/zijincheng-3d/#qianqing/band)看到[五扇座屏](https://rocktor.github.io/zijincheng-3d/#qianqing/screens)。
+- [太和殿](https://rocktor.github.io/zijincheng-3d/#taihe/couplets)、[中和殿](https://rocktor.github.io/zijincheng-3d/#zhonghe/couplets)、[保和殿](https://rocktor.github.io/zijincheng-3d/#baohe/couplets)各有一副。五副共十幅书迹，按故宫[匾联展](https://www.dpm.org.cn/Uploads/wenhua/E44/E44b-1.html)各幅单独取笔形，保留可辨行款。小印、笔画细节和材质有近似处理。进入对应殿宇才取该殿的高清轮廓。
+- 门窗、明间和内檐分开绘制。中和殿三面槛窗和明间门、保和殿前檐减柱和封闭山面依据各殿柱网定位。灯具、座屏、织物和香具参照不同时期照片按比例制作，细部不等同于实测。见[书迹出处和装饰图样许可](CREDITS.html#brushwork)。
+
+### 移动与加载
+
+在[带性能读数的御花园](https://rocktor.github.io/zijincheng-3d/?perf=1#garden)可以看本机帧间隔、绘制次数、三角面数和网格缓存。数据只在当前标签页保留。控制台中 `window.gugongPerf.snapshot()` 汇总样本，`window.gugongPerf.frames()` 查看最近 160 次绘制，`window.gugongPerf.reset()` 清空计数。正常游览不启用统计。
+
+普通 WebGL 路径复用顶点并只画能进入水面倒影的区域。移动时按可见大小选择远景模型。天一门在竖屏靠近时保留精细轮廓。堆秀山在满足资源条件的设备上由后台线程准备相邻精度，离开后取消。低功耗、内存紧张和兼容路径仍可能出现首次建模停顿。
+
+| 测试内容 | 结果 | 复核 |
+| --- | --- | --- |
+| 御花园地面，1364 × 736 | 当前使用的网格从 147.35 MB 降至 76.97 MB，移动时提交的三角面中位数从 518 万降至 272 万 | [脚本、逐帧记录和图像](docs/performance/garden-v18/) |
+| 御花园地面，390 × 844 | 当前使用的网格从 118.14 MB 降至 60.41 MB，仍高于 53 MB 缓存目标 | [测试条件与限制](docs/performance/garden-v18/README.md) |
+| 太和殿冷启动 | 2 Mbps 和 110 ms 延迟下，两种采样方法测到首次可见的中位数为 808 与 848 毫秒，拖动后画面变化为 994 与 1128 毫秒 | [首屏数据与方法](docs/performance/entry-v18/) |
+| 导览 | 67 处地点、734 个视角，13 档尺寸共 12,870 次排版检查 | [导览验收](docs/performance/navigation-v18/) |
+
+网格计数是模型数据量，含多次渲染的面数代表提交工作量。浏览器和显卡的总体占用及实际帧率依设备而异。计时采用开发快照分项对照，无法保证在所有设备上点击后一秒内响应。
+
+### 资源再生成
+
+`npm run build` 会重建入口包、主程序和山石工作线程。普通室外入口材质由 `tools/entry-sheets.py` 选择，修改几何后可按该文件说明重新生成并逐包比对。生成书迹用 `tools/brushwork.mjs` 和 `tools/outlines.mjs`。它们检查图录文件的摘要，仓库只附生成结果与脚本。座屏和器物局部材质的来源、取样区域及变换见 `tools/qian-carving.mjs`、`tools/harmony-relief.mjs`。Jakub Hałun 的[中和殿](https://commons.wikimedia.org/wiki/File:20090528_Beijing_Forbidden_City_7789.jpg)和[乾清宫](https://commons.wikimedia.org/wiki/File:20090528_Beijing_Forbidden_City_7913.jpg)、Morio 的[保和殿](https://commons.wikimedia.org/wiki/File:Hall_of_Preserving_Harmony_interior_2010_April.jpg)照片经裁切、校正、调色并组合成 `qian-screen.webp` 和 `harmony-relief.webp`，两份衍生材质同原图按 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) 授权。
+
 ## 开始游览
 
-打开后先到太和殿。左上方的「飞檐细看」从屋脊上方看仙人和十只走兽，点名称放大，左右箭头沿着屋脊移动。底部「石龙」对准殿前御路，继续选「殿内」「金柱」「宝座」「藻井」可看殿内陈设。点左下角标题可读当前构件的介绍。
+打开后先到太和殿。左上方的「飞檐细看」从屋脊上方看仙人和十只走兽，点名称放大，左右箭头沿着屋脊移动。在「选景」里可对准御路石龙，点「殿内」后可以查看金柱、宝座、楹联与藻井。点左下角标题可读当前构件的介绍。
 
 [建筑核对录](survey.html)可以按地点或构件查到各处文献形制、全景可见、比例推定和未核范围。核对录是独立页面，游览时不预载全景或文献。
 
 「导览」共 67 处地点，包含中轴十二站和两翼、御花园、城垣等五十五处旁访。在「主题」下可选「三台四门」，从太和殿俯视三层台基和两翼甬道。另有以下路线。
 
-- **匾额寻踪** 收录 60 块檐下匾额和 8 块殿内横匾。选择匾名可连续看上一匾、下一匾。详见[各张底图、作者与许可](CREDITS.html)。部分满蒙字形尚待校勘。
+- **匾额寻踪** 收录 60 块檐下匾额和 8 块殿内横匾。选择匾名后，可在「上一匾」「下一匾」之间切换，或从「匾目」直达。三大殿与乾清宫可以点「楹联」查看各幅原迹的轮廓。详见[各张底图、作者与许可](CREDITS.html)。部分满蒙字形尚待校勘。
 - **殿内陈设** 收有八座宫殿的明间视角。**宫门瑞兽** 可切换六对铜狮及两处角兽。室内家具与动物细部为视觉推定。
 
 - **建筑细看** 按构件分组。「各处飞檐」可在 53 处檐角间切换。太和殿还有垂兽、大吻、勾头滴水、斗栱、套兽和彩椽。选「丹陛」查看铜鹤、铜龟、日晷等六件陈设。去皇极门前的九龙壁可以点击龙身逐条近看。

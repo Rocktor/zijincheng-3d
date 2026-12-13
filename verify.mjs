@@ -146,6 +146,11 @@ import {gzipSync} from 'node:zlib'
    webp(palette,'Damaged palette '+file)
    const bank=banks.find(t=>t.bytes.equals(palette))
    assert.ok(bank,'Unrecognized palette '+file)
+   const scope=palettes.entrySheets?.[hash(palette)]
+   if(scope){
+     const mask=[...new Set(d.subarray(head+9*n,head+10*n))].sort((a,b)=>a-b).join()
+     assert.ok(skyline.length&&!file.endsWith('i.bin')&&scope[file.slice(5,-4)]===mask,'Entry sheet mismatch '+file)
+   }
    const rows=JSON.parse(d.toString('utf8',meta,tail)),ids=Object.keys(rows)
    assert.ok(ids.length&&ids.every(id=>Number.isInteger(+id)),file+' camera owners')
    const decoded=await readEntry.runInNewContext({
@@ -436,6 +441,92 @@ for(const [i,p] of places.entries()){
   if(i>0&&i<12)assert.ok(route[i-1].z>p.z)
 }
 const world=build(data)
+
+// The inside joinery follows the jamb grid. The end bays of Baohe
+// and Qianqing lie outside the chosen central room. Preserve their
+// jamb spacing on both sides, without opening a side corridor.
+import {roomBays} from './rooms.js'
+{
+ const expected={
+   4:['D4 D4 D4','W4 D4 W4','W4 D4 W4'],
+   5:['W4 D4 D4 D6 D4 D4 W4','B0 B0 D4 D6 D4 B0 B0','B0'],
+   7:['W4 W4 D4 D6 D4 W4 W4','B0 B0 D4 D6 D4 B0 B0','B0']
+ }
+ for(const id of [4,5,7]){
+   const plan=framePlan(id,axisData[id].n,axisData[id].m)
+   const c=camera(aim(id,plateIndex(id,'inside'),1364,736,world),1364,736)
+   const {sw,sd,S}=c.lining
+   for(const side of [true,false])for(const v of [-1,1]){
+     const row=roomBays(plan,S,sw/S,sd/S,v,side)
+     assert.equal(row.map(b=>b.kind+b.panes).join(' '),expected[id][side?2:v===1?0:1])
+     const dir=side?v:-v,grid=side?plan.iz:plan.ix
+     for(let j=0;j<row.length-1;j++){
+       const pos=(row[j].x*dir+row[j].w*.5)*S
+       const next=(row[j+1].x*dir-row[j+1].w*.5)*S
+       assert.ok(Math.abs(pos-next)<1e-5&&grid.some(a=>Math.abs(a-pos)<1e-4),'Door alignment '+id)
+     }
+   }
+ }
+ for(const key of ['qian-screen','harmony-relief']){
+   const data=readFileSync('assets/'+key+'.webp')
+   const hash=createHash('sha256').update(data).digest('hex').slice(0,12)
+   assert.ok(get('seat.js').includes(key+'.webp?v='+hash))
+   assert.ok(get('CREDITS.html').includes(key+'.webp'))
+ }
+ console.log('Interior joinery verified against the exterior jambs on 12 sides.')
+}
+// Compare two depths and both sides from the actual combined views.
+// Cover the four corners and a 5 x 13 grid on each plate. A central
+// ornament or throne must not take a click meant for one of the leaves.
+import {installInk,brushPaths} from './brush.js'
+import {detailIndex as plateIndex,qianPick,leafPick} from './shots.js'
+{
+ let probes=0,viewsChecked=0
+ for(const [id,name,first,count] of [[3,'taihe',306,3],[4,'zhonghe',309,3],[5,'baohe',312,3],[7,'qianqing',300,6]]){
+   const volume=readFileSync('assets/'+name+'-ink.bin')
+   assert.ok(get('brush.js').includes(createHash('sha256').update(volume).digest('hex').slice(0,12)))
+   assert.equal(installInk(id,new Uint8Array(gunzipSync(volume)).buffer),true)
+   for(let j=first;j<first+count;j++){
+     const paths=brushPaths(j)
+     assert.ok(paths.length>0&&paths.every(p=>p.triangles.length>=3),'Ink paths '+j)
+     if(j<304||j>305&&j%3!==2){
+       const y=paths.flatMap(p=>p.xy.map(v=>v[1]))
+       assert.ok(Math.min(...y)<.175&&Math.max(...y)>.825,'Mounted field '+j)
+     }
+   }
+ }
+ for(const id of [3,4,5,7]){
+   const leaves=id===7?['frontright','frontleft','rearright','rearleft']:['rightleaf','leftleaf']
+   for(const [w,h] of [[1364,736],[390,844],[568,320]]){
+     for(const slug of ['couplets',...leaves]){
+       const j=plateIndex(id,slug),what=[id,slug,w,h].join('/')
+       assert.ok(j>0&&subject(id,j)?.a?.lettering,what)
+       const c=camera(aim(id,j,w,h,world),w,h)
+       const v=world.visible(c)
+       const ready=v.filter(m=>m.geo.inkVolume===id)
+       assert.ok(ready.length&&ready.every(m=>m.inkReady),what+' ink installed')
+       for(const side of slug==='couplets'?leaves:[slug]){
+         const q=views(id)[plateIndex(id,side)]
+         const W=id===7?.208:id===3?.294:id===5?.216:.184
+         const H=id===7?1.711:id===3?3.534:id===5?2.04:2.616
+         const Y=q[2]+(id===7?.087:H*.04)
+         for(const u of [-1,-.5,0,.5,1])for(let i=-6;i<=6;i++){
+           const [x,y,z]=c.project(q[1]+u*W,Y+i*H/6,q[3])
+           assert.ok(z>0&&x>0&&x<w&&y>0&&y<h,what+' '+side+' outside the view')
+           const hit=raycast(c,v,x,y)
+           const target=hit&&(id===7?qianPick(hit.point):leafPick(id,hit.point))
+           assert.equal(target,side,what+' '+side+' at '+[u,i]+' behind '+hit?.part)
+           probes++
+         }
+       }
+       viewsChecked++
+       world.evict(()=>{},157286400)
+     }
+   }
+ }
+ assert.equal(probes,3900)
+ console.log('Inscription views and unobstructed targets',viewsChecked,probes)
+}
 
 // Every exterior door and sill window must be in front of the paper
 // backing of the room. Centre-of-frame hits on the roof cannot test this.

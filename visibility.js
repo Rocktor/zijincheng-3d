@@ -1,14 +1,21 @@
 // Exact second-stage culling on the mesh bounds, after the cheap sphere
 // test. Keep a small guard band for curved tiles and shadow filtering.
-// Do not use the camera frustum for shadow or reflection passes.
-export function viewTest(cam){
-  const {eye,a,b,c,vp,lens,aspect}=cam
+// Never reuse the direct camera frustum in a reflection or shadow pass.
+export function viewTest(cam,mirror,region){
+  const {vp,lens,aspect}=cam
+  let {eye,a,b,c}=cam
+  if(mirror!==undefined){
+    const reflect=p=>[p[0],-p[1],p[2]]
+    eye=[eye[0],2*mirror-eye[1],eye[2]]
+    a=reflect(a);b=reflect(b);c=reflect(c)
+  }
   const plane=(axis,dir,limit)=>{
     const x=dir*axis[0]+limit*c[0],y=dir*axis[1]+limit*c[1],z=dir*axis[2]+limit*c[2]
     return [x,y,z,x*eye[0]+y*eye[1]+z*eye[2]+.18*(Math.abs(x)+Math.abs(y)+Math.abs(z))]
   }
-  const planes=[plane(a,1,.501*aspect/lens),plane(a,-1,.501*aspect/lens),
-    plane(b,1,(vp+.001)/lens),plane(b,-1,(1.001-vp)/lens),plane(c,1,0)]
+  const [left,bottom,right,top]=region||[0,0,1,1]
+  const planes=[plane(a,1,(right-.499)*aspect/lens),plane(a,-1,(.501-left)*aspect/lens),
+    plane(b,1,(vp+top-.999)/lens),plane(b,-1,(1.001-vp-bottom)/lens),plane(c,1,0)]
   function intersects(q){
     for(let i=0;i<5;i++){
       const [x,y,z,d]=planes[i]
@@ -19,7 +26,7 @@ export function viewTest(cam){
   // If every corner ray crosses the solid core of the screen, no geometry
   // wholly behind it is visible. Test the actual rays, not a camera ID.
   // A freely orbited, panned or zoomed view can always leave the occluder.
-  if(eye[2]<-30.9&&eye[2]>-55&&Math.abs(eye[0]-294.47)<22){
+  if(mirror===undefined&&eye[2]<-30.9&&eye[2]>-55&&Math.abs(eye[0]-294.47)<22){
     const atWall=(p,q)=>{
       const x=p*a[0]+q*b[0]-c[0],y=p*a[1]+q*b[1]-c[1],z=p*a[2]+q*b[2]-c[2]
       if(z<=.003)return false

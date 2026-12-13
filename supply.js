@@ -152,8 +152,8 @@ export function upgrade(gpu,world,maps,redraw){
       task=load().then(layers=>{
         gpu.replaceLayers(index,layers)
         if(index===M.screen)for(const m of world.loaded)if(m.geo.name==='琉璃蟠龙'){
-          world.loaded.delete(m);world.bytes-=m.data.byteLength;m.geo.cache[m.level]=null
-          if(m.buffer){gpu.gl.deleteBuffer(m.buffer);gpu.gl.deleteVertexArray(m.vao)}
+          world.loaded.delete(m);world.bytes-=m.data.byteLength+(m.index?.byteLength||0);m.geo.cache[m.level]=null
+          world.releaseBuffers(m,gpu.gl)
         }
         redraw()
       }).catch(()=>{setTimeout(()=>task=null,30000)})

@@ -1,4 +1,7 @@
+import {diagnostics} from './meter.js'
 import {trackBronzes,warmBronze} from './garden-cast.js'
+import {qianPick,leafPick} from './shots.js'
+import {watchInk,warmInk} from './brush.js'
 import {trackStone} from './bridge-lions.js'
 import {trackSeat} from './seat.js'
 import {trackPowder,prefetchPowder} from './powder.js'
@@ -20,6 +23,7 @@ import {installControls,installWalking} from './controls.js'
 import {Pedestrian,walkable} from './walk.js'
 import {nearestExhibit} from './exhibits.js'
 const page=typeof document!=='undefined'
+const meter=page&&new URL(location.href).searchParams.get('perf')==='1'?diagnostics():null
 let trackMaps,awaitExterior,canvas=page&&$('view'),gpu,world,plan,cam,visible,ui,fence
 let labelQueued=false,state,pending=0,free=false,zoomAnchor,offline=false
 const quiet=page&&matchMedia('(prefers-reduced-motion:reduce)')
@@ -136,11 +140,12 @@ function frame(){
     const r=gl.clientWaitSync(fence,0,0)
     if(r===gl.TIMEOUT_EXPIRED){
       if(performance.now()-late>5500){gl.deleteSync(fence);fence=null}
-      else{queue();return}
+      else{meter?.stalled();queue();return}
     }
     if(fence)gl.deleteSync(fence)
     fence=null
   }
+  meter?.begin(gpu)
   steer()
   cam=camera(state,...size())
   cam.snow=gpu.snow&&gpu.strong;cam.wet=gpu.wet
@@ -148,10 +153,12 @@ function frame(){
   visible=world.visible(cam,false,!!gpu.software)
   trackStone(cam,visible,world,gl,queue)
   trackBronzes(cam,visible,world,gl,queue)
+  watchInk(cam,visible,world,gl,queue)
   gpu.trackScreen?.(cam,visible,queue)
   trackMaps?.(cam,visible)
   trackPowder(gpu,world,cam,visible,queue)
   trackSeat(gpu,world,cam,visible,queue)
+  meter?.ready()
   gpu.fountain=!gpu.snow&&!cam.walking&&cam.place===54&&['jet','basin','relief','mouth'].includes(subject(cam.place,cam.framing)?.slug)
   if(gpu.software&&(gpu.wet||gpu.fountain)){
     const m=streams(cam,visible,strong,!gpu.wet)
@@ -177,6 +184,7 @@ function frame(){
   }else if(canvas.dataset.casting)delete canvas.dataset.casting
   canvas.setAttribute('aria-busy','false')
   accessibleView()
+  meter?.end(world,cam,visible,entry(ui.id).name)
 }
 function accessibleView(){
   const headline=$('name').textContent.trim()
@@ -186,6 +194,7 @@ function accessibleView(){
   if(canvas.getAttribute('aria-label')!==label)canvas.setAttribute('aria-label',label)
 }
 function queue(){
+  meter?.queue()
   if(!pending)pending=requestAnimationFrame(()=>{
     try{frame()}catch(e){if(!gpu?.gl?.isContextLost())failure(e)}
   })
@@ -209,6 +218,7 @@ function go(id,idx=0){
   warmBronze(id,subject(id,idx)?.slug)
   resetWalk?.();walker.active=false
   const to=aim(id,idx,...size(),world)
+  if(roomID(to))warmInk(id)
   free=false
   ui.close()
   if(ui.immersed)ui.immerse(false)
@@ -330,6 +340,9 @@ function pick(x,y,detail){
   if(!walker.active&&hit.id>=0){
     const title=hit.part
     const slug=title.startsWith('匾额 · ')?tabletKey(boards.find(a=>a.id===hit.id&&title.endsWith(signs[a.i]))||{}):
+      ((hit.id===4||hit.id===5)&&title.endsWith(' · 明间')||hit.id===3&&title==='建极绥猷')?leafPick(hit.id,hit.point):
+      hit.id===7&&title==='乾清宫 · 明间'?qianPick(hit.point):
+      hit.id===7&&title==='乾清宫 · 御座'?'screens':
       hit.id>=24&&hit.id<=27&&title==='三交六椀菱花'?'linghua':
       hit.id>=24&&hit.id<=27&&(title==='平身科斗栱'||title==='柱头科斗栱')?'brackets':
       hit.id===10&&title==='双龙戏水栏板'?'twins':
@@ -450,6 +463,7 @@ async function start(){
   const launch=window.palaceStartup
   const planReq=launch?.plan||resource('./plan.json',r=>r.json())
   const [firstId,firstView]=reference()
+  const scrollJob=firstView!=='walk'&&roomID({place:firstId,framing:firstView})?warmInk(firstId):null
   if(firstView!=='walk')warmBronze(firstId,subject(firstId,firstView)?.slug)
   const materialReq=initialArt(import.meta.url,firstId)
   const gl=location.search.includes('compat=1')?null:canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:true,powerPreference:'high-performance'})
@@ -477,9 +491,11 @@ async function start(){
     // texSubImage3D has consumed the pixel data. Clear the shared array
     // retained by the completed worker promise before building geometry.
     // Raster still owns and samples its original pixels.
+    world.indexed=!gpu.occlude
     assets.length=0
   }
   if(post)await post(gpu)
+  if(scrollJob)await Promise.race([scrollJob,new Promise(resolve=>setTimeout(resolve,490))])
   performance.mark("high-shader")
   walker=new Pedestrian(world)
   const api={go,queue,pan,rotate,zoom,grab:drag,panFirst:()=>panDefault,setPanFirst,pov:()=>walker.active,walkStep,live:()=>ready()&&!window.palaceArrival&&!$('panel').open,pick,north,focus,pause,footprint,capture,setWeather,mode,
@@ -575,7 +591,7 @@ async function start(){
     const fresh=canvas.cloneNode(false),old=canvas
     const next=new Raster(fresh,art.maps)
     clearTimeout(gpu.postRelease)
-    for(const m of world.loaded){m.buffer=null;m.vao=null}
+    world.restoreTriangles()
     gpu=next
     canvas=fresh
     installControls(canvas,api,false)

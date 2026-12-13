@@ -27,6 +27,7 @@ if(old!==stamped){
   if(process.argv.includes('--check'))throw Error('Rebuild after updating assets/calligraphy.bin')
   writeFileSync('tablet.js',stamped)
 }
+await import('./hill-worker.mjs')
 const names=readdirSync('.').filter(file=>/\.js$/.test(file)&&file!=='palace.js').sort()
 const hash=createHash('sha256')
 for(const file of names)hash.update(file).update('\0').update(readFileSync(file)).update('\0')

@@ -1,5 +1,5 @@
 import {C,M,TAU,sides,clamp,norm,rng,lerp} from './geometry.js'
-import {cutPond} from './library-plan.js'
+import {cutPond,pond} from './library-plan.js'
 import {rail} from './stone.js'
 const PI=Math.PI
 export const waterY=-1.04
@@ -45,7 +45,7 @@ function arch(g,width,length,high,ornate){
 export function terrain(world,p){
   const base=cutPond(p.ground)
   const drives=p.roads.filter(([,id])=>id!==41444031&&id!==685378541)
-  world.add('宫城基址',0,0,835,-1,g=>{
+  const site=world.add('宫城基址',0,0,835,-1,g=>{
     // The ground is perforated by actual river polygons, not painted water.
     g.plane(base,0,0xd7cfc3,M.pave,3.35)
     for(const [wood,tris] of p.gardens)g.plane(tris,.039,wood?0x75895c:0x92aa6c,M.grass,2.3)
@@ -69,6 +69,23 @@ export function terrain(world,p){
     g.box(0,-1.23,-525.61,35.8,1.27,61.92,0xcbbfab,M.pave,3.85)
     for(let a of sides)g.box(a*422,-1.29,a>0?349.08:346.45,60,1.328,27.7,0xc9c2b4,M.pave,3.84)
   },{detail:0,cast:false,y:0})
+  // Every visible ray to the buried river plane crosses a ground hole
+  // first. Keep conservative boxes for these holes and the outer moat.
+  // Unknown footprints retain the unrestricted reflection path.
+  const ring=p.ground[0]?.[0]
+  if(ring?.length>=4&&ring[0][0]===ring[1][0]&&ring[1][1]===ring[2][1]&&
+     ring[2][0]===ring[3][0]&&ring[3][1]===ring[0][1]&&p.water?.length){
+    const [x,z]=ring[0],[X,Z]=ring[2],dx=449,dz=553
+    if(x<X&&z<Z){
+      site.openings=[[-dx,0,-dz,x+.08,0,dz],[X-.08,0,-dz,dx,0,dz],
+        [x,0,-dz,X,0,z+.08],[x,0,Z-.08,X,0,dz],
+        [pond.x-pond.a-.2,0,pond.z-pond.b-.2,pond.x+pond.a+.2,0,pond.z+pond.b+.2]]
+      for(const [poly] of p.water){
+        const a=poly.map(t=>t[0]),b=poly.map(t=>t[1])
+        site.openings.push([Math.min(...a)-.2,0,Math.min(...b)-.2,Math.max(...a)+.2,0,Math.max(...b)+.2])
+      }
+    }
+  }
   // Stone edges, inner canals at the same water datum as the moat.
   for(let arr of p.bank){
     const X=arr.map(([x])=>x),Z=arr.map(([x,z])=>z)

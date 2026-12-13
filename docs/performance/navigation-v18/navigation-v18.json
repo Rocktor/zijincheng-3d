@@ -1,0 +1,134 @@
+{
+  "errors": [],
+  "grids": [
+    {
+      "size": "320x568",
+      "checks": 990,
+      "longest": "双龙与海水江崖",
+      "maxButtons": 5,
+      "errors": {},
+      "elapsedMs": 2026
+    },
+    {
+      "size": "360x640",
+      "checks": 990,
+      "longest": "双龙与海水江崖",
+      "maxButtons": 5,
+      "errors": {},
+      "elapsedMs": 2234
+    },
+    {
+      "size": "375x667",
+      "checks": 990,
+      "longest": "双龙与海水江崖",
+      "maxButtons": 5,
+      "errors": {},
+      "elapsedMs": 2578
+    },
+    {
+      "size": "390x844",
+      "checks": 990,
+      "longest": "双龙与海水江崖",
+      "maxButtons": 5,
+      "errors": {},
+      "elapsedMs": 2674
+    },
+    {
+      "size": "430x932",
+      "checks": 990,
+      "longest": "双龙与海水江崖",
+      "maxButtons": 5,
+      "errors": {},
+      "elapsedMs": 2163
+    },
+    {
+      "size": "568x320",
+      "checks": 990,
+      "longest": "双龙与海水江崖",
+      "maxButtons": 5,
+      "errors": {},
+      "elapsedMs": 1719
+    },
+    {
+      "size": "667x375",
+      "checks": 990,
+      "longest": "双龙与海水江崖",
+      "maxButtons": 5,
+      "errors": {},
+      "elapsedMs": 2059
+    },
+    {
+      "size": "852x393",
+      "checks": 990,
+      "longest": "双龙与海水江崖",
+      "maxButtons": 5,
+      "errors": {},
+      "elapsedMs": 2024
+    },
+    {
+      "size": "736x414",
+      "checks": 990,
+      "longest": "双龙与海水江崖",
+      "maxButtons": 5,
+      "errors": {},
+      "elapsedMs": 2028
+    },
+    {
+      "size": "768x1024",
+      "checks": 990,
+      "longest": "双龙与海水江崖",
+      "maxButtons": 5,
+      "errors": {},
+      "elapsedMs": 1715
+    },
+    {
+      "size": "900x640",
+      "checks": 990,
+      "longest": "双龙与海水江崖",
+      "maxButtons": 5,
+      "errors": {},
+      "elapsedMs": 3043
+    },
+    {
+      "size": "1024x768",
+      "checks": 990,
+      "longest": "双龙与海水江崖",
+      "maxButtons": 5,
+      "errors": {},
+      "elapsedMs": 2140
+    },
+    {
+      "size": "1366x768",
+      "checks": 990,
+      "longest": "双龙与海水江崖",
+      "maxButtons": 5,
+      "errors": {},
+      "elapsedMs": 2157
+    }
+  ],
+  "catalogue": {
+    "places": 67,
+    "walk": 67,
+    "frames": 734,
+    "links": 734,
+    "articles": 734,
+    "allButtons": 3368,
+    "reports": {
+      "city": 12,
+      "side": 55,
+      "plaque": 68,
+      "deity": 12,
+      "bronze": 35,
+      "rooms": 24,
+      "garden": 45,
+      "drains": 22,
+      "eaves": 53,
+      "stone": 35,
+      "trees": 16,
+      "craft": 39,
+      "flanks": 33,
+      "help": 8
+    },
+    "issues": []
+  }
+}
