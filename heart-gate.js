@@ -66,7 +66,8 @@ function dado(g,w,d,h,wing){
    }
  }
 }
-function reveal(g,w,d,y,t,wing=false){
+export {head as glazedLintel,reveal as glazedPier}
+function reveal(g,w,d,y,t,wing=false,owner=47){
  const base=wing?.747:.86,span=w-.282,height=y-base-.079
  dado(g,w,2*d,base,wing)
  strip(g,0,base,0,w,y-base,d*2,plaster,M.plaster)
@@ -77,8 +78,8 @@ function reveal(g,w,d,y,t,wing=false){
  strip(g,0,base,0,w,.047,d*2+.073,ochre,E)
  const cy=base+.049+.5*height
  g.at(0,cy,d+.022,0,()=>{
-   if(g.level)flowerCorners(g,height,span,.014,wing?1.102:1)
-   g.piece(wing?'养心门花鸟':'养心门九花',0,0,.013,1.03,0,(m,l)=>glazeFlower(m,l,wing),1.121,0,47)
+   if(g.level)flowerCorners(g,height,span,.014,wing?1.102:1,owner===23)
+   g.piece(owner===23?'诚肃门琉璃花心':wing?'养心门花鸟':'养心门九花',0,0,.013,1.03,0,(m,l)=>glazeFlower(m,l,wing,owner===23),1.121,0,owner)
  })
  if(wing)strip(g,0,.402,d+.003,w,.271,.129,green,M.brocade)
 }

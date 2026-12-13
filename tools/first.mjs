@@ -1,17 +1,14 @@
 // A real WebGL scene rendered from an offline LOD of the exact model.
 // No framework, no animation loop. Repaint only on gestures or viewport resize.
 (()=>{
-const {routes,skin,sky}=__CONTENT__
 const $=id=>document.getElementById(id),box=$('arrival'),status=$('quality')
 let el=$('first')
 const {min,max,ceil,round,cos,sin,asin,hypot,PI,exp}=Math
 const clamp=(v,lo,hi)=>min(hi,max(lo,v))
-const {id,idx,num,inside,listeners,data:opening}=window.palaceOpening
+const {id,idx,num,inside,listeners,data:opening,palette:external,name}=window.palaceOpening
 delete window.palaceOpening
-const [place,base,views,titles]=routes[id]
-const name=titles?.[idx]||place
+let base,views,exact
 $('subject').textContent=name
-const exact=id===-1||!num||!!views[idx]
 const weather=new URL(location.href).searchParams.get('weather')
 const snow=weather==='snow'||weather==='flurry'||!weather&&id===6&&idx===4,wet=weather==='rain'||weather==='drizzle',dusk=weather==='evening'
 const camera=()=>{
@@ -41,7 +38,7 @@ const camera=()=>{
   const span=max(s*(ar>2.19?1.044:1),(m||s*1.16)/ar)
   return {x,y,z,yaw,pitch,span,lens:l*s/span,vp:vertical?.432:h<510?.459:.482}
 }
-let pos=camera(),initial=pos.span,changed=0,frame=0,queued=0,done=false,navigated=false,gl,render,started=false
+let pos,initial,changed=0,frame=0,queued=0,done=false,navigated=false,gl,render,started=false
 const points=new Map()
 function on(node,type,handler,more={}){node.addEventListener(type,handler,{signal:listeners.signal,...more})}
 function start(){
@@ -176,22 +173,8 @@ function controls(){
     status.textContent='正在前往新视角'
   })
 }
-// Start the requested mesh as soon as its route and digest can be read.
-// The common palette and sky follow in the very next HTML chunk.
-let receive
-const images=new Promise(r=>{receive=r})
-window.palaceImages=value=>{receive(value);delete window.palaceImages}
-function localBytes(data){
-  if(Uint8Array.fromBase64)return Uint8Array.fromBase64(data)
-  const src=atob(data),a=new Uint8Array(src.length)
-  for(let k=0;k<a.length;k++)a[k]=src.charCodeAt(k)
-  return a
-}
-async function response(name,tag){
-  const r=await fetch('./assets/'+name+'?v='+tag,{priority:'high',cache:'force-cache',signal:listeners.signal})
-  if(!r.ok)throw Error(name+' '+r.status)
-  return r
-}
+// Only the selected entrance, its camera coordinates and its own
+// detail and horizon are needed to draw this view.
 async function mesh(){
   const r=await opening
   if(!r)throw Error('入口模型请求中断')
@@ -200,7 +183,17 @@ async function mesh(){
   const count=dv.getUint32(20,true),end=24+count*6+size*12
   if(!(count>0&&count<=65536&&size>0&&size<2000000&&size%3===0&&end<=bytes.byteLength))throw Error('三维数据不完整')
   const pos=new Float32Array(bytes,0,3),scale=dv.getUint16(12,true),card=dv.getUint16(14,true)
-  const extra=bytes.slice(end)
+  const tail=dv.byteLength-13,meta=tail-dv.getUint32(tail+4,true),pictureEnd=end+dv.getUint32(tail,true)
+  const color=meta-dv.getUint32(tail+9,true)
+  if(color<pictureEnd)throw Error('入口资源长度异常')
+  const route=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,meta,tail-meta)))[id]
+  ;[base,views]=route
+  exact=id===-1||!num||!!views[idx]
+  const mode=dv.getUint8(tail+8)
+  const sheet=color<meta?createImageBitmap(new Blob([bytes.slice(color,meta)],{type:'image/webp'})):
+    external.then(async r=>createImageBitmap(await r.blob()))
+  const sky=color>pictureEnd&&!inside?createImageBitmap(new Blob([bytes.slice(pictureEnd,color)],{type:'image/webp'})):null
+  const extra=bytes.slice(end,pictureEnd)
   const blob=extra.byteLength?new Blob([extra],{type:'image/webp'}):null
   const picture=blob?createImageBitmap(blob):null
   const data=new Uint8Array(size*16),words=new Int16Array(data.buffer)
@@ -215,23 +208,28 @@ async function mesh(){
     }
     offset+=count*2
   }
+  const ids=mode?new Uint16Array(size):null
   let ref=0
   for(let i=0;i<size;i++){
     const v=src[offset+i]|src[offset+i+size]<<8
     ref=(ref+((v>>>1)^-(v&1)))&65535
+    if(ids)ids[i]=ref
     words[8*i]=table[ref*3];words[8*i+1]=table[ref*3+1];words[8*i+2]=table[ref*3+2]
   }
   offset+=2*size
-  for(let k=6;k<16;k++)for(let i=0;i<size;i++)data[i*16+k]=src[offset++]
-  return {pos,scale,card,size,data,picture:await picture,blob}
-}
-async function texture(name,tag){
-  try{
-    const a=localBytes((await images)[name==='swatch'?0:1])
-    return await createImageBitmap(new Blob([a],{type:'image/webp'}))
-  }catch{}
-  const r=await response(name+'.webp',tag)
-  return createImageBitmap(await r.blob())
+  for(let k=6;k<16;k++,offset+=size){
+    if(k>=14&&(mode&(k===14?1:2))){
+      const prev=new Uint8Array(count)
+      let j=offset+ceil(size/8)
+      for(let i=0;i<size;i++){
+        const key=ids[i]
+        if(src[offset+(i>>>3)]&(1<<(i&7)))prev[key]=src[j++]
+        data[i*16+k]=prev[key]
+      }
+    }else for(let i=0;i<size;i++)data[i*16+k]=src[offset+i]
+  }
+  const [detail,horizon,palette]=await Promise.all([picture,sky,sheet])
+  return [{pos,scale,card,size,data,picture:detail,blob},palette,horizon]
 }
 
 function renderer(gl){
@@ -343,7 +341,7 @@ function renderer(gl){
       tex(i);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,bitmap)
       gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
     }
-    picture2D(2,picture||sheet);picture2D(3,horizon)
+    picture2D(2,picture||sheet);picture2D(3,horizon||sheet)
     const tmp=document.createElement('canvas'),S=sheet.width/16,H=sheet.height/S
     tmp.width=sheet.width;tmp.height=sheet.height
     const ctx=tmp.getContext('2d',{willReadFrequently:true})
@@ -451,7 +449,7 @@ function raster({data,size,pos:origin,scale,card,picture},sheet,horizon){
     const gradient=ctx.createLinearGradient(0,top-f*.36,0,top)
     gradient.addColorStop(0,high);gradient.addColorStop(1,low)
     ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h)
-    if(!inside&&top>0){
+    if(!inside&&horizon&&top>0){
       const W=2*PI*f,H=W*.25
       const u=.2059+yaw/(2*PI)
       ctx.save();ctx.setTransform(-1,0,0,1,w,0);ctx.globalAlpha=dusk?.12:wet||snow?.19:.53
@@ -494,11 +492,23 @@ function raster({data,size,pos:origin,scale,card,picture},sheet,horizon){
       const filtered=tile===detail&&mip<2
       const lit=material===0&&p[5]>0&&!snow&&!wet&&q[5]!=null&&r[5]!=null
       const left=lit?q[5]/p[5]-1:0,right=lit?r[5]/p[5]-1:0
+      // A projected thin facet can cover a large bounding rectangle. Clamp
+      // each scanline to its three half-planes before the depth test.
+      // Slopes equal to zero reject a whole row or impose no bound.
+      const stepT=-ds-dj,ks=1/ds,kj=1/dj,kt=1/stepT
       for(let y=minY;y<=maxY;y++){
         const iy=y-Y,ix=minX-X
         let s=(ix*V-iy*U)/det,j=(iy*u-ix*v)/det
-        for(let x=minX,id=y*w+x;x<=maxX;x++,s+=ds,j+=dj,id++){
-          if(s<-.000001||j<-.000001||s+j>1.000001)continue
+        let lo=0,hi=maxX-minX
+        const edgeS=(-.000001-s)*ks,edgeJ=(-.000001-j)*kj,edgeT=(s+j-1.000001)*kt
+        if(ds>0)lo=max(lo,edgeS);else if(ds<0)hi=min(hi,edgeS)
+        if(dj>0)lo=max(lo,edgeJ);else if(dj<0)hi=min(hi,edgeJ)
+        if(stepT>0)lo=max(lo,edgeT);else if(stepT<0)hi=min(hi,edgeT)
+        if((!ds&&s<-.000001)||(!dj&&j<-.000001)||(!stepT&&s+j>1.000001))continue
+        const skip=ceil(lo),begin=minX+skip,end=minX+Math.floor(hi)
+        if(end<begin)continue
+        s+=skip*ds;j+=skip*dj
+        for(let x=begin,id=y*w+x;x<=end;x++,s+=ds,j+=dj,id++){
           const depthV=Z+w0*s+w1*j
           if(depthV<=depth[id])continue
           const d=1/depthV
@@ -507,14 +517,13 @@ function raster({data,size,pos:origin,scale,card,picture},sheet,horizon){
           const idx=offset+(tx+stride*ty)*4
           depth[id]=depthV
           const n=id*4
-          const fog=clamp((d-105)*.00138,0,dist>800?.05:.76)
+          const fog=d<=105?0:Math.min((d-105)*.00138,dist>800?.05:.76)
           if(filtered){
             const dx=fx-Math.floor(fx),dy=fy-Math.floor(fy),next=tx===mask?0:4,below=ty===mask?0:stride*4
-            for(let c=0;c<3;c++){
-              const a=idx+c,b=a+below
-              const v=(tex[a]*(1-dx)+tex[a+next]*dx)*(1-dy)+(tex[b]*(1-dx)+tex[b+next]*dx)*dy
-              rgb[n+c]=.951*v*(1-fog)+fog*(191+c*14)
-            }
+            const ax=1-dx,ay=1-dy,b=idx+below,e=idx+next,t1=b+next,mix=.951*(1-fog)
+            rgb[n]=mix*((tex[idx]*ax+tex[e]*dx)*ay+(tex[b]*ax+tex[t1]*dx)*dy)+fog*191
+            rgb[n+1]=mix*((tex[idx+1]*ax+tex[e+1]*dx)*ay+(tex[b+1]*ax+tex[t1+1]*dx)*dy)+fog*205
+            rgb[n+2]=mix*((tex[idx+2]*ax+tex[e+2]*dx)*ay+(tex[b+2]*ax+tex[t1+2]*dx)*dy)+fog*219
           }else{
             const light=(1-fog)*(1+s*left+j*right)
             rgb[n]=R*tex[idx]*light+fog*191
@@ -559,7 +568,7 @@ async function folio(){
 }
 async function prepare(){
   if(!('DecompressionStream' in window))return abort()
-  const requests=Promise.all([mesh(),texture('swatch',skin),texture('horizon',sky)])
+  const requests=mesh()
   if(!location.search.includes('compat=1'))gl=el.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'high-performance'})
   const driver=gl?.getExtension('WEBGL_debug_renderer_info')
   if(driver&&/SwiftShader|llvmpipe|softpipe|software rasterizer|Basic Render Driver/i.test(gl.getParameter(driver.UNMASKED_RENDERER_WEBGL))){
@@ -585,6 +594,7 @@ async function prepare(){
       else img.close()
     }catch{}
   },480)
+  pos=camera();initial=pos.span
   render=init(...chunks)
   status.textContent='正在载入高清细节'
   el.setAttribute('aria-label',name+' 三维预览，可拖动旋转、双指或滚轮缩放')

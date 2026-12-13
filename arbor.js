@@ -4,12 +4,12 @@ const soil=0x684d39
 const bark=[0x75604c,0x665140,0x665546,0x745849,0x5c4e41,0x766455,0x6f6554]
 const needle=[0x305343,0x325a46,0x40654a,0x405b3d,0x3d6239,0x526f43,0x627e47,0x798d55]
 const leaf=[0x465a32,0x52683a,0x5b723f,0x657b3b,0x76873d,0x769151,0x8b9a52,0x92a05a]
-const rad=(a,r,y=0)=>[r*Math.cos(a),y,r*Math.sin(a)]
+export const rad=(a,r,y=0)=>[r*Math.cos(a),y,r*Math.sin(a)]
 const smoother=(a,b,c,d,t)=>b.map((x,i)=>x+.5*t*(c[i]-a[i]+t*(2*a[i]-5*x+4*c[i]-d[i]+t*(3*(x-c[i])+d[i]-a[i]))))
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
 // Curved, fluted wood. A frame transported along the axis avoids abrupt
 // twists where the ancient trunks arch and cross in front of Tianyi Gate.
-function bole(g,path,tone,n,steps,phase=0,rough=.076){
+export function bole(g,path,tone,n,steps,phase=0,rough=.076){
   const rings=[]
   let up=[0,0,1],last
   for(let j=0;j<path.length-1;j++){
@@ -53,7 +53,7 @@ function bole(g,path,tone,n,steps,phase=0,rough=.076){
 }
 // A spray is tangent to the bough it grows from. The upper and lower fans
 // receive different light; their planes stay fixed as the camera turns.
-function fan(g,p,w,h,angle,lean,col,pine,shade,reverse=false){
+export function fan(g,p,w,h,angle,lean,col,pine,shade,reverse=false){
   const dir=rad(angle,w),y=h*Math.sin(lean),depth=rad(angle+Math.PI/2,h*Math.cos(lean),y)
   const normal=norm(cross(depth,dir))
   if(normal[1]<0)for(let i=0;i<3;i++)normal[i]*=-1
@@ -79,7 +79,7 @@ function fan(g,p,w,h,angle,lean,col,pine,shade,reverse=false){
   g.quad(sub(a,dir),add(a,dir),add(b,dir),sub(b,dir),col,pine?M.needles:M.foliage,
     reverse?[1,0,0,1]:[0,0,1,1],[shade*1.08,shade*1.08,shade*.762,shade*.762],[L,R,R,L])
 }
-function spray(g,p,w,h,a,tone,pine,l){
+export function spray(g,p,w,h,a,tone,pine,l){
   // A projecting mass is built from a horizontal pad, an oblique spray
   // and a small hanging fringe. Gaps expose the branch structure below.
   const palette=pine?needle:leaf,c=palette[tone]
@@ -92,7 +92,7 @@ function spray(g,p,w,h,a,tone,pine,l){
     fan(g,add(p,rad(a-1.413,w*.593,-h*.116)),w*.471,h*.487,a+1.88,.894,c,pine,1.04)
   }
 }
-function roots(g,r,a,c,n=7,old=false){
+export function roots(g,r,a,c,n=7,old=false){
   for(let i=0;i<n;i++){
     const A=a+i*TAU/n,d=.693+.258*Math.sin(A*5.77)
     const root=(l,h,w,b=0)=>[...rad(A+b,l*r*d,h*r),r*w]
@@ -101,7 +101,7 @@ function roots(g,r,a,c,n=7,old=false){
     else for(let j=1;j<=4;j++)g.rod(path[j-1],path[j],path[j-1][3],c,M.bark,5,path[j][3])
   }
 }
-function detail(g,path,color,s,a,l,old){
+export function detail(g,path,color,s,a,l,old){
   const r=path[0][3]
   // Buttress roots and long raised veins of bark, following the same
   // centreline as the parent mesh at every level of detail.

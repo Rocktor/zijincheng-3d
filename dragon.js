@@ -128,6 +128,7 @@ function head(g,detail){
 // and the short spans beside the bronze lions clear. Counts are estimates.
 for(const p of spouts)p.id=p.z<6?5:p.z<53?4:3
 const selected=new Map()
+import {paired,ritual,deckWidth} from './wings-plan.js'
 function outlets(id,x,z,H,yaw=0){
   const c=Math.cos(yaw),s=Math.sin(yaw)
   const local=(a,b)=>[a*c-b*s,b*c+a*s]
@@ -164,14 +165,30 @@ for(const x of [-77,77])for(const z of [-33.14,101.34]){
 }
 court(14,105,199.91,58.22,23.54,2.45,13.57,1,false,Math.PI/2)
 court(15,-105,198.5,58.22,23.54,2.45,13.57,1,false,-Math.PI/2)
-court(16,-220.43,287.31,30.51+3.48,14.31+3.54,2.01,9.28,.84)
-court(17,186.51,291.37,30.08+3.48,13.96+3.54,2.01,9.28,.84)
+// Discharge only over free faces, avoiding staircases, the elevated
+// causeway, copper vessels, side walls and the two ends of each passage.
+for(const p of paired){
+  const {id,x,z,step:h,gate:q}=p,style=.82
+  const F=outlets(id,x,z,h),A=deckWidth(p)/2,E=p.entry-z,U=p.z-p.hall.d/2-z
+  const G=outlets(q.id,q.x,q.z,h),T=q.deck/2
+  for(const v of sides){
+    F(p.neck/2*v,E,A*v,E,0,1,{style,guide:v<0})
+    F(A*v,E,A*v,U,v,0,{style})
+    G((q.pos+q.stair/2)*v,T,q.top*v,T,0,1,{style,guide:v<0})
+    G(q.top*v,T,q.top*v,-T,v,0,{style,skip:(x,t)=>t>(id===16?1.196:5.0)&&t<(id===16?4.215:8)})
+    G(p.neck/2*v,-T,q.top*v,-T,0,-1,{style})
+  }
+}
+const offerings=outlets(23,ritual.x,ritual.entry+6,ritual.step)
+for(const v of sides){
+  offerings(12.503*v,6,20*v,6,0,1,{style:.922,guide:v>0})
+  offerings(v*20,6,v*20,1.603,v,0,{style:.922})
+  offerings(v*20,-1.926,v*20,-6,v,0,{style:.922})
+}
 // Match the mitred returns of the new gate terraces. The glazed side
 // walls occupy the middle / north parts of some returns.
 court(37,292.62,-131.42,31.288,15.622,1.52,18.275,.832)
 court(38,-223.44,-68.13,27.406,15.115,1.089,15.93,.739)
-court(41,-221.69,336.81,33.698,17.63,1.295,9.13,.84,true)
-court(42,186.48,336.12,32.168,17.42,1.318,9.13,.84,true)
 court(48,292.56,-262.04,23.398,14.47,1.067,15.702,.698,false)
 const inner=outlets(7,0,0,2.96)
 const joint=outlets(8,0,0,2.96)
@@ -184,7 +201,7 @@ for(const v of sides){
   joint(10.64*v,-242,10.64*v,-254.7,v,0,{style:.79,guide:v===1})
   joint(10.64*v,-273.14,10.64*v,-283.67,v,0,{style:.79})
 }
-for(const [id,x,z,w] of [[21,292.62,-195+21.11/2+7.51,43.88*.881],[23,181.96,-161.74+24.41/2+7.51,40]]){
+for(const [id,x,z,w] of [[21,292.62,-195+21.11/2+7.51,43.88*.881]]){
   const add=outlets(id,x,z,1.93)
   for(const v of sides){
     add(4.41*v,6,(w*.5-(id===21?0:3.67))*v,6,0,1,{guide:v===1})
@@ -202,6 +219,7 @@ for(let v of sides){
   ci(v*19.09,-1.756,v*19.09,-6,v,0,{style:.781})
 }
 selected.set(20,{p:spouts.find(p=>p.id===20&&p.dz>.98&&p.x>-208&&p.x<-206)})
+selected.set(41,{p:spouts.find(p=>p.id===41&&p.dx<-.98&&p.z<334&&p.z>332)})
 for(const id of [4,5]){
   const pick=id===4?p=>p.dx>.98&&p.z>18&&p.z<21.2:p=>p.dz<-.98&&p.x>17&&p.x<23
   selected.set(id,{p:spouts.find(p=>p.id===id&&p.tier===0&&pick(p))})
@@ -210,7 +228,7 @@ export const rainStops=[2,3,4,5,6,7,8,9,10,14,15,16,17,20,21,23,37,38,41,42,48]
 export function outletShot(id){
   const p=selected.get(id)?.p
   if(!p)return
-  const yaw=Math.atan2(p.dx,p.dz)+(id===4?-.227:id===20?.484:id>=37?.858:-.982)
+  const yaw=Math.atan2(p.dx,p.dz)+(id===4?-.227:id===20?.484:id===41?-.604:id>=37?.858:-.982)
   return ['吐水',p.x+p.dx*.788,p.y-.333,p.z+p.dz*.788,yaw,id===4?-.077:.046,id===4?2.515:2.851,id===4?1.274:1.642,1.128,2.43]
 }
 

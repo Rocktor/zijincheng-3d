@@ -12,7 +12,7 @@
 
 「导览」共 51 处地点，包含中轴十二站、两翼宫院与城垣等三十九处旁访。可沿以下路线游览。
 
-- **匾额寻踪** 收录 45 块檐下匾额和 8 块殿内横匾。选择匾名可连续看上一匾、下一匾。详见[各张底图、作者与许可](CREDITS.html)。部分满蒙字形尚待校勘。
+- **匾额寻踪** 收录 47 块檐下匾额和 8 块殿内横匾。选择匾名可连续看上一匾、下一匾。详见[各张底图、作者与许可](CREDITS.html)。部分满蒙字形尚待校勘。
 - **殿内陈设** 收有八座宫殿的明间视角。**宫门瑞兽** 可切换六对铜狮及两处角兽。室内家具与动物细部为视觉推定。
 
 - **建筑细看** 按构件分组。「各处飞檐」可在 45 处檐角间切换。太和殿还有垂兽、大吻、勾头滴水、斗栱、套兽和彩椽。选「丹陛」查看铜鹤、铜龟、日晷等六件陈设。去皇极门前的九龙壁可以点击龙身逐条近看。
@@ -189,3 +189,17 @@
 - [角楼抱厦](https://rocktor.github.io/zijincheng-3d/#setower/arms)按各自方位布置，朝内两间进深 3.98 米，朝外两间进深 1.60 米。可转到[西北角楼看斗栱](https://rocktor.github.io/zijincheng-3d/#nwtower/brackets)、[东北角楼看宝顶](https://rocktor.github.io/zijincheng-3d/#netower/peak)和[西南角楼看菱花](https://rocktor.github.io/zijincheng-3d/#swtower/linghua)。中部边长取 8.73 米。柱径、斗栱、宝顶及柱身倾斜据西北角楼修缮记录拟合，其他三座沿用同一参考。各楼内部梁架尚待核对。
 
 北门柱网数据在 north-grid.js，城台和掖门分别在 city-gate.js 和 meridian.js。角楼柱列、窗棂、斗栱和屋顶分列在 tower-base.js 和 tower.js。tools/folio.mjs 负责合并和压缩首批字形与远景材质，解压内容与源文件逐字节比对。首次打开只读取当前视角的一个入口文件。近看门钉、匾额等部位时，打包程序沿取景区域裁切墙体与地坪，并保留真实模型上的门钉排列。
+
+### 从文华门到文渊阁，从武英门到断虹桥
+
+- [武英门前的三座桥](https://rocktor.github.io/zijincheng-3d/#wuyingmen/bridges)与[武英殿后的穿堂](https://rocktor.github.io/zijincheng-3d/#wuying/link)。武英殿、敬思殿各自使用独立的开间和进深数据。
+- [文华殿槛窗](https://rocktor.github.io/zijincheng-3d/#wenhua/window)、[主敬殿](https://rocktor.github.io/zijincheng-3d/#wenhua/back)、[本仁殿](https://rocktor.github.io/zijincheng-3d/#wenhua/benren)与[集义殿](https://rocktor.github.io/zijincheng-3d/#wenhua/jiyi)。匾目现在收录外匾 47 块、内匾 8 块。本仁殿和集义殿两块外匾的匾位与版式取自全景，文字用霞鹜文楷繁体补绘，待近照校字。
+- [文渊阁六开间](https://rocktor.github.io/zijincheng-3d/#wenyuan/stairs)中，西尽间窄于其余五间。近看[书卷彩画](https://rocktor.github.io/zijincheng-3d/#wenyuan/books)、[鱼藻石刻](https://rocktor.github.io/zijincheng-3d/#wenyuan/fish)、[盔顶碑亭](https://rocktor.github.io/zijincheng-3d/#wenyuan/stele)和[阁后湖石](https://rocktor.github.io/zijincheng-3d/#wenyuan/rocks)。假山按院方文字与场地拟合，石孔和树位仍待实测。
+- [奉先殿的穿堂](https://rocktor.github.io/zijincheng-3d/#fengxian/link)连通前后两殿，另可查看[诚肃门](https://rocktor.github.io/zijincheng-3d/#fengxian/chengsu)、[前星门](https://rocktor.github.io/zijincheng-3d/#fengxian/qianxing)、[奉先门](https://rocktor.github.io/zijincheng-3d/#fengxian/fengmen)、[琉璃九花](https://rocktor.github.io/zijincheng-3d/#fengxian/blossom)、[铜缸衔环](https://rocktor.github.io/zijincheng-3d/#fengxian/bail)。
+- [协和门慢道](https://rocktor.github.io/zijincheng-3d/#xiehe/ramps)和[熙和门梢间](https://rocktor.github.io/zijincheng-3d/#xihe/casement)单独核对。西面可转到[断虹桥](https://rocktor.github.io/zijincheng-3d/#xihe/bridge)，分看[望柱石狮](https://rocktor.github.io/zijincheng-3d/#xihe/lionpost)、[搔首狮](https://rocktor.github.io/zijincheng-3d/#xihe/raised)、[穿花龙](https://rocktor.github.io/zijincheng-3d/#xihe/bloom)、[桥边垂柳](https://rocktor.github.io/zijincheng-3d/#xihe/willow)和[槐荫道](https://rocktor.github.io/zijincheng-3d/#xihe/road)。石狮采用两种基础姿态，大小、头颈转向和幼狮姿势另作变化。望柱数量、幼狮分布和穿花龙构图的依据与局限见[建筑志](https://rocktor.github.io/zijincheng-3d/survey.html#xihe)。
+
+#### 维护本轮新增模型
+
+- 配殿、前后殿和五开间门楼的参数放在 `wings-plan.js`，几何分别在 `wings.js`、`ancestral.js` 和 `plaza-gates.js`。文渊阁、方池和湖石分别见 `library.js`、`library-plan.js` 与 `lake-stone.js`。湖石由带洞的实体生成，各视距保持同一组叠石中心。
+- `duanhong.js` 控制桥面、拱券和栏板。穿花龙用同一个高度场生成几何和细部法线，见 `bridge-relief.js`。树位、枝条和支护在 `grove.js`。两种石狮由 `tools/bridge-lions.py` 离线雕刻，可用 NumPy、SciPy 和 VTK 重新生成。更改后需把两个二进制文件的 SHA-256 前 12 位写到 `bridge-lions.js` 的资源版本中。网页直接读取预生成模型，不需要安装 Python。
+- 入口按当前视角单独取包。桥、石狮和槐树与门楼按空间分开。色板和软件光栅扫描线裁切只改首屏。高清几何、控制与图像纹理继续在后台加载。真实用时受网络、设备和首字节等待影响。

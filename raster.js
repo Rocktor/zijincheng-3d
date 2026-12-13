@@ -109,13 +109,14 @@ export class Raster{
         const z=Math.max(A[2],B1[2],C[2])
         if(z<near)continue
         const K=i*4+20
-        mat=bytes[K+3];tree=mat===M.foliage||mat===M.needles
+        mat=bytes[K+3];tree=mat===M.foliage||mat===M.needles||mat===M.willow
         const nx=(bytes[K+4]-127)/126,ny=(bytes[K+5]-127)/126,nz=(bytes[K+6]-127)/126
         const dot=Math.max(0,nx*sun[0]+ny*sun[1]+nz*sun[2])
         Ao=bytes[K+7]/224
         R=bytes[K]/255*Ao*Math.sqrt(.38+(dusk?1.68:1.07)*dot)
         G=bytes[K+1]/255*Ao*Math.sqrt((dusk?.222:.368)+(dusk?.798:.886)*dot)
         B=bytes[K+2]/255*Ao*Math.sqrt(.414+(dusk?.338:.672)*dot)
+        if(mat>=M.apron&&mat<M.karst)mat=M.marble
         if(mat===M.water){R=.512;G=.642;B=.648}
         snowCover=mat===M.snow?1:0
         if(storm){

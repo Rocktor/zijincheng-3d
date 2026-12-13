@@ -15,8 +15,8 @@ function rule(g,x,y,z,w,h,t,col=gold,mat=B){
    box(g,x,y+(1+v)*(h-t)*.5,z,w,t,t*.791,col,mat)
  }
 }
-function endWindow(g,x,w,h,ning){
- const sill=h*.269,t=h*.779
+function endWindow(g,x,w,h,ning,plain=false){
+ const sill=h*(plain?.244:.269),t=h*(plain?.986:.779)
  const X=w-.319
  box(g,x,0,0,w,sill,.568,0xe1d0be,M.bond)
  box(g,x,sill-.063,0,w,.119,.633,0xa7a090,M.stone)
@@ -25,17 +25,17 @@ function endWindow(g,x,w,h,ning){
  for(let [j,pos,a] of (ning?[[0,-.375,.25],[1,0,.5],[2,.375,.25]]:Array.from({length:4},(_,j)=>[j,(j-1.5)/4,.25]))){
    const A=x+X*pos,L=X*a-.116
    const rect=ning&&j===1
-   panel(rect?M.fangyan:ning?M.linghua:M.shuang,A,sill+.073,.078,L,t-sill-.152,rect?1.14:.699,rect?1.288:1.776)
+   panel(rect?M.fangyan:ning||plain?M.linghua:M.shuang,A,sill+.073,.078,L,t-sill-.152,rect?1.14:.699,rect?1.288:1.776)
    rule(g,A,sill-.016,.136,L+.144,t-sill+.034,.121,vermilion,W)
    const pitch=X/3
    const a0=x+pitch*(j-1)
-   if(j<3){
+   if(!plain&&j<3){
     panel(ning?M.linghua:M.shuang,a0,t+.066,.083,pitch-.112,h-t-.157,.762,.549)
    rule(g,a0,t-.021,.138,pitch+.052,h-t+.014,.118,vermilion,W)
    }
    if(g.level){
      rule(g,A,sill+.097,.151,L-.075,t-sill-.19,.034,0xc35139,W)
-     if(j<3)rule(g,a0,t+.118,.131,pitch-.182,h-t-.251,.037,0xb85539,W)
+     if(!plain&&j<3)rule(g,a0,t+.118,.131,pitch-.182,h-t-.251,.037,0xb85539,W)
      if(rect){
        for(let k=-7;k<=7;k++)box(g,A+k*L/16,sill+.096,.176,.026,t-sill-.212,.027,red)
        for(let k=1;k<14;k++)box(g,A,sill+.1+k*(t-sill-.215)/14,.176,L-.09,.027,.027,red)
@@ -45,7 +45,7 @@ function endWindow(g,x,w,h,ning){
  box(g,x,sill-.014,.147,w,.099,.264,vermilion)
  box(g,x,t-.057,.151,w,.126,.233,red)
 }
-function doorBay(g,x,w,h,open,ning,central,leaves){
+function doorBay(g,x,w,h,open,ning,central,leaves,wing=0){
  const L=w*(central?.557:.582),a=(w-L)*.5,V=h*(central?.659:.649)
  box(g,x,V,0,w,h-V+.145,.414,0x8b251b)
  for(let v of sides){
@@ -71,10 +71,11 @@ function doorBay(g,x,w,h,open,ning,central,leaves){
  // Within these openings only the leaves, never the frame, rotate.
  // A smooth low-detail leaf already occludes the correct doorway.
  g.at(x,.008,.002,0,()=>leaves(g,L-.108,V-.045,open,true,true))
- if(central)plaque(g,ning?49:33,x,V+(h-V)*.57,.578,.782,ning?1.096:1.172,.089)
+ if(central&&wing)plaque(g,wing===41?44:45,x,h-.537,.692,1.043,1.338,.066)
+ else if(central)plaque(g,ning?49:33,x,V+(h-V)*.57,.578,.782,ning?1.096:1.172,.089)
 }
 export function deepGate(id,leaves){
- const ning=id===37
+ const ning=id===37,wingCourt=id===41||id===42?id:0
  return (g,plan,post)=>{
    const {X,Z,D,W:w,plinth:y,h,H,r,s,xx}=plan
    const f=D/2,door=Z[1],rear=-f
@@ -83,7 +84,7 @@ export function deepGate(id,leaves){
    g.at(0,y,0,0,()=>{
     for(const x of X){
       for(const z of [f,door,rear])post(g,x,z,0,T+.126,r,g.level,C.post)
-      if(abs(x)<w*.4)post(g,x,Z[2],0,T+.136,r,g.level,C.post)
+      if(!wingCourt&&abs(x)<w*.4)post(g,x,Z[2],0,T+.136,r,g.level,C.post)
       if(g.level){
         box(g,x,T+.083,0,.487*s,.615*s,D,C.white,M.brocade)
         box(g,x,T+.702,0,.632*s,.213*s,D,C.white,M.beam)
@@ -91,7 +92,13 @@ export function deepGate(id,leaves){
     }
     for(let [i,width] of xx.entries()){
       const x=X[i]+width/2,wing=i===0||i===4
-      if(wing){
+      if(wing&&wingCourt){
+        g.at(0,0,f,0,()=>endWindow(g,x,width,T,false,true))
+        g.at(0,0,-f,Math.PI,()=>endWindow(g,-x,width,T,false,true))
+        const u=X[i===0?1:4]
+        for(const v of [-1,1])g.at(u,0,D*.25*v,i===0?-Math.PI/2:Math.PI/2,()=>endWindow(g,0,D/2,T,false,true))
+        box(g,x,0,door,width,T+.147,.449,0x8d251c)
+      }else if(wing){
         g.at(0,0,f,0,()=>endWindow(g,x,width,T,ning))
         // The buff wall has a stone plinth and a green return on both faces.
         const b=T*.261
@@ -103,7 +110,7 @@ export function deepGate(id,leaves){
         box(g,u,0,z-inset*.5,.306,T+.093,f-door-inset,0x942719)
         box(g,u,.088,f-inset,.441,T+.051,.198,0x892417)
         box(g,u,0,z-inset*.5,.326,b,f-door-inset,0xad9783,M.bond)
-      }else g.at(0,0,door,0,()=>doorBay(g,x,width,T,ning?i!==2:i===2,ning,i===2,leaves))
+      }else g.at(0,0,door,0,()=>doorBay(g,x,width,T,ning?i!==2:i===2,ning,i===2,leaves,wingCourt))
       box(g,x,T,door,width,1.866*s,.362*s,deep)
       if(g.level){
         box(g,x,T+.059,door,width,.712*s,.377*s,C.white,M.hexiPanel)

@@ -39,7 +39,7 @@ function post(g,x,z,y,h,r,detail,paint=C.post){
     g.post(x,y+h-.26*f,z,r*.99,.21*f,0xc88a45,M.bronze,n)
   }
 }
-function hexi(g,x,y,z,W,H,s){
+function hexi(g,x,y,z,W,H,s,xuan=false){
   const N=[0,0,1]
   const strip=(u,v,a,b,m,U=0,V=1,depth=0,occl=1)=>g.quad(
     [x+W*u,y+H*b,z+depth],[x+W*v,y+H*b,z+depth],
@@ -47,6 +47,12 @@ function hexi(g,x,y,z,W,H,s){
     C.white,m,[U,0,V,1],occl,N)
   for(const d of sides){
     const half=(l,r,a,b,m)=>d<0?strip(-r,-l,a,b,m):strip(l,r,a,b,m,1,0)
+    if(xuan){
+      half(0,.231,.02,.986,M.xuanHeart)
+      half(.231,.491,.02,.986,M.xuanWing)
+      half(.491,.5,.02,.986,M.hexiPost)
+      continue
+    }
     half(0,.245,.02,.986,M.hexiPanel)
     half(.245,.412,.02,.986,M.hexiFlank)
     half(.412,.5,.02,.986,M.hexiPost)
@@ -105,7 +111,7 @@ function face(g,widths,z,yTop,edge,s,upper,extra=false,gilding=0){
     g.box(x,b0,Z-.3*s,u,arm-b0-.07*s,.56*s,C.white,M.beam,0,true)
     const hh=arm-b0-.33*s
     g.box(x,b0-.05*s,Z-.338*s,u,.34*s,.578*s,C.white,M.brocade,0,true)
-    hexi(g,x,b0+.185*s,Z+.176*s,u,hh,s)
+    hexi(g,x,b0+.185*s,Z+.176*s,u,hh,s,gilding<0)
     g.box(x,arm-.025*s,z-.38*s,u,cap-arm+.03*s,.4*s,0x95412d,M.wood,1.37,true,.86)
     g.box(grid[i],b0-.14*s,z+.29*s,.64*s,arm-b0,.27*s,C.white,M.hexiPost,0,true)
     if(i===widths.length-1)g.box(grid[i+1],b0-.14*s,z+.29*s,.64*s,arm-b0,.27*s,C.white,M.hexiPost,0,true)
@@ -118,9 +124,9 @@ function face(g,widths,z,yTop,edge,s,upper,extra=false,gilding=0){
     }
     // Light behind weathered carved fretwork makes the rounded ends legible.
     // The supporting block occupies the column axis, not the air in the bay.
-    if(!upper)for(let dir of sides){
+    if(!upper&&gilding!==-2)for(let dir of sides){
       const X=grid[i+(dir<0?1:0)]
-      if(gilding)gildedBrace(g,X,b0-.075*s,z+.301*s,dir,Math.min(s*.963,u/5.312))
+      if(gilding>0)gildedBrace(g,X,b0-.075*s,z+.301*s,dir,Math.min(s*.963,u/5.312))
       else haunch(g,X,b0-.067*s,z+.334*s,dir,Math.min(s,u/3.87))
     }
     if(gilding===22)g.at(x,0,0,0,()=>taohuan(g,u,z+.206*s,arm+.046*s,s))
@@ -144,7 +150,7 @@ export function belt(g,xx,zz,yTop,ew,ed,s,upper=false,ornate=true,lightwell=null
   for(let side=0;side<4;side++){
     const even=side%2===0,over=(even?ed-d:ew-w)/2
     g.at(0,0,0,-side*Math.PI/2,()=>{
-      b0=face(g,even?xx:zz,(even?d:w)*.5,yTop,over,s,upper,ornate&&side===0,side===0?gilding:0)
+      b0=face(g,even?xx:zz,(even?d:w)*.5,yTop,over,s,upper,ornate&&side===0,side===0||gilding<0?gilding:0)
     })
   }
   const W=w+(ew-w)*.44,D=d+(ed-d)*.44
@@ -364,12 +370,15 @@ export function hall(g,opt){
     const y=eave+rise
     Y=y+3.34*s
     const ix=innerX.map(t=>t*uw/sum(innerX)),iz=plan?.ring?plan.lateral:innerZ.map(t=>t*ud/sum(innerZ))
-    belt(g,ix,iz,Y,w2,d2,s,true,ornate)
+    belt(g,ix,iz,Y,w2,d2,s,true,ornate,null,opt.gilding<0?opt.gilding:0)
     g.box(0,y-.24*s,0,uw-.2,2.65*s,ud-.2,C.white,M.brocade,1.7)
-    if(sign>=0&&front)plaque(g,sign,0,y+1.384*s,ud/2+(d2-ud)*.481,1.52*s,(sign>=11&&sign<=13?2.893:sign===5?1.719:1.931)*s,.155)
+    if(sign===23&&front)plaque(g,sign,0,y+1.47*s,ud/2+(d2-ud)*.427,1.472,1.815,.114)
+    else if(sign>=0&&front)plaque(g,sign,0,y+1.384*s,ud/2+(d2-ud)*.481,1.52*s,(sign>=11&&sign<=13?2.893:sign===5?1.719:1.931)*s,.155)
   }else if(sign===6&&front){
     for(const v of sides)g.box(v*.357,b0-.273,.034,.045,.32,.046,C.post,M.wood)
     plaque(g,sign,0,b0-.966,.068,1.281,1.522,.077)
+  }else if([16,17].includes(sign)&&front){
+    plaque(g,sign,0,eave-2.767*s,D/2+edge*.577,sign===16?1.212:1.119,1.694,.082)
   }else if(sign>=0&&front){
     plaque(g,sign,0,eave-(sign===4?2.23:2.334)*s,D/2+edge*(sign===4||sign===8?.592:.918),1.39*s,(sign===30?2.09:sign===4?1.355:sign===8?1.493:2.152)*s,sign===30?.078:.095)
   }

@@ -1,3 +1,4 @@
+import {trackStone} from './bridge-lions.js'
 import {trackSeat} from './seat.js'
 import {trackPowder,prefetchPowder} from './powder.js'
 import {signs,tabletKey} from './tablet.js'
@@ -134,6 +135,7 @@ function frame(){
   cam.snow=gpu.snow&&gpu.strong;cam.wet=gpu.wet
   if(awaitExterior&&!cam.courtInterior&&!cam.lining)awaitExterior()
   visible=world.visible(cam,false,!!gpu.software)
+  trackStone(cam,visible,world,gl,queue)
   gpu.trackScreen?.(cam,visible,queue)
   trackMaps?.(cam,visible)
   trackPowder(gpu,world,cam,visible,queue)
@@ -150,7 +152,8 @@ function frame(){
     gl.flush();late=performance.now()
   }
   canvas.setAttribute('aria-busy','false')
-  const label=entry(ui.id).name+' · '+(walker.active?'地面漫游。拖动环顾四周，推摇杆或按 WASD 行走。':views(ui.id)[ui.idx][0]+'。拖动旋转，双指或滚轮缩放，点建筑看介绍。')
+  const detail=subject(ui.id,ui.idx)
+  const label=(detail?.kind==='plaque'&&detail.a.i>=51?detail.title:entry(ui.id).name)+' · '+(walker.active?'地面漫游。拖动环顾四周，推摇杆或按 WASD 行走。':views(ui.id)[ui.idx][0]+'。拖动旋转，双指或滚轮缩放，点建筑看介绍。')
   if(canvas.getAttribute('aria-label')!==label)canvas.setAttribute('aria-label',label)
 }
 function queue(){
@@ -262,9 +265,13 @@ function pick(x,y,detail){
     const slug=title.startsWith('匾额 · ')?tabletKey(boards.find(a=>a.id===hit.id&&title.endsWith(signs[a.i]))||{}):
       hit.id>=24&&hit.id<=27&&title==='三交六椀菱花'?'linghua':
       hit.id>=24&&hit.id<=27&&(title==='平身科斗栱'||title==='柱头科斗栱')?'brackets':
+      title==='桥柱石狮'||title==='桥柱幼狮'?(hit.point[0]>-154&&Math.abs(hit.point[2]-321.292)<.54?'raised':'lionpost'):
+      title==='连珠莲座'?'lotuspost':title==='桥栏穿花龙'?'bloom':title==='断虹桥'?'bridge':
+      title==='方灯'?(hit.id===33||hit.id===34?'light':'lamp'):
+      (hit.id===33||hit.id===34)&&title.endsWith('慢道')?'ramps':
       title==='城门铺首与门钉'?(hit.id===0?(Math.abs(hit.point[0])>30?'yemen':null):'nails'):
       title.endsWith('雌狮')?'lion':title.endsWith('雄狮')?'male':/麒麟|獬豸/.test(title)?'bronze':
-      /铜缸|铁缸/.test(title)?'vat':({'养心门九花':'blooms','养心门方灯':'lamp','北横街方灯':'lamps','顺贞门鎏金角花':'pegs','云纹铜香炉':'smoke','立式日晷':'dial','鎏金香炉':'burner','鎏金铜亭':'shrine','琉璃团花':'flower','端面团花':'flower','八方白石栏':'vat'})[title]||null
+      /铜缸|铁缸/.test(title)?'vat':({'诚肃门琉璃花心':hit.point[0]<146?'qianxing':'blossom','前星门':'qianxing','奉先门':'fengmen','诚肃门':'chengsu','养心门九花':'blooms','养心门方灯':'lamp','北横街方灯':'lamps','顺贞门鎏金角花':'pegs','云纹铜香炉':'smoke','立式日晷':'dial','鎏金香炉':'burner','鎏金铜亭':'shrine','琉璃团花':'flower','端面团花':'flower','八方白石栏':'vat'})[title]||null
     if(slug){
       const i=detailIndex(hit.id,slug),same=ui.id===hit.id
       if(i>=0&&(!same||ui.idx!==i)&&!(same&&slug==='vat'&&subject(ui.id,ui.idx)?.kind==='vessel'))return go(hit.id,i)

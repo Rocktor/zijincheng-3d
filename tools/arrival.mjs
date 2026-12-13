@@ -222,10 +222,57 @@ function encode(arrays,focus,far,card,inside,precision,chart){
   for(let k=6;k<16;k++)for(let i=0;i<n;i++)stream[out++]=packed[i*16+k]
   if(out!==stream.length)throw Error('Entry stream size')
   const artwork=chart?Buffer.from(inlays[chart].image,'base64'):card===M.powder?read('assets/hall-preview.webp'):card&&paint[card]?Buffer.from(paint[card],'base64'):Buffer.alloc(0)
-  return gzipSync(Buffer.concat([stream,artwork]),{level:9})
+  return {stream,artwork,inside,mode:predict(stream,n,countP)}
 }
 let total=0
-function save(id,data){
+// A bevel can touch the same point many times. Store a bit only when
+// its quantized value did not change. The stream has its original length,
+// leaving the indexed position prefix and byte offsets unchanged.
+function predict(stream,n,m){
+  if(n<3.5*m)return 0
+  const start=24+m*6
+  let mode=0
+  for(const channel of [10,11]){
+    const original=stream.subarray(start+channel*n,start+(channel+1)*n)
+    const flags=Buffer.alloc(n),prev=new Uint8Array(m)
+    let ref=0,j=Math.ceil(n/8)
+    for(let i=0;i<n;i++){
+      const v=stream[start+i]|stream[start+i+n]<<8
+      ref=(ref+((v>>>1)^-(v&1)))&65535
+      if(prev[ref]===original[i])continue
+      flags[i>>>3]|=1<<(i&7)
+      flags[j++]=prev[ref]=original[i]
+    }
+    if(j>n||gzipSync(flags).length>=gzipSync(original).length-80)continue
+    mode|=channel===10?1:2
+    original.set(flags)
+  }
+  return mode
+}
+const pending=Object.create(null),separate=[]
+const palettes=JSON.parse(read(home+'palettes.json','utf8'))
+const colors=palettes.sha===sha(skin)?palettes.bank.map(([keys,b])=>[new Set(keys),Buffer.from(b,'base64')]):[]
+function save(id,part){pending[id]=part}
+function publish(id,part,cameras){
+  const {stream,artwork,mode,inside}=part
+  const detail=Buffer.from(JSON.stringify(roundAll(cameras)))
+  const n=stream.readUInt32LE(16),m=stream.readUInt32LE(20),o=24+6*m+9*n
+  const used=new Set(stream.subarray(o,o+n))
+  const color=colors.find(([keys])=>[...used].every(k=>keys.has(k)))?.[1]||skin
+  const footer=Buffer.alloc(13)
+  footer.writeUInt32LE(artwork.length,0)
+  footer.writeUInt32LE(detail.length,4)
+  footer[8]=mode
+  const horizon=inside&&artwork.length?Buffer.alloc(0):sky
+  function compress(palette){
+    footer.writeUInt32LE(palette.length,9)
+    return gzipSync(Buffer.concat([stream,artwork,horizon,palette,detail,footer]),{level:9})
+  }
+  let data=compress(color)
+  // A later revision can introduce a new material. Use the complete
+  // original sheet in parallel if it would put this mesh over budget.
+  if(data.length>100*1024){separate.push(id);data=compress(Buffer.alloc(0))}
+  if(data.length>100*1024)throw Error('Entry budget exceeded: '+id+' '+data.length)
   const name='assets/entry'+id+'.bin'
   if(!exists(name)||!data.equals(read(name)))write(name,data)
   hashes[id]=sha(data)
@@ -353,6 +400,27 @@ function statues(id,rows,members,ids,known){
 }
 function subjects(id,rows,members,ids){
   const known={}
+  if(id===34){
+    // The bridge and old trees lie outside the gate's first view. Their
+    // direct links start with cropped geometry of their own at the same pose.
+    for(const [suffix,slugs,r] of [['k',['bridge','willow'],14.81],['m',['lionpost','raised','lotuspost','bloom'],3.366],['o',['sophora','road'],19.74]]){
+      const f=rows[ids[slugs[0]]].slice(1,4),sets=[]
+      for(const plot of outer)sets.push(cropSetting(meshes(plot).data,f,r*1.863))
+      for(const plot of members){
+        if(hypot(plot.x-f[0],plot.z-f[2])>plot.r+r)continue
+        const mesh=meshes(plot)
+        sets.push(cropSetting(mesh.data,f,r))
+        for(const p of mesh.pieces){
+          const d=hypot(p.x-f[0],p.z-f[2])
+          if(d>r+.1)continue
+          if(suffix==='m'&&d<2.1&&p.name==='桥柱石狮')sets.push(silhouette(p,1).data)
+          else sets.push(silhouette(p,0).data)
+        }
+      }
+      save(id+suffix,encode(sets,f,false,0,false,suffix==='m'?768:384))
+      for(const slug of slugs)known[ids[slug]]=suffix
+    }
+  }
   if(id===20&&ids.backgate)known[ids.backgate]='@38'
   if(id===0||id>=11&&id<=13){
     const idx=ids[id===0?'yemen':'nails'],focus=rows[idx].slice(1,4)
@@ -366,10 +434,10 @@ function subjects(id,rows,members,ids){
     known[idx]='n'
     if(id===0)known[ids.turn]='n'
   }
-  if(id===45){
-    // Each gate facing the little court carries its own inscription.
+  if(id===45||id===17){
+    // Secondary buildings in the same courtyard carry their own inscriptions.
     // Give direct links the correct gilt lettering on the first frame.
-    for(const [suffix,slug] of [['c','chengguang'],['y','yanhe'],['f','jifu']]){
+    for(const [suffix,slug] of id===17?[['b','benren'],['j','jiyi']]:[['c','chengguang'],['y','yanhe'],['f','jifu']]){
       const idx=ids[slug],row=rows[idx],focus=row.slice(1,4)
       const idBoard=row[10].a.i,ink=layer(idBoard)
       const parts=[]
@@ -394,7 +462,8 @@ function subjects(id,rows,members,ids){
   const variants=[
     ['v',['vat','bail','rim'],/^(鎏金)?(铜缸|铁缸)$/],
     ['w',['blooms'],/养心门九花/],
-    ['e',['lamp'],/养心门方灯/],
+    ['e',['lamp'],/^(养心门)?方灯$/],
+    ['q',['incense'],/^双檐铜香炉$/],
     ['t',['smoke'],/云纹铜香炉/],
     ['u',['dial'],/立式日晷|养性殿日晷/],
     ['b',['burner'],/鎏金香炉/],
@@ -446,6 +515,7 @@ for(const p of landmarks){
   const members=towers.filter(o=>o.id===id&&(id!==28||hypot(x-o.x,z-o.z)<175)
     ||(id===4||id===5)&&o.name==='三台'||(id===8||id===9)&&o.name==='内廷连台')
   for(const o of members){
+    if(id===34&&o.z<339)continue
     const detail=o.name==='丹陛陈设'||o.name==='三台'&&id===3
     const mesh=detail||id===10?silhouette(o,detail):meshes(o)
     if(o.name==='三台'&&id===3){
@@ -454,7 +524,7 @@ for(const p of landmarks){
       pieces.push(section(mesh.data,true),section(meshes(o).data,false))
     }else pieces.push(mesh.data)
     for(const part of mesh.pieces){
-      if(part.tablet&&!part.tablet.inside&&(id!==45||part.tablet.i===31))card=layer(part.tablet.i)
+      if(part.tablet&&!part.tablet.inside&&part.tablet.i<51)card=layer(part.tablet.i)
       if(part.auspice){pieces.push(casting(part,false));continue}
       if(part.tablet||part.guardian||part.vessel||/门钉与包叶|铜门钹|题字|养心门九花|养心门花鸟|养心门方灯|云纹铜香炉|立式日晷|养性殿日晷|琉璃蟠龙|透雕栏板|团花|鎏金香炉|鎏金铜亭|矮栏|八方白石栏|铜缸铁围栏/.test(part.name)||mesh.pieces.length<8&&!/御路|石雕/.test(part.name))
         pieces.push(meshes(part).data)
@@ -463,6 +533,11 @@ for(const p of landmarks){
   for(const o of outer)if(o.name==='中轴御道'||[0,1,11,12,13,24,25,26,27,28,-1].includes(id))pieces.push(meshes(o).data)
   const g=new Mesh()
   if(id!==1&&id!==-1&&id!==0&&id!==11&&id!==12&&id!==13&&id!==28&&!(id>=24&&id<=27))g.box(x,-.05,z,485,0,485,0xd7cfc3,M.pave,3.35)
+  if(id===18){
+    // The entrance preview has a flat stand-in ground. Keep the stone
+    // bridge and pond legible there too, before the terrain cut is ready.
+    g.box(186.51,-.022,243.11,36.516,0,9.812,0x7b9361,M.water,9)
+  }
   pieces.push(g.finish())
   surroundings(id,x,z,pieces)
   if(id===35)card='wall'
@@ -502,20 +577,29 @@ for(const p of landmarks){
   }
   manifest[p.slug]=[id,p.name,row(scene),keys,ids,subjects(id,list,members,ids),indoorViews]
 }
-const routes={},picks={}
+const picks={},routes={}
 for(const [slug,[id,name,base,views,links,variants,indoor]] of Object.entries(manifest)){
-  routes[id]=[name,base,views]
-  if(id===45)routes[id].push({[links.chengguang]:'承光门',[links.yanhe]:'延和门',[links.jifu]:'集福门'})
-  picks[slug]=[id,links,variants,indoor]
+  const names=id===17?{[links.benren]:'本仁殿',[links.jiyi]:'集义殿'}:id===45?{[links.chengguang]:'承光门',[links.yanhe]:'延和门',[links.jifu]:'集福门'}:undefined
+  picks[slug]=[id,links,variants,indoor,name]
+  if(names)picks[slug].push(names)
+  for(const [pack,source] of Object.entries(pending)){
+    if(parseInt(pack,10)!==id)continue
+    ;(routes[pack]??={})[id]=[base,{}]
+  }
+  for(const [index,view] of Object.entries(views)){
+    const v=variants[index]||''
+    const pack=v[0]==='@'?v.slice(1):id+(v||(indoor.includes(+index)&&pending[id+'i']?'i':''))
+    const camera=((routes[pack]??={})[id]??=[base,{}])
+    camera[1][index]=view
+  }
 }
-const loader=read(home+'begin.mjs','utf8').replace('__ROUTING__',JSON.stringify({routes:picks,hashes}))
-const metadata=roundAll({routes,skin:sha(skin),sky:sha(sky)})
-const script=read(home+'first.mjs','utf8').replace('__CONTENT__',JSON.stringify(metadata)).replace('__FOLIO__',sha(read('assets/folio.bin')))
+for(const [pack,part] of Object.entries(pending))publish(pack,part,routes[pack])
+const loader=read(home+'begin.mjs','utf8').replace('__ROUTING__',JSON.stringify({routes:picks,hashes,separate,skin:sha(skin)}))
+const script=read(home+'first.mjs','utf8').replace('__FOLIO__',sha(read('assets/folio.bin')))
 const args=['--yes','esbuild@0.25.12','--format=iife','--target=es2020','--minify','--charset=utf8','--log-level=warning']
 const packed=run(process.platform==='win32'?'npx.cmd':'npx',args,{input:script,encoding:'utf8',maxBuffer:2048000})
 const early=run(process.platform==='win32'?'npx.cmd':'npx',args,{input:loader,encoding:'utf8'}).trim()
-const embedded=[skin,sky].map(x=>x.toString('base64'))
-const embed=packed.trim()+'</script>\n<script>window.palaceImages?.('+JSON.stringify(embedded)+')'
+const embed=packed.trim()
 const html=read('index.html','utf8').replace(/<!-- fast-open -->[\s\S]*?<!-- fast-close -->/,()=>read(home+'arrival.html','utf8').trim().replace('__ROUTE__',()=>early).replace('__BOOT__',()=>embed))
 write('index.html',html)
 console.log('First view packs:',Object.keys(hashes).length,'combined',round(total/1024),'KiB. Requests use a single pack.')

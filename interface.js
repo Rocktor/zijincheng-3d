@@ -169,7 +169,9 @@ export class Interface{
       $('district').textContent='乾清门 · 横街'
     }
     document.body.classList.toggle('snow',snow)
-    const nextTitle=(snow?'雪中':rain?'雨中':'')+entry(id).name+' · 紫禁城中轴入画'
+    const focus=subject(id,idx)
+    const place=focus?.kind==='plaque'&&focus.a.i>=51?focus.title:entry(id).name
+    const nextTitle=(snow?'雪中':rain?'雨中':'')+place+' · 紫禁城中轴入画'
     if(document.title!==nextTitle)document.title=nextTitle
   }
   label(id,idx){
@@ -530,7 +532,7 @@ export class Interface{
     for(const [k,v] of views(id).entries()){
       const q=v[10]
       const group=q?.kind==='vessel'?'门海':q?.kind==='plaque'||q?.kind==='room'?'匾额与明间':q?.kind==='lion'||q?.kind==='bronze'?'宫门瑞兽':
-        q?.kind==='study'?'建筑与陈设':id===3&&k>=21?'御路与明间':id===3&&k>=14?'屋顶与檐下':id===3&&k>=11?'雨中寻龙':id===3&&k>=5?'丹陛陈设':'沿途视角'
+        q?.kind==='study'?(id===34&&['bridge','lionpost','raised','lotuspost','bloom','sophora','willow','road'].includes(q.slug)?'断虹桥与十八槐':id===23&&['fengmen','lotus','chengsu','blossom','qianxing'].includes(q.slug)?'门与琉璃':'建筑与陈设'):id===3&&k>=21?'御路与明间':id===3&&k>=14?'屋顶与檐下':id===3&&k>=11?'雨中寻龙':id===3&&k>=5?'丹陛陈设':'沿途视角'
       if(!sets.has(group))sets.set(group,el('div','sides smallList'))
       const t=q?.kind==='plaque'?(q.a.inside?'内匾 · ':'外匾 · ')+q.title:q?.title||v[0]
       const item=button(t,()=>this.go(id,k))
@@ -638,9 +640,23 @@ export class Interface{
         return
       }
       const short={blooms:'九花',lamp:'方灯',fold:'狮座',wood:'屏门',poem:'诗屏',cases:'翎扇',stand:'陈设',hood:'抱厦',lattice:'槛窗',smoke:'铜炉',dial:'日晷',golden:'四柱',leaves:'座屏',octagon:'藻井',socket:'石座',south:'柱联',backgate:'回望',phoenix:'龙凤',bay:'槛窗',fire:'火鬃',wind:'风窗',shutter:'次间',paper:'菱花',flues:'烟囱',wall:'矮墙',terrace:'月台',burner:'香炉',shrine:'铜亭',stone:'御路',screen:'影壁',flower:'团花',east:'山墙',rear:'柱列'}
-      for(const [owner,k,t] of looks)if(owner===id&&(id!==19||!['poem','cases','stand'].includes(k)))add(short[k]||t,k)
-      if(vessels.includes(id))add('门海','vat')
-      row.append(button('各处',()=>this.album('vessel')))
+      const choices=looks.filter(([owner,k])=>owner===id&&(id!==19||!['poem','cases','stand'].includes(k)))
+      const vat=vessels.includes(id)
+      // Long rows used to run beneath both the name and the guide.
+      // Keep keyboard and touch targets stable when changing scale.
+      if(choices.length+(vat?1:0)>4||choices.some(([,k,t])=>(short[k]||t).length>3)&&choices.length>2){
+        const step=dir=>{
+          const here=choices.findIndex(([,k])=>k===slug)
+          const next=choices[(here+dir+choices.length)%choices.length]
+          if(next)this.go(id,detailIndex(id,next[1]))
+        }
+        row.append(button('上一处',()=>step(-1)),button('选景',()=>this.near(id)),button('下一处',()=>step(1)))
+        $('counter').textContent='细看 · '+pad(1+choices.findIndex(([,k])=>k===slug))+' / '+pad(choices.length)
+      }else{
+        for(const [,k,t] of choices)add(short[k]||t,k)
+        row.append(button('选景',()=>this.near(id)))
+      }
+      if(vat)add('门海','vat')
     }else row.append(button('各处瑞兽',()=>this.album('lion')))
     $('hint').textContent='拖动旋转 · 缩放细看 · 点名称查看介绍'
   }
@@ -648,7 +664,7 @@ export class Interface{
     const p=entry(id),{a,kind,slug,title}=q
     const b=this.panel(title,p.name+' · '+p.zone)
     if(kind==='plaque'){
-      const status=a.i>=51?'按承光门全景中可辨的字距和笔形补绘。右列为轮廓示意，不能据以释读。':a.i===50?'按全景中的两列与印位排布，借用養性殿、養心門实拍字形补绘。右列末字尚待核对。':
+      const status=a.i>=54?'这块匾按文华殿院内全景定位置和版式，字形用霞鹜文楷繁体补绘，尚未逐笔核定。':a.i>=51?'按承光门全景中可辨的字距和笔形补绘。右列为轮廓示意，不能据以释读。':a.i===50?'按全景中的两列与印位排布，借用養性殿、養心門实拍字形补绘。右列末字尚待核对。':
         [20,21,22,23,26,46,47,49].includes(a.i)?'满、蒙文中的部分笔画按版面推定，暂不能作为文字底本。':
         [0,2,3,5,6,7,8,10,11,13,18,19,27,31,33,34,35,36,37,38,39,40,41,42,43].includes(a.i)?'根据实景照片提取并整理字形轮廓。':'按照片结合书体字形补绘，细笔和边饰仍待校对。'
       b.append(el('p','',a.inside?'殿内横匾「'+title+'」，从右向左读。':(a.i>=51?title:id===10?'钦安殿':p.name)+'的外檐匾额。转向侧面，可以看到匾框的层次和题字高出匾心的厚度。'),

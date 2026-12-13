@@ -6,7 +6,7 @@ import {roof,finial} from './roof.js'
 import {rail} from './stone.js'
 import {hall} from './halls.js'
 const PI=Math.PI
-const newFootprints=new Set([40593738,40593739,40593741,40593742,40593743,40593744,40592357,40593737,40629278,40631798,40542454,40478705,40795237,42509102,40629260,40795241,40795243,42393617,42393622])
+const newFootprints=new Set([685500200,40605842,687866541,40585915,40478701,41657453,40542455,40542456,685500211,40605609,685500173,685500174,43525086,40593738,40593739,40593741,40593742,40593743,40593744,40592357,40593737,40629278,40631798,40542454,40478705,40795237,42509102,40629260,40795241,40795243,42393617,42393622])
 
 // The opening mesh and runtime must apply identical exclusions. Otherwise
 // an old survey shell can close a doorway or obscure a relocated pavilion.
@@ -196,7 +196,7 @@ export function lands(world,p){
   for(const [x,z,X,Z,h,id] of p.walls)if(id!==41661995&&id!==42393620&&id!==42393624)edge(x,z,X,Z,h,.69)
   for(const [loop,key] of p.enclosures){
     // North garden. Keep only the segments beyond the new continuous wall.
-    if(key===639122654)continue
+    if(key===639122654||[43525076,42623338,639165633,639165634,639165635,639165636,685428153,685428154,685500202,685500203,685500204].includes(key))continue
     for(let i=0;i<loop.length;i++){
       const [x,z]=loop[i],[X,Z]=loop[(i+1)%loop.length]
       if(key===639122655||key===639122657){
@@ -213,6 +213,14 @@ export function lands(world,p){
     // in front of the step ends or at the two flanking screen walls.
     if(z<-59&&z>-66&&Math.abs(x+223.44)<27.86)continue
     if(z>-125.73&&z<-26&&Math.abs(x-292.76)<22.45)continue
+    // Plant the individual ancient locusts, willows and two approaches in grove.js.
+    if(x>-183&&x<-123&&z>204&&z<331)continue
+    if(z>327&&z<389&&Math.abs(x+160.4+.121*(z-331.2))<13.2)continue
+    if(z>382.3&&z<398.28&&Math.abs(x)>122&&Math.abs(x)<171.6)continue
+    if(Math.abs(x-212.9)<.2&&z>234&&z<235)continue
+    if(z>301&&z<329&&Math.abs(x-186.51)<19.5)continue
+    if(z>345&&z<384&&Math.abs(x-186.48)<6.85)continue
+    if(z>351&&z<374&&Math.abs(x+221.69)<12)continue
     add(x,z,'trees',[x,z,r,1521+i])
   }
   for(const {kind,x,z,arr} of buckets.values()){

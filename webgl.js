@@ -103,9 +103,10 @@ void main(){
   if(mirror.z<0.&&world.y<=mirrorLevel+.04)discard;
   float m=material;
   vec4 src=texture(diffuse,vec3(uv,m));
-  bool tree=m>=65.&&m<=66.;
+  bool tree=((m>=65.&&m<=66.)||m==194.);
   if(tree&&src.a<.39)discard;
   vec3 base=tint*src.rgb;
+  if(m>=195.&&m<200.)base=vec3(src.b)*tint;
   if(m==1.)base=mix(tint*vec3(.94,.89,.77),base,.65)*vec3(.873,.887,1.08);
   if(m==4.)base=tint*vec3(.845,.854,.893)*mix(vec3(1.),src.rgb,.23);
   if(m==2.||m==3.||m==5.||m==22.||m==21.)base=tint*mix(vec3(1.),src.rgb,.16)*.95;
@@ -196,7 +197,7 @@ void main(){
   vec3 L=skyDir;
   vec3 V=normalize(eye-world);
   vec4 albedo=texture(diffuse,vec3(uv,m),m==1.?.68:0.);
-  if(m>=65.&&m<=66.&&albedo.a<.392)discard;
+  if(((m>=65.&&m<=66.)||m==194.)&&albedo.a<.392)discard;
   vec3 tex=albedo.rgb;
   float rough=.76;
   float wet=0.,glaze=0.,brass=0.;
@@ -205,7 +206,38 @@ void main(){
 
   bool ornate=m==17.||m==18.||m==19.||m==25.;
   bool tileRelief=m>=100.&&m<109.;
-  if(tileRelief){
+  if(m>=195.&&m<200.){
+    vec2 delta=(albedo.rg-vec2(.50196))*5.731;
+    vec2 du=dFdx(uv),dv=dFdy(uv);
+    vec3 dx=dFdx(world),dy=dFdy(world);
+    float det=sign(du.x*dv.y-du.y*dv.x);
+    vec3 tang=normalize((dx*dv.y-dy*du.y)*det+vec3(.00000000001));
+    vec3 down=normalize((dy*du.x-dx*dv.x)*det+vec3(.00000000001));
+    vec3 up=normalize(cross(down,tang)+vec3(.00000000001));
+    up=up*sign(dot(up,n));
+    vec3 N=normalize(up+.826*(delta.x*tang+delta.y*down));
+    float mask=1.-smoothstep(.0104,.049, max(length(du),length(dv)));
+    n=normalize(mix(n,N,.827*mask));
+    vec2 p=world.zy+world.x*vec2(.327,.883);
+    float age=noise(p*13.6)*.603+noise(p*56.7)*.277+noise(p*176.)*.12;
+    base=tint*(.673+age*.213+albedo.b*.283)*mix(.534+albedo.b*.676,1.,.98-mask*.961);
+    rough=.702;
+  }else if(m==200.){
+    // Limestone beds, solution pits and moss trace the overhangs, without
+    // straight masonry joints or a preferred plan projection.
+    vec2 p=vec2(world.x+.823*world.z,world.y+.25*world.z-.338*world.x);
+    float s=noise(p*1.327),t=noise(3.57*p+vec2(s*1.386));
+    float holes=.55*noise(p*11.3+t*.987)+.263*noise(p*28.722)+.187*noise(p*68.);
+    float seams=smoothstep(.391,.48,t)*(1.-smoothstep(.48,.642,t));
+    float hard=smoothstep(.285,.681,.76*holes+.175*seams+.19*s);
+    float ochre=noise(world.xy*.507+world.zz*.923);
+    vec2 v=vec2(noise(p*16.),noise(p*24.9))-.516;
+    n=normalize(n+vec3(v,.37*holes-.131)*.368);
+    float plant=smoothstep(.474,.667,s*.91+holes*.308)*smoothstep(.09,.841,n.y);
+    base=tint*(.648+.476*hard+.266*ochre+.092*seams-.344*(1.-smoothstep(.127,.371,holes)));
+    base=mix(base,vec3(.164,.194,.096),plant*.447);
+    rough=.859;
+  }else if(tileRelief){
     float code=m-100.;
     vec2 at=(vec2(mod(code,3.),floor(code/3.))+uv)/3.;
     vec2 dx=dFdx(uv),dy=dFdy(uv);
@@ -427,6 +459,10 @@ void main(){
         rough=.221+.22*wear+.085*spot;
       }else base+=vec3(.185,.162,.114)*smoothstep(.912,1.,spot)*.53;
     }else base*=vec3(.947,.98,1.08);
+    if((m==1.||m==68.)&&tint.r<.263&&tint.b>tint.r*1.426){
+      float pigment=luma(base);
+      base=mix(base,vec3(.962,1.,1.051)*pigment,.781)+vec3(.037,.043,.043);
+    }
     if((m==1.||m==68.)&&tint.g>tint.r*1.22){
       base=base*vec3(.865,1.128,1.523)+vec3(.004,.047,.053);
     }
@@ -483,7 +519,7 @@ void main(){
         rough=.162;brass=.277;
       }
     }
-  }else if(m==20.||m>=65.&&m<=66.){
+  }else if(m==20.||((m>=65.&&m<=66.)||m==194.)){
     base=mix(base,vec3(luma(base)),.109);
     float tip=noise(world.xz*3.265+world.y*1.25);
     base*=vec3(1.292,1.224,1.104)*(.897+.187*tip);
@@ -676,7 +712,7 @@ void main(){
     }
     brass=.74;
   }
-  bool signMip=m>=32.&&m<=64.||m>=116.&&m<=128.||m>=133.&&m<=135.||m==183.||(m>=185.&&m<=187.);
+  bool signMip=m>=32.&&m<=64.||m>=116.&&m<=128.||m>=133.&&m<=135.||m==183.||(m>=185.&&m<=187.)||(m>=190.&&m<=191.);
   bool board=m>=129.&&m<=132.;
   if(signMip||board){
     vec2 st=vec2(world.x-.717*world.z,world.y+.57*world.z+.19*world.x);
@@ -706,7 +742,7 @@ void main(){
       if(m!=131.)base+=vec3(.021,.025,.031)*p;
     }
   }
-  if(m==153.||m>=156.&&m<=163.||m==181.||m==182.){
+  if(m==153.||m>=156.&&m<=163.||m==181.||m==182.||m==193.){
     vec2 dir=vec2(.00390625,0.);
     vec2 du=dFdx(uv),dv=dFdy(uv);
     float f=max(length(du),length(dv));
@@ -736,7 +772,7 @@ void main(){
   vec3 bounce=mix(vec3(.336,.248,.215),vec3(.279,.158,.114),dusk);
   vec3 ambiance=mix(bounce,upColor,sky);
   if(m>=79.&&m<84.)ambiance+=vec3(.315,.353,.399);
-  bool polychrome=m==7.||m==23.||m==11.||m==24.||m>=71.&&m<78.||m==164.||m==188.||m==189.||m==6.&&tint.b>tint.r;
+  bool polychrome=m==7.||m==23.||m==11.||m==24.||m>=71.&&m<78.||m==164.||m==188.||m==189.||m==192.||m==6.&&tint.b>tint.r;
   if(polychrome){
     float woodAge=noise(vec2(world.x+world.z*.746,world.y)*2.89);
     float smallGrain=noise(vec2(world.x+world.z*.661,world.y)*77.);
@@ -850,7 +886,7 @@ void main(){
     if(m==6.)irradiance+=vec3(.062,.047,.044)*pool;
     light*=.154;
   }
-  if(m==65.||m==66.){
+  if(m==65.||m==66.||m==194.){
     float top=clamp(n.y*.51+.49,0.,1.);
     irradiance+=vec3(.113,.188,.137)*top;
   }
@@ -976,7 +1012,7 @@ void main(){
     c+=vec3(.037,.038,.024)*pow(1.-view,3.);
     c+=solar*.121*light*pow(spec,48.);
   }
-  if(m==20.||m>=65.&&m<=66.)c+=base*vec3(.041,.073,.013)*pow(max(0.,dot(-V,L)),3.);
+  if(m==20.||((m>=65.&&m<=66.)||m==194.))c+=base*vec3(.041,.073,.013)*pow(max(0.,dot(-V,L)),3.);
   if(m==14.){
     float wave=noise(world.xz*vec2(1.03,6.78)+.1)*.5+noise(world.xz*vec2(1.17,3.12)+.6)*.45-.48;
     vec3 d=normalize(vec3(wave*.15,1.,(noise(world.xz*2.)-.5)*.118));
@@ -988,6 +1024,11 @@ void main(){
     }
     c=mix(vec3(.04,.116,.126)*(.46+.51*light),reflectedRGB*reflectedRGB,.38+.6*pow(1.-abs(d.y*V.y),4.));
     c+=solar*pow(max(0.,dot(d,normalize(L+V))),252.)*.575*light;
+    if(abs(world.x-186.51)<18.451&&abs(world.z-243.11)<5.05){
+      float clarity=.75+.15*noise(world.xz*.963)+.21*wave;
+      vec3 jade=vec3(.123,.223,.064)*clarity*(.419+.581*light);
+      c=mix(jade,c,.247+.536*pow(1.-abs(d.y*V.y),4.));
+    }
     c*=.956+.123*wave;
     float wide=smoothstep(.22,1.8,length(fwidth(world.xz)));
     c=mix(c,vec3(.101,.213,.217)*(.744+.25*light+.114*noise(world.xz*.034)),wide);

@@ -1,3 +1,5 @@
+import {wenyuan} from './library.js'
+import {ancestralCourt} from './wings.js'
 import {westPalace,cx} from './west.js'
 import {nx,eastPrecinct} from './precinct.js'
 import {burner,shrine,vacantBase,squareGuard,screenWalls,octagon} from './furnishings.js'
@@ -75,12 +77,12 @@ function galleryGroup(world,v){
   world.add('保和殿掖墙',45*v,-26.52,23.61,5,g=>baoBoundary(g,v),{y:9.14})
   const r=PI*.5*v,X=105*v,E=v>0
   const id=E?14:15
-  const arr=[[398+8,456],[316,375],[232,289],[152.29,167.91],[112.52,133.68],
+  const arr=[[403.6,456],[316,376.62],[232,289],[152.29,167.91],[112.52,133.68],
     [-19.8,92.76],[-72,-44.32],[-106.4,-97.4]]
   for(const [a,b] of arr){
     world.add('外朝廊庑',X,(a+b)/2,(b-a)*.55+16,-1,g=>g.at(X,.31,(a+b)/2,r,()=>{
       g.box(0,-.21,0,b-a,.21,11.12,0xb7ab93,M.stone,2.82)
-      row(g,b-a,11.17,9.09,{deep:true,extended:.33})
+      row(g,b-a,11.17,9.09,{deep:true,extended:.33,bays:a>300?11:0})
     }),{detail:1,range:.45})
   }
   for(const z of [303.81,-33.17]){
@@ -133,7 +135,6 @@ function galleryGroup(world,v){
       vat(g,a*15.61,2.45,10.04)
     }
   }),{y:13,range:.885})
-  outbuilding(world,E?28+5:34,E?'协和门':'熙和门',X,390.11,24.34,9.35,r,{...gateS,w:24.34,d:9.35,sign:E?28:29,n:5,m:2,eave:6.65,height:11.43,scale:.68,step:2.62})
   outbuilding(world,-1,E?'左翼门':'右翼门',X,143.15,13.39,6.11,r,{...gateS,w:13.39,d:6.11,n:3,step:.75})
   outbuilding(world,E?31:32,E?'景运门':'隆宗门',X,-84.36,21.49,9.56,r,{...gateS,w:21.49,d:9.56,n:5,step:1.33,height:12.78,eave:6.7,sign:E?26:27})
   outbuilding(world,E?29:30,E?'昭德门':'贞度门',64.6*v,303.8,21,9.68,0,{...gateS,w:21,d:9.68,n:3,eave:6.8,height:12.19,step:1.87,sign:E?24:25})
@@ -264,85 +265,14 @@ export function axis(world){
   for(const v of sides)sideWalks(world,v)
 
 }
-function wenyuan(world){
-  const x=186.54,z=223.82,green=0x315d44,dark=0x394e51
-  world.add('文渊阁',x,z,26,18,g=>g.at(x,0,z,0,()=>{
-    deck(g,39.3,17.65,1.4,{stairs:4.71,s:.81})
-    const w=35.9,d=12.54
-    g.box(0,1.4,-.82,w,13.79,d-2.56,0x60594a,M.wall,2.3)
-    for(const y of [1.42,8.63]){
-      for(let i=0;i<6;i++){
-        const a=w*(i/6-.5),b=a+w/6
-        for(let dir of sides){
-          const t=dir>0?4.23:-5.89
-          g.quad([a,y+4.71,t],[b,y+4.71,t],[b,y,t],[a,y,t],0xb0c8ad,M.jadeScreen,[0,0,1,1],1,[0,0,dir])
-          if(g.level)g.box((a+b)*.5,y+4.76,t,b-a,.93,.59,C.white,M.beam)
-        }
-        if(y>6){
-          g.box((a+b)*.5,y+.12,6.51,b-a,.178,.26,green,M.wood)
-          g.box((a+b)*.5,y+.98,6.51,b-a,.141,.24,green,M.wood)
-          for(let j=0;j<9;j++)g.box(a+j*(b-a)/9,y+.15,6.51,.085,.81,.13,green,M.wood)
-        }
-      }
-      for(let i=0;i<7;i++){
-        let X=w*(i/6-.5)
-        for(let dir of sides){
-          g.post(X,y,dir*6.36,.26,6.27,green,M.wood,g.level?10:5)
-          g.box(X,y+4.51,dir*6.49,.55,1.47,.93,C.white,M.brocade)
-        }
-      }
-      for(let dir of sides){
-        let Z=dir*6.39
-        g.box(0,y+4.77,Z,w,.21,.59,green,M.wood)
-        g.quad([-w*.5,y+6.48,Z],[w*.5,y+6.48,Z],[w*.5,y+4.96,Z],[-w*.5,y+4.96,Z],C.white,M.beam,[0,0,6,1],1,[0,0,dir])
-        g.box(0,y+6.37,dir*6,w,.25,3.76,green,M.wood,2,true)
-      }
-    }
-    for(let dir of sides){
-      const x=dir*(w/2+.185)
-      g.box(x,1.4,0,.716,13.64,13.08,0x858179,M.wall,1.78)
-      g.tri([x+.36*dir,15,-6.52],[x+.36*dir,19.07,0],[x+.36*dir,15,6.52],0x7e7971,M.wall,[0,2,3,0,6,2],1,[dir,0,0])
-      for(let side of sides)g.rod([x,14.96,side*8.5],[x,19.21,0],.33,green,M.enamel,7)
-      g.quad([-18.84,8.71,dir*4.72],[18.84,8.71,dir*4.72],[18.84,7.11,dir*8.56],[-18.84,7.11,dir*8.56],dark,M.tiles,[0,0,24,2.4],1,[0,.921,.39*dir])
-      g.box(0,6.98,dir*8.42,38,.25,.42,green,M.enamel)
-      g.box(0,14.82,dir*8.39,38.62,.24,.44,green,M.enamel)
-    }
-    g.box(0,8.37,0,37.87,.25,13.83,green,M.wood)
-    roof(g,{w:38.62,d:16.79,y:15.11,h:4,scale:.73,lift:0,kind:'straight',colour:dark})
-    g.box(0,19.42,0,38.69,.38,.52,green,M.enamel)
-    plaque(g,18,0,13.52,7.83,1.09,1.78)
-  }),{y:10})
-}
-function ceremonialTerrace(world,id,x,z,width,depth,h){
-  world.add('月台',x,z,width*.69,id,g=>g.at(x,0,z,0,()=>{
-    const t=depth/2
-    deck(g,width,depth,h)
-    for(let dir of sides){
-      rail(g,[dir*width*.5,h,t],[dir*width*.5,h,-t])
-      rail(g,[dir*4.41,h,t],[dir*(width*.5-3.67),h,t])
-    }
-    if(id===23)sunClock(g,width*.39,h,0)
-    stair(g,0,h,t,8.81,h-.05,4.04,{rails:true,s:.88,center:2.91})
-  }))
-}
 export function morePalaces(world){
-  for(let [id,name,x,z,w,d] of [[16,'武英殿',-220.43,272.99,30.51,14.31],[17,'文华殿',186.51,277.05,30.08,13.96]]){
-    outbuilding(world,id,name,x,z+14.32,w,d,0,{kind:'gable',n:5,m:3,eave:7.21,height:15.64,beasts:7,ornament:1.84,step:2.01})
-    outbuilding(world,id,'后殿',x,z-15.13,w-1.3,d-.67,0,{kind:'gable',sign:-1,step:1.45})
-    world.add('穿廊',x,z,16,id,g=>g.at(x,0,z,PI/2,()=>row(g,13.87,8.7,7.21,{open:true})),{detail:1})
-  }
+  ancestralCourt(world)
   wenyuan(world)
   for(let [id,name,x,z,w,d] of [[20,'慈宁宫',cx,-117.01,37.21,20.13],[21,'皇极殿',nx,-195,43.88,21.11],
-    [22,'宁寿宫',nx,-226.33,42.17,14.45],[23,'奉先殿',181.96,-161.74,46.41,24.41]]){
-    outbuilding(world,id,name,x,z,w,d,0,{n:id===20||id===22?7:9,m:id===22?3:id===23?4:5,double:id!==22,rise:1.87,
+    [22,'宁寿宫',nx,-226.33,42.17,14.45]]){
+    outbuilding(world,id,name,x,z,w,d,0,{n:id===20||id===22?7:9,m:id===22?3:5,double:id!==22,rise:1.87,
       eave:7.47,edge:2.32,kind:id===20||id===22?'gable':'hip',height:id===22?15.25:19.32,beasts:7,ornament:2.24,step:1.93})
-    if(id===23)ceremonialTerrace(world,id,x,z+d*.5+7.51,40,12,1.93)
   }
   westPalace(world)
   eastPrecinct(world)
-  outbuilding(world,23,'奉先殿后殿',182.14,-191.72,46.62,14.04,0,{n:9,m:2,kind:'hip',height:15.19,step:1.93,sign:-1})
-  world.add('奉先殿穿堂',182.11,-179.17,18,23,g=>g.at(182.11,0,-179.17,PI/2,()=>{
-    deck(g,12,19,1.91)
-    g.at(0,1.91,0,0,()=>row(g,12.7,18.95,11.47))
-  }))
 }

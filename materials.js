@@ -1,4 +1,5 @@
 import {couplets,encomium,outerHuangji} from './words.js'
+import {bridgeMaps} from './bridge-relief.js'
 import {motto} from './court.js'
 import {M,TAU,rng} from './geometry.js'
 // Painted patterns are generated here. The north inscription is sampled separately.
@@ -984,7 +985,7 @@ export function textures(inscription,tiles){
   }
   glaze(M.hexWall,19,14)
   // Keep the seeded wear on existing materials unchanged.
-  for(let i=50;i<signs.length;i++){paintBoard(ctx,i);glaze(layer(i),4,3)}
+  for(let i=50;i<Math.min(54,signs.length);i++){paintBoard(ctx,i);glaze(layer(i),4,3)}
   // West / east returns have different lengths. Paint the central
   // half of a beam and one end separately so the outline can change
   // width without stretching the two end rosettes over the entire bay.
@@ -1067,5 +1068,89 @@ export function textures(inscription,tiles){
     ctx.restore()
     glaze(M.xuanWing,23,18)
   }
+  // The model of the Wenyuan Ge pattern is redrawn from the Museum's
+  // coloured elevation study. The stepped lines carry into the end batten.
+  // Linear shading in the renderer supplies the shadow under the eave.
+  {
+    const cyan='#3a645e',blue='#283c60',gold='#d7ae67',ivory='#e1d7b9',verm='#9d4431',ink='#253733'
+    ctx.save()
+    fill(cyan)
+    for(let i=0;i<3;i++){
+      const x=16+i*41,y=42+54*(i%2)
+      cloud(x,y,.42,ivory,3)
+      cloud(x+5,y+104,.45,gold,3)
+    }
+    for(const [c,w] of [[ink,10],[gold,7],[verm,4],[ivory,1.5]])
+      line(c,w,2,67,27,67,27,171,82,171,82,82,57,82,57,132,44,132,44,35,101,35,101,199,8,199)
+    fill('#954331',106,26,147,204)
+    function book(x,y,W,h,v){
+      const t=-9,u=-19
+      ctx.save()
+      ctx.fillStyle=v?'#274165':'#35577c';ctx.beginPath()
+      ctx.moveTo(x,y);ctx.lineTo(x+W,y);ctx.lineTo(x+W+t,y+u);ctx.lineTo(x+t,y+u);ctx.lineTo(x+t,y+h+u);ctx.lineTo(x,y+h);ctx.closePath();ctx.fill()
+      line(ink,2,x,y+h,x+t,y+h+u,x+t,y+u,x+W+t,y+u,x+W,y)
+      fill(blue,x,y,W,h);fill(ivory,x+3,y+4,W-5,h-8)
+      for(let j=8;j<h-5;j+=4)line('#aa936e',1.4,x+4,y+j,x+W-4,y+j)
+      line(gold,1.5,x+t+4,y+u+5,x+W-16,y+u+5)
+      line(ink,2,x,y,x+W,y,x+W,y+h,x,y+h,x,y)
+      ctx.restore()
+    }
+    book(199,147,44,44,1);book(196,107,43,40);book(200,64,36,42,1)
+    book(155,127,42,44);book(150,74,43,53,1);book(123,166,41,43,1);book(165,168,41,39)
+    ctx.translate(126,119);ctx.rotate(.35);book(0,0,33,45);ctx.restore()
+    for(const y of [4,246]){
+      fill(ink,0,y-4,256,14);fill(gold,0,y,256,3);fill('#668b80',0,y+4,256,3)
+      for(let a=9;a<256;a+=32)flowers(a,y===4?18:235,8,'#8e4234',ivory)
+    }
+    fill('#6f614841')
+    glaze(M.books,21,17)
+    // A linked open lattice, in the faded mineral red of the upper storey.
+    // One repeat spans four interlocking eight-sided lights and diamonds.
+    ctx.save()
+    fill('#231d1e')
+    for(const [c,t] of [['#351b16',9],['#bc8563',6],['#daae8b',2.2]]){
+      for(let l=-1;l<=4;l++)for(let j=-1;j<=4;j++){
+        const x=j*64+32,y=l*64+32
+        const k=13.25
+        line(c,t,x+k,y-32,x+32,y-k,x+32,y+k,x+k,y+32,x-k,y+32,x-32,y+k,x-32,y-k,x-k,y-32,x+k,y-32)
+        line(c,t,x-13,y-13,x,y-22,x+13,y-13,x+22,y,x+13,y+13,x,y+22,x-13,y+13,x-22,y,x-13,y-13)
+        for(const a of [-1,1])for(const b of [-1,1])
+          line(c,t,x+a*12,y+b*13,x+a*23,y+b*23)
+      }
+    }
+    ctx.restore()
+    glaze(M.copperSash,14,11)
+  }
+  for(let i=54;i<signs.length;i++){paintBoard(ctx,i);glaze(layer(i),4,3)}
+  // Slender lanceolate blades growing alternately from hanging shoots.
+  // Keep the stem in register at V=0 and V=1 so it can run several metres.
+  {
+    const R=rng(10011932)
+    ctx.save()
+    ctx.clearRect(0,0,256,256)
+    ctx.lineCap='round'
+    const stems=[[-67,.641],[-37,.928],[.5,1.009],[43,.772],[73,.573]]
+    for(const [d,m] of stems){
+      const t=R()*TAU
+      const x=y=>128+d+12*Math.sin(y*TAU/256+t)
+      for(let j=-1;j<20;j++)line('#8b885c',3*m,x(j*16),j*16,x(j*16+16),j*16+16)
+      for(let j=0;j<22;j++){
+        const y=j*256/22,J=x(y),s=j%2?-1:1,L=(34+45*R())*m
+        const c=(110+135*R())|0,e=s*(.236+.593*R()),w=(3+4*R())*m
+        for(const start of [y,y-256]){
+          ctx.save();ctx.translate(J,start);ctx.rotate(e)
+          ctx.beginPath();ctx.moveTo(0,0);ctx.bezierCurveTo(-w,L*.183,-w*1.245,L*.54,e*21,L)
+          ctx.bezierCurveTo(w*1.323,L*.578,w*.856,L*.272,0,0)
+          ctx.fillStyle='rgb('+c+','+Math.min(255,c+6)+','+Math.round(c*.783)+')';ctx.fill()
+          ctx.restore()
+        }
+      }
+    }
+    ctx.restore()
+    const data=ctx.getImageData(0,0,256,256).data
+    for(let j=0;j<data.length;j+=4)if(!data[j+3])data[j]=data[j+1]=data[j+2]=157
+    out[M.willow]=new Uint8Array(data.buffer)
+  }
+  bridgeMaps(out)
   return out
 }

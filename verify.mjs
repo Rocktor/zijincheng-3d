@@ -53,7 +53,7 @@ import {createHash} from 'node:crypto'
      if(index>=fresh||index>=m)throw Error('Invalid position reference '+f)
    }
    assert.equal(fresh,m,f)
-   const ink=({'entry45.bin':63,'entry45c.bin':185,'entry45y.bin':186,'entry45f.bin':187})[f]
+   const ink=({'entry17b.bin':190,'entry17j.bin':191,'entry45.bin':63,'entry45c.bin':185,'entry45y.bin':186,'entry45f.bin':187})[f]
    if(ink){
      assert.ok(d.length>end+2048,'First frame text missing from '+f)
      assert.equal(d.readUInt16LE(14),ink,'Mismatched gate plaque '+f)
@@ -63,8 +63,167 @@ import {createHash} from 'node:crypto'
    paths.add(f)
  }
  for(const p of [...places,city])assert.ok(paths.has('entry'+p.id+'.bin'),p.name)
- for(const id of ['3i','3d','3c','3f','21i','21h','38p','38l','2j','2k','19i','19u','19t','47j','47k','47w','47e','47v','45c','45y','45f','0n','11n','12n','13n'])assert.ok(paths.has('entry'+id+'.bin'),id)
+ for(const id of ['3i','3d','3c','3f','21i','21h','38p','38l','2j','2k','19i','19u','19t','47j','47k','47w','47e','47v','45c','45y','45f','17b','17j','0n','11n','12n','13n'])assert.ok(paths.has('entry'+id+'.bin'),id)
  console.log('Verified opening scenes',packs.length,'vertices',total)
+}
+// Check what the browser actually opens, independently of the route
+// generator. No network, filesystem access or DOM in the script contexts.
+import {Script,createContext} from 'node:vm'
+import {gzipSync} from 'node:zlib'
+{
+ const root='https://example.invalid/palace/'
+ const source=get('tools/first.mjs')
+ const loader=html.match(/<!-- fast-open -->\s*<script>([\s\S]*?)<\/script>/)
+ assert.ok(loader,'Missing inline entry dispatcher')
+ const request=new Script(loader[1]),requests=[]
+ const env=createContext({URL,AbortController,document:{body:{dataset:{}}},window:{},
+   fetch(path){requests.push(path);return Promise.resolve({ok:true})}})
+ const mesh=source.slice(source.indexOf('async function mesh(){'),source.indexOf('function renderer(gl)'))
+ assert.ok(mesh.includes('getUint32'),'Missing browser entry decoder')
+ const readEntry=new Script(`(async()=>{
+   const {ceil}=Math
+   let base,views,exact
+   ${mesh}
+   const [model,palette,sky]=await mesh()
+   return {model,palette,sky,base,views}
+ })()`)
+ const hash=b=>createHash('sha256').update(b).digest('hex').slice(0,12)
+ const img=n=>readFileSync('assets/'+n+'.webp')
+ const sky=img('horizon'),full=img('swatch')
+ const palettes=JSON.parse(get('tools/palettes.json'))
+ const banks=[{bytes:full}]
+ if(palettes.sha===hash(full))for(const [keys,image] of palettes.bank)
+   banks.push({bytes:Buffer.from(image,'base64'),used:new Set(keys)})
+ const webp=(buf,label)=>{
+   assert.ok(buf.length>=20&&buf.toString('ascii',0,4)==='RIFF'&&buf.toString('ascii',8,12)==='WEBP',label)
+   assert.equal(buf.readUInt32LE(4)+8,buf.length,label)
+   let offset=12,image=false
+   while(offset<buf.length){
+     const tag=buf.toString('ascii',offset,offset+4),n=buf.readUInt32LE(offset+4)
+     if(tag==='VP8 '||tag==='VP8L')image=true
+     offset+=8+n+(n&1)
+   }
+   assert.ok(offset===buf.length&&image,label)
+ }
+ const hashDigest=hash(full)
+ const names=readdirSync('assets').filter(s=>/^entry-?\d+[a-z]?\.bin$/.test(s))
+ const files=new Map(),seen=new Set(),used=new Set()
+ let largest=0,lights=0,routes=0,links=0,records=0
+ for(const file of names){
+   const z=readFileSync('assets/'+file),d=gunzipSync(z)
+   largest=Math.max(largest,z.length)
+   const n=d.readUInt32LE(16),m=d.readUInt32LE(20),head=24+6*m,end=head+12*n
+   const tail=d.length-13,art=end+d.readUInt32LE(tail)
+   const meta=tail-d.readUInt32LE(tail+4),mode=d[tail+8],colors=meta-d.readUInt32LE(tail+9)
+   assert.ok(mode<=3&&end<=art&&art<=colors&&colors<=meta&&meta<tail,'Invalid opening footer '+file)
+   const chart=d.subarray(end,art),skyline=d.subarray(art,colors)
+   if(chart.length)webp(chart,'Damaged artwork '+file)
+   if(skyline.length)assert.ok(sky.equals(skyline),'Damaged sky '+file)
+   const palette=colors===meta?full:d.subarray(colors,meta)
+   webp(palette,'Damaged palette '+file)
+   const bank=banks.find(t=>t.bytes.equals(palette))
+   assert.ok(bank,'Unrecognized palette '+file)
+   const rows=JSON.parse(d.toString('utf8',meta,tail)),ids=Object.keys(rows)
+   assert.ok(ids.length&&ids.every(id=>Number.isInteger(+id)),file+' camera owners')
+   const decoded=await readEntry.runInNewContext({
+     opening:new Response(z),external:Promise.resolve(new Response(full)),Response,Blob,
+     DecompressionStream,TextDecoder,createImageBitmap:blob=>blob,
+     id:+ids[0],idx:0,num:'',inside:!skyline.length
+   })
+   assert.equal(JSON.stringify([decoded.base,decoded.views]),JSON.stringify(rows[ids[0]]),file+' cameras')
+   const {model}=decoded
+   assert.equal(model.size,n,file)
+   assert.equal(model.scale,d.readUInt16LE(12),file)
+   assert.equal(model.card,d.readUInt16LE(14),file)
+   assert.ok(d.subarray(0,12).equals(Buffer.from(model.pos.buffer,model.pos.byteOffset,12)),file)
+   for(const [value,bytes] of [[model.picture,chart],[decoded.sky,skyline],[decoded.palette,palette]]){
+     if(!bytes.length)assert.ok(!value,file)
+     else assert.ok(value&&bytes.equals(Buffer.from(await value.arrayBuffer())),file+' texture offset')
+   }
+   // Independent reconstruction with the 16-bit position index stream.
+   // Prediction is per referenced position, never per triangle or line.
+   const pts=new Int16Array(m*3),ref=new Uint16Array(n),want=Buffer.alloc(n*16)
+   for(let k=0;k<3;k++){
+     let last=0
+     for(let i=0;i<m;i++){
+       const at=24+2*m*k+i,q=d[at]+256*d[at+m]
+       last+=(q&1)?-(q+1)/2:q/2
+       pts[3*i+k]=last
+     }
+   }
+   let index=0
+   for(let i=0;i<n;i++){
+     const v=d[head+i]+256*d[head+i+n]
+     index=(index+((v&1)?-(v+1)/2:v/2)+65536)%65536
+     ref[i]=index
+     for(let k=0;k<3;k++)want.writeInt16LE(pts[3*index+k],16*i+2*k)
+   }
+   for(let k=6;k<16;k++){
+     const from=head+(k-4)*n
+     const predicted=k===14?(mode&1):k===15?(mode&2):0
+     if(!predicted){for(let i=0;i<n;i++)want[16*i+k]=d[from+i];continue}
+     lights++
+     const last=new Uint8Array(m)
+     let p=from+Math.ceil(n/8)
+     for(let i=0;i<n;i++){
+       if(d[from+(i>>3)]&(1<<(i%8))){
+         assert.ok(p<from+n&&last[ref[i]]!==d[p],file+' invalid light change')
+         last[ref[i]]=d[p++]
+       }
+       want[16*i+k]=last[ref[i]]
+     }
+     if(n%8)assert.ok(!(d[from+(n>>3)]>>(n%8)),file+' light flag padding')
+     assert.ok(!d.subarray(p,from+n).some(v=>v),file+' light payload padding')
+   }
+   assert.ok(want.equals(model.data),file+' browser geometry / lighting mismatch')
+   if(bank.used)for(const k of new Set(d.subarray(head+9*n,head+10*n)))assert.ok(bank.used.has(k),file+' missing material '+k)
+   files.set('./assets/'+file+'?v='+hash(z),{file,rows,sky:!!skyline.length,external:colors===meta})
+   for(const [base,extra] of Object.values(rows))records+=Object.keys(extra).length
+ }
+ const round=v=>JSON.parse(JSON.stringify(v,(_,x)=>typeof x==='number'?Math.round(x*1e4)/1e4:x))
+ const title={benren:'本仁殿',jiyi:'集义殿',chengguang:'承光门',yanhe:'延和门',jifu:'集福门'}
+ for(const p of [...places,city]){
+   const id=p.id,list=views(id)
+   for(let i=0;i<list.length;i++){
+     const v=list[i],alias=id===3&&i===23?'inside':v[10]?.slug
+     const indoor=!!(v[10]?.a?.inside||['inside','room','motto'].includes(alias)||id===3&&i>=23&&i<=26)
+     const exact=i>0&&(alias||id===35||id===3&&[1,2,4,21,22,23,24,25,26].includes(i)||i===1&&[0,1,2,4,5,7,8,9,11].includes(id))
+     const candidates=[String(i)]
+     if(alias)candidates.push(alias)
+     if(i===0)candidates.push('')
+     for(const key of candidates){
+       const hash='#'+p.slug+(key?'/'+key:'')
+       env.location=new URL(root+hash)
+       requests.length=0
+       request.runInContext(env)
+       const {id:opened,idx,inside,name}=env.window.palaceOpening
+       assert.equal(opened,id,hash);assert.equal(+idx,i,hash)
+       assert.equal(inside,indoor,hash+' inside')
+       assert.equal(name,(id===45||id===17)&&title[alias]||p.name,hash+' title')
+       const asset=files.get(requests[0])
+       assert.ok(asset&&asset.rows[id],hash+' missing versioned entry')
+       assert.ok(inside||asset.sky,hash+' missing exterior sky')
+       assert.equal(requests.length,asset.external?2:1,hash+' extra request')
+       if(asset.external)assert.equal(requests[1],'./assets/swatch.webp?v='+hashDigest,hash)
+       const [base,extra]=asset.rows[id]
+       assert.deepEqual(base,round(list[0].slice(1,10)),hash+' base')
+       if(exact||extra[i]){
+         assert.deepEqual(extra[i],round(v.slice(1,10)),hash+' camera')
+         used.add(asset.file+'/'+id+'/'+i)
+       }
+       seen.add(asset.file)
+       links++
+     }
+     routes++
+   }
+ }
+ assert.equal(used.size,records,'Orphan opening cameras')
+ assert.equal(seen.size,files.size,'Unreachable opening meshes')
+ const compressed=gzipSync(html).length
+ assert.ok(Buffer.byteLength(html)<100*1024&&compressed<=32*1024,'Oversized initial HTML '+compressed)
+ for(const name of readdirSync('.').filter(f=>/\.(html|js)$/.test(f)))
+   assert.doesNotMatch(get(''+name),/serviceWorker\s*\.\s*register\s*\(/,name+' unexpected service worker')
+ console.log('Entry regression checks',{routes,links,records,lights,largest,compressed})
 }
 import {vatSection} from './vessels.js'
 // Compare both piecewise-linear profiles including their endpoints.
@@ -247,6 +406,71 @@ for(const [i,p] of places.entries()){
   if(i>0&&i<12)assert.ok(route[i-1].z>p.z)
 }
 const world=build(data)
+import {bridgeLine,bridgeHeight,marker as bridgeMark} from './duanhong.js'
+import {readStone,cubs as bridgeCubs} from './bridge-lions.js'
+import {grove as ancientLocusts} from './grove.js'
+import {paired as academicHalls,ritual as ancestralHall} from './wings-plan.js'
+import {pond as libraryPool,library as bookTower} from './library-plan.js'
+import {approach as sideRamps} from './plaza-gates.js'
+import {bridgeMaps} from './bridge-relief.js'
+// V13. Check the actual building footprints and the emitted meshes. Do
+// not infer the presence of a plaque, passage or animal from a caption.
+{
+ const sum=xs=>xs.reduce((s,v)=>s+v,0)
+ for(const a of [...academicHalls,ancestralHall]){
+   const n=a.id===23?9:5
+   for(const b of [a.hall,a.bed]){
+     assert.equal(b.n.length,n)
+     assert.ok(Math.abs(sum(b.n)-b.w)<.00001&&Math.abs(sum(b.m)-b.d)<.00001)
+     assert.ok(b.n[0]<b.n[n>>1])
+   }
+   assert.ok(a.z-a.hall.d/2>a.z2+a.bed.d/2)
+   if(a.id===23)assert.ok(Math.abs(a.walk-sum(a.hall.n.slice(2,7)))<.00001)
+   else assert.equal(a.gate.beams.length,5)
+ }
+ assert.deepEqual([sideRamps.length,sideRamps.height,sideRamps.plaza[0]],[17.75,2.62,29.9])
+ assert.equal(bookTower.spans.length,6)
+ assert.equal(bookTower.offset,-bookTower.spans[0]/2)
+ assert.equal(bookTower.x,libraryPool.x)
+ assert.equal(libraryPool.x,academicHalls[1].x)
+ assert.ok(libraryPool.z-libraryPool.b>bookTower.z+bookTower.depth/2)
+ assert.deepEqual([bridgeLine.length,bridgeLine.width],[18.7,9.2])
+ assert.equal(ancientLocusts.length,18)
+ assert.equal(ancientLocusts.filter(p=>p[4]>0).length,17)
+ for(const d of [-1,1])for(let j=0;j<10;j++){
+   const [x,h,z]=bridgeMark(d,j)
+   assert.ok(x*d>3.21&&x*d<bridgeLine.width/2)
+   assert.equal(h,bridgeHeight(z))
+   assert.ok(Math.abs(h-bridgeHeight(-z))<.00001)
+   assert.ok(!j||z<bridgeMark(d,j-1)[2])
+ }
+ const q=world.items.find(o=>o.name==='断虹桥')
+ for(const l of [0,1,2]){
+    const list=world.mesh(q,l).pieces
+    const count=n=>list.filter(p=>p.name===n).length
+    assert.deepEqual([count('连珠莲座'),count('桥柱石狮'),count('桥柱幼狮'),count('桥栏穿花龙')],[20,20,14,36])
+    assert.equal(count('桥柱幼狮'),sum(bridgeCubs.flat()))
+    assert.equal(new Set(list.filter(p=>p.finialLion&&!p.cub).map(p=>p.direction+'/'+p.position)).size,20)
+ }
+ const maps=[]
+ bridgeMaps(maps)
+ for(let t=M.apron;t<M.apron+5;t++)assert.equal(maps[t].length,256*256*4)
+ for(let k=0;k<4;k++)for(let j=0;j<256;j++){
+    const a=(j*256+208)*4,b=j*256*4
+    assert.deepEqual(maps[M.apron+k].subarray(a,a+192),maps[M.apron+k+1].subarray(b,b+192),'relief gutter')
+ }
+ for(const tag of ['detail','close']){
+    const bin=readFileSync('assets/duanhong-'+tag+'.bin')
+    const hash=createHash('sha256').update(bin).digest('hex').slice(0,12)
+    assert.ok(get('bridge-lions.js').includes(tag+'.bin?v='+hash))
+    const raw=gunzipSync(bin)
+    const stone=readStone(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength))
+    assert.equal(stone.length,tag==='detail'?4:2)
+    for(const item of stone)assert.ok(item.index.length/3>2700)
+ }
+ console.log('Verified paired halls, the library, 20 posts, 34 lions, approach grades and relief joins.')
+}
+
 import {towerDepths,towerPlan,sets12} from './tower-base.js'
 // Test actual winding, corners, bearings and heights. A rotated copy
 // without the change of handedness fails two long-arm checks here.

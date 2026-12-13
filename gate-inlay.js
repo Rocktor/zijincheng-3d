@@ -50,8 +50,8 @@ function raised(x,y){
  }
  return z
 }
-export function glazeFlower(g,l,side=false){
- const W=side?.617:.417,H=side?.539:.662,key=side?'side':'flower'
+export function glazeFlower(g,l,side=false,emerald=false){
+ const W=side?.617:emerald?.311:.417,H=side?.539:emerald?.448:.662,key=side?'side':'flower'
  const n=l>1?36:l?14:4,m=l>1?52:l?22:8
  const p=(t,v,u=0)=>{
    const x=shape(v,side)*t,y=v*2-1
@@ -73,7 +73,7 @@ export function glazeFlower(g,l,side=false){
      ring.push(r)
      if(j&&i){
        const a=prev[j-1],b=prev[j],c=ring[j-1]
-       g.quad(a[0],b[0],r[0],c[0],C.white,M.chased,[...a[1],...b[1],...r[1],...c[1]],1,[a[2],b[2],r[2],c[2]])
+       g.quad(a[0],b[0],r[0],c[0],emerald?0x34724b:C.white,emerald?M.enamel:M.chased,[...a[1],...b[1],...r[1],...c[1]],1,[a[2],b[2],r[2],c[2]])
      }
    }
    prev=ring
@@ -89,6 +89,12 @@ export function glazeFlower(g,l,side=false){
  // A real raised centre and a fine outline to each chrysanthemum.
  for(const [x,y,R] of petals){
    const n=R<.28?8:13
+   if(emerald)for(let j=0;j<n;j++){
+     const p=(a,b,d)=>[W*(x+R*a*cos(TAU*b/n)),-H*(y+R*a*.645*sin(TAU*b/n)),d]
+     const a=p(.146,j+.5,.169),b=p(.618,j+.501,.124),c=p(.443,j,.143),d=p(.443,j+1,.143)
+     const e=p(.392,j+.5,.174)
+     for(let [u,v] of [[a,c],[c,b],[b,d],[d,a]])g.tri(u,v,e,j%3?0xdba649:0xbc7838,M.enamel,undefined,1,[0,0,1])
+   }
    for(let j=0;j<n;j++){
      const at=t=>{
        const a=(j+t)*TAU/n,u=x+.493*R*cos(a),v=y+.316*R*sin(a)
@@ -97,10 +103,10 @@ export function glazeFlower(g,l,side=false){
      const u=x+.292*R*cos((j+.5)*TAU/n),v=y+.189*R*sin((j+.5)*TAU/n)
      if(l>1)g.line([at(.018),[u*W,-v*H,raised(u,v)+.003],at(.979)],.0056,0xb47935,M.enamel,5)
    }
-   g.oval(x*W,-y*H,raised(x,y),R*.084,R*.088,.009,amber,M.enamel,l>1?9:6)
+   g.oval(x*W,-y*H,emerald?.177:raised(x,y),R*.084,R*.088,emerald?.026:.009,amber,M.enamel,l>1?9:6)
  }
 }
-export function flowerCorners(g,h,w,Z,factor=1){
+export function flowerCorners(g,h,w,Z,factor=1,emerald=false){
  const a=.462*factor
  for(const v of sides)for(const t of sides){
    const X=w*.5*v,Y=h*.5*t
@@ -109,7 +115,7 @@ export function flowerCorners(g,h,w,Z,factor=1){
    const arc=[[.937,0],[.857,.081],[.751,.288],[.618,.47],[.5,.601],[.379,.71],[.185,.808],[0,.943]]
    for(let j=1;j<arc.length;j++){
      const b=arc[j-1],d=arc[j]
-     g.tri(pt(0,0,.029),pt(...b),pt(...d),C.white,M.chased,[...uv(0,0),...uv(...b),...uv(...d)],1,[0,0,1])
+     g.tri(pt(0,0,.029),pt(...b),pt(...d),emerald?0x286349:C.white,emerald?M.enamel:M.chased,[...uv(0,0),...uv(...b),...uv(...d)],1,[0,0,1])
      g.rod(pt(...b),pt(...d),.012,amber,M.enamel,6)
    }
    if(g.level>1)g.oval(...pt(.315,.25,.054),.03,.03,.025,amber,M.enamel,8)

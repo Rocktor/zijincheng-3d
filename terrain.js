@@ -1,4 +1,5 @@
 import {C,M,TAU,sides,clamp,norm,rng,lerp} from './geometry.js'
+import {cutPond} from './library-plan.js'
 import {rail} from './stone.js'
 const PI=Math.PI
 export const waterY=-1.04
@@ -42,11 +43,13 @@ function arch(g,width,length,high,ornate){
   }
 }
 export function terrain(world,p){
+  const base=cutPond(p.ground)
+  const drives=p.roads.filter(([,id])=>id!==41444031&&id!==685378541)
   world.add('宫城基址',0,0,835,-1,g=>{
     // The ground is perforated by actual river polygons, not painted water.
-    g.plane(p.ground,0,0xd7cfc3,M.pave,3.35)
+    g.plane(base,0,0xd7cfc3,M.pave,3.35)
     for(const [wood,tris] of p.gardens)g.plane(tris,.039,wood?0x75895c:0x92aa6c,M.grass,2.3)
-    for(const [tris] of p.roads)g.plane(tris,.064,0xeee7d8,M.marble,3.65)
+    for(const [tris] of drives)g.plane(tris,.064,0xeee7d8,M.marble,3.65)
     for(const dir of sides){
       g.box(0,.088,dir*486,778,0,9.8,0xbeb6a6,M.pave,3.3)
       g.box(dir*383,.076,0,11.41,0,949,0xbeb7aa,M.pave,3.3)
@@ -79,9 +82,10 @@ export function terrain(world,p){
           g.box(0,-1.46,0,w+.08,1.58,.6,0xb7ae9c,M.stone,2.03)
           g.box(0,.107,0,w+.04,.142,.715,0xe1d9c7,M.marble,2.11)
         })
-        if(!main)continue
+        const nearBridge=a[0]>-180&&a[0]<-128&&a[1]>312&&a[1]<334
+        if(!main&&!nearBridge)continue
         let ranges=[[0,1]]
-        for(const [cx,cz,w] of spans){
+        for(const [cx,cz,w] of (a[0]<-180&&a[1]>347&&a[1]<373?[[-221.69,364,22.418]]:nearBridge?[[-154.155,318.331,8.644]]:spans)){
           const dx=b[0]-a[0]
           if(Math.abs(dx)<.005)continue
           let u=(cx-w/2+.12-a[0])/dx,v=(cx+w/2-.12-a[0])/dx
@@ -96,7 +100,7 @@ export function terrain(world,p){
       }
     },{detail:2,range:.7,y:0})
   }
-  for(const [x,z,w,d,a] of p.bridges)world.add('石桥',x,z,w+2,-1,g=>g.at(x,0,z,a-PI/2,()=>arch(g,d,w,false,false)),{detail:1})
+  for(const [x,z,w,d,a,key] of p.bridges)if(key!==685378542)world.add('石桥',x,z,w+2,-1,g=>g.at(x,0,z,a-PI/2,()=>arch(g,d,w,false,false)),{detail:1})
   for(const [x,z,w,d,a] of spans)world.add('内金水桥',x,z,14,1,g=>g.at(x,0,z,a,()=>arch(g,w,d,x===0,true)),{y:1})
   world.add('中轴御道',0,47,535,-1,g=>{
     const path=(x,z,X,Z,w,unit=3.61,c=0xe8dfd1,m=M.marble)=>{
@@ -121,4 +125,3 @@ export function terrain(world,p){
   },{detail:0,cast:false,y:.11})
 }
 export const spans=[[-30.38,398.96,6.9,21.83,.016],[-14.08,399.73,7.62,22.49,0],[0,399.77,7.87,22.92,0],[13.84,400.33,7.12,22.38,0],[30.33,399.23,6.87,20.75,-.01]]
-

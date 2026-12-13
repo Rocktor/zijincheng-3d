@@ -30,7 +30,7 @@ export function ring(g,l,v){
   const r=Array.from({length:27},(_,i)=>[.141*Math.cos(i*TAU/26),.146*Math.sin(i*TAU/26)-.149,.148+.04*Math.sin(i*TAU/26)])
   T(r,.02,0xb97d34,1,8,1)
 }
-function portal(g,x,r,Y){
+function portal(g,x,r,Y,closed=x!==0){
   // A continuous barrel vault with its own brick voussoirs and a pair of
   // nail-studded gates set back from the facade.
   const steps=g.level>1?38:g.level?21:13,d=thickness*.5
@@ -46,9 +46,12 @@ function portal(g,x,r,Y){
       const f=L+s*.013,t=r+.148
       if(g.level)g.quad([u,h,f],[v,j,f],[X(i+1,t),H(i+1,t),f],[X(i,t),H(i,t),f],i%3?0xb04835:0xa94232,M.plaster,[0,0,.232,.257],.97,[0,0,s])
     }
-    if(x!==0)g.quad([u,h,.018],[v,j,.018],[v,Y-.012,.018],[u,Y-.012,.018],red2,M.wood,undefined,.763,[0,0,1])
+    if(closed)for(const s of sides){
+      const L=s>0?.016:-.225
+      g.quad([u,h,L],[v,j,L],[v,Y-.012,L],[u,Y-.012,L],s>0?red2:0x822c21,M.wood,undefined,.763,[0,0,s])
+    }
   }
-  if(x===0){
+  if(!closed){
     // The central leaves are folded against the reveals. Keep both the
     // sightline and the walking collision open between the two courts.
     g.box(0,.023,0,r*2,.179,.693,slab,M.marble)
@@ -68,6 +71,17 @@ function portal(g,x,r,Y){
   }
   g.box(x,.072,-.105,r*2,Y-.071,.241,red2,M.wood,1.04)
   g.box(x,.018,.031,r*2,.121,.482,olive,M.stone)
+  if(g.level){
+    // In the yard, the wooden back and the crossbar face the visitor.
+    for(const side of sides){
+      const U=x+side*r*.5
+      g.box(U,.133,-.284,r-.023,.169,.138,0x713121,M.wood)
+      for(let i=0;i<=6;i++)g.box(x+side*(i+.05)*r/7,.266,-.231,.009,Y+Math.sqrt(Math.max(0,r*r-(i*r/7)**2))-.331,.021,0x632f23,M.wood)
+      g.box(x+side*.067,.146,-.276,.124,Y+r-.236,.144,0x772c24,M.wood)
+    }
+    g.box(x,Y*.693,-.344,2*r+.106,.134,.148,0x896347,M.wood)
+    for(let i of [-.873,-.218,.218,.873])g.box(x+r*i,Y*.693-.043,-.391,.087,.234,.133,0x644f37,M.bronze)
+  }
   if(g.level){
     g.box(x,.127,.073,.041,Y+r-.129,.071,0x62342a,M.wood)
     for(let s of sides){
@@ -116,6 +130,7 @@ function kiosk(g,X,w,y,isMain,main=0){
     roof(g,{w:w+(isMain?.732:.393),d:isMain?2.77:2.08,y,h:isMain?.815:.483,kind:isMain?'hip':'straight',scale:isMain?.574:.411,lift:isMain?.177:.072,ornament:isMain?.71:0})
   })
 }
+export {wall as highWall,portal as archedPassage,kiosk as glazedHood}
 function buildGate(g,l){
   const ports=[[-7.22,1.595,1.968],[0,1.828,2.11],[7.22,1.595,1.968]]
   let left=-12.145

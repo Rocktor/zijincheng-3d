@@ -61,6 +61,14 @@ export const axisData={
      edge:3.09,eave:7.424,scale:.783,plinth:.237,radius:.329}
 }
 const schedule={
+  16:{front:'WWDWW',back:'WWJWW',sides:'solid',porch:'none',skirt:'culture'},
+  17:{front:'WWDWW',back:'WWJWW',sides:'solid',porch:'none',skirt:'culture'},
+  161:{front:'WWJWW',back:'BBDBB',sides:'solid',porch:'none',skirt:'culture'},
+  171:{front:'WWJWW',back:'LLDLL',sides:'solid',porch:'none',skirt:'culture'},
+  162:{front:'WWDWW',back:'BBBBB',sides:'solid',porch:'none',skirt:'culture'},
+  172:{front:'WWDWW',back:'BBBBB',sides:'solid',porch:'none',skirt:'culture'},
+  23:{front:'WWDDDDDWW',back:'WWJJJJJWW',sides:'solid',porch:'none',skirt:'ritual'},
+  231:{front:'WWJJJJJWW',back:'BBBBBBBBB',sides:'solid',porch:'none',skirt:'ritual'},
   11:{front:'WDDDW',back:'WDDDW',sides:'P',porch:'ring',skirt:'gate'},
   12:{front:'WWDWW',back:'WWDWW',sides:'WPW',porch:'ring',skirt:'gate'},
   13:{front:'WWDWW',back:'WWDWW',sides:'WPW',porch:'ring',skirt:'gate'},
@@ -103,7 +111,7 @@ export function framePlan(key,xx,zz){
  // Door and window stiles on the same axes as the exterior columns.
  function row(pattern,z){
    for(let j=0;j<ix.length;j++){
-     if((j&&pattern[j-1]!=='B')||(j<pattern.length&&pattern[j]!=='B'))put(ix[j],z,'jamb')
+     if((j&&!('BL'.includes(pattern[j-1])))||(j<pattern.length&&!('BL'.includes(pattern[j]))))put(ix[j],z,'jamb')
    }
  }
  row(front,zFront);row(back,zBack)
@@ -134,7 +142,10 @@ export function innerGrid(plan){
  return rows
 }
 export function leafCount(key,type,i,n){
- if(type==='B')return 0
+ if(type==='B'||type==='J')return 0
+ if(type==='L')return 2
+ if(type==='D'&&[16,17,161,171].includes(key))return 6
+ if((key===23||key===231)&&(i===0||i===n-1))return 2
  if(key===11&&type==='D'&&i===2)return 6
  if(key>=11&&key<=13&&type==='W'&&n===3)return 2
  if('RP'.includes(type))return 2
@@ -175,8 +186,36 @@ function boss(g,x,y,z,r,colour,mat){
 }
 // Only make the brass hinges, raised bars, hasps and pierced ring
 // when a leaf can actually be inspected. A whole bay shares one batch.
-function metalwork(g,l,kind,width,H,n,D,s,gilt,board,roundel=true){
- const ww=width/n,l0=H*.354,shut=kind==='S',win=kind==='W'||kind==='Q'
+// vp3464. A pair of inward scrolls springs from one raised point.
+// Leave the middle of the apron red and keep all six rails independent.
+function apronCurls(g,l,x,y,w,h,s){
+ const z=.118*s,m=M.gold,colour=0xf1ba67
+ const edge=.035*s,lo=y+.13*h,H=.734*h,W=w-.106*s
+ const strip=(a,b,u,v,c=colour,d=.022)=>tuck(g,a,b,d*.41*s+z,u,v,.021*s,c,m)
+ for(const v of sides){
+   const a=x+v*W*.5
+   strip(a,lo,edge,H);strip(x,lo+H*(v+1)*.5,W,.025*s)
+   strip(x,y+(v>0?.997:0)*h,w,.031*s)
+   for(const t of sides){
+     const b=lo+(t+1)*.5*H
+     strip(a-v*.074*s,b-t*.05*s,.15*s,.021*s)
+     strip(a-.086*v*s,b-(t===1?.071:.016)*s,.018*s,.081*s)
+   }
+ }
+ // Model the unequal main and return arcs as continuous gilt fillets.
+ // The raised tips face inwards, clear of the lock plate.
+ const left=[[0,.85],[.02,.805],[.079,.73],[.172,.666],[.264,.601],[.333,.524],[.361,.431],[.346,.34],[.297,.277],[.204,.25],[.136,.265],[.097,.322],[.095,.388],[.138,.446],[.199,.455],[.24,.423],[.244,.37],[.207,.339],[.177,.366]]
+ for(const v of sides){
+   const Q=path=>path.map(([a,b])=>[x+v*W*a,lo+H*b,z+.028*s])
+   if(l>0)g.line(Q(l>1?left:left.filter((p,j)=>j%2===0)),.0158*s,colour,m,l>1?6:4)
+   if(l>1){
+     g.line(Q([[.029,.772],[.063,.743],[.119,.701],[.155,.657],[.198,.627],[.227,.628]]),.0087*s,0xffdb7c,m,4)
+     g.line(Q([[.028,.087],[.203,.087],[.36,.075],[.395,.114],[.396,.199]]),.009*s,0xa05d2a,m,4)
+   }
+ }
+}
+function metalwork(g,l,kind,width,H,n,D,s,gilt,board,roundel=true,skirt=''){
+ const ww=width/n,l0=H*(skirt==='culture'||skirt==='ritual'?.294:.354),shut=kind==='S',win=kind==='W'||kind==='Q'
  const m=gilt?M.gold:metal,fin=gilt?0xf4c76b:ox
  for(let j=0;j<n;j++){
    const X=(j-(n-1)/2)*ww
@@ -221,6 +260,10 @@ function metalwork(g,l,kind,width,H,n,D,s,gilt,board,roundel=true){
      if(l>0){
        boss(g,handle,y+.051*s,.154*s,.059*s,fin,m)
        const yp=.145*s,h=l0-.292*s
+       if(skirt==='ritual'){
+         apronCurls(g,l,X,yp,bar,h,s)
+         continue
+       }
        for(let v of sides)tuck(g,X+v*(bar/2-.017*s),yp,.114*s,.034*s,h,.022*s,fin,m)
        if(l>1){
          if(roundel)loop(g,X,yp+h*.5,.121*s,min(h,bar)*.389,fin,m,26)
@@ -324,9 +367,37 @@ function blueTablets(g,F,y,h,r,s){
    }
  }
 }
+// Narrow paired lights are cut into the red wall on the *rear* of
+// Zhujing Hall. The jambs, reveals and the sill are solid geometry.
+function squareLight(g,x,y,z,w,h,s){
+ const A=Math.min(2.36*s/.68,w*.526),H=Math.min(.458*h,A*.851),b=h*.526-H*.48
+ const D=.856*s,L=(w-A)/2,Z=z+D/2
+ g.box(x,y,z,w,b,D,0xbf4937,M.plaster,2.11)
+ g.box(x,y,z,w,.247*h,D+.047,0xcda590,M.bond,1.675)
+ g.box(x,y+b+H,z,w,h-b-H,D,0xb64834,M.plaster,2.16)
+ g.box(x,y+b-.06*s,Z-.143*s,A+.053,.069*s,.323*s,0x99392d,M.wood)
+ for(let v of sides){
+   g.box(x+v*(A+L)/2,y+b,z,L,H,D,0xc14c38,M.plaster,2.304)
+   const u=x+A*.25*v
+   g.box(u,y+b,z-.171*s,A/2,H,.217*s,0x69201a,M.wood,1.782)
+   patch(g,u,y+b+.121*s,z-.042*s,A/2-.169*s,H-.21*s,M.linghua,0xf0c4ad,A*.424/s,.77*H/s)
+   if(g.level){
+     tuck(g,x+(A*.5-.049*s)*v,y+b,z-.034*s,.117*s,H,.173*s,red)
+     tuck(g,u,y+b+.148*s,z-.07*s,A*.5,.045*s,.029*s,red)
+   }
+ }
+ tuck(g,x,y+b,z-.035*s,.138*s,H,.158*s,red)
+}
 function bay(g,key,type,i,n,x,y,z,w,h,r,s,skirt,back=false){
  if(key===22&&!back&&type!=='B')return grating(g,x,y,z,w,h,s,type==='P')
+ if(type==='J'){
+   // Clear opening to a covered connector. Keep the post line and lintel.
+   g.box(x,y+h-.413*s,z,w,.449*s,.419*s,0x88261b,wood,1.427)
+   return
+ }
+ if(type==='L')return squareLight(g,x,y,z,w,h,s)
  const leaves=leafCount(key,type,i,n)
+ const smooth=skirt==='culture'||skirt==='ritual'
  const ci=skirt==='cining',tower=skirt==='gate'
  const glass=key===8||key===9, D=max(.1,w-1.47*r),level=g.level
  const m=tower?M.linghuaPaper:ci?M.shuang:type==='Q'?M.fangyan:type==='S'?M.slats:glass?M.linghuaGlass:M.linghua
@@ -337,7 +408,7 @@ function bay(g,key,type,i,n,x,y,z,w,h,r,s,skirt,back=false){
  const passage=type==='R',board=passage||type==='P'
  const win=type==='W'||type==='Q'||type==='S',hung=type==='S'
  const bottom=win?h*(hung?.254:.218):.098*s
- const top=passage?h*.7:h*(board?.859:.855)
+ const top=smooth?h*.983:passage?h*.7:h*(board?.859:.855)
  const H=top-bottom,L=(passage?min(D,2.297*s):board?min(D,3.214*s):D)
  const Y=y+bottom
  if(board){
@@ -371,11 +442,11 @@ function bay(g,key,type,i,n,x,y,z,w,h,r,s,skirt,back=false){
    }
    return
  }
- const gilt=ci||skirt==='gold'||tower
+ const gilt=ci||skirt==='gold'||tower||skirt==='ritual'||key===16&&!win
  const pine=(key===3||key===8)?0xb53a25:0x992d21
  // Close the bay including the return that sits immediately behind the jamb.
  if(win){
-   g.box(x,y,z,w,bottom,.51*s,tower?0x973629:hung?0xc55b42:0xa9acb2,tower||hung?M.plaster:M.bond,hung?2.8:1.78)
+   g.box(x,y,z,w,bottom,.51*s,tower?0x973629:hung?0xc55b42:smooth?0xe4c9ae:0xa9acb2,tower||hung?M.plaster:M.bond,hung?2.8:1.78)
    if(key===21){
      patch(g,x,y+.028,z+.263*s,w,bottom-.124*s,M.hexWall,0xd5c9ac,w/1.022,(bottom-.124*s)/.89)
      tuck(g,x,y+.046*s,z+.269*s,w,.066*s,.071*s,0x9a7432,M.enamel)
@@ -386,16 +457,17 @@ function bay(g,key,type,i,n,x,y,z,w,h,r,s,skirt,back=false){
  const plane=z+.031*s
  g.box(x,y+top,z-.066*s,w,h-top+.16*s,.146*s,red,wood,1.79)
  const tr=h-top-.086*s,N=key===201||key===202?4:key===4?3:Math.max(2,Math.round(leaves*.667))
- patch(g,x,y+top+.071*s,plane,L-.141*s,tr*.828,ci?M.shuang:M.linghua,tower?0x7a5945:ci?0xf2dfcf:0xc7ab94,max(1,L/1.46/s),.54)
+ if(!smooth)patch(g,x,y+top+.071*s,plane,L-.141*s,tr*.828,ci?M.shuang:M.linghua,tower?0x7a5945:ci?0xf2dfcf:0xc7ab94,max(1,L/1.46/s),.54)
  tuck(g,x,y+top,plane,L+.23*s,.113*s,.212*s,pine)
- if(level)for(let j=1;j<N;j++)tuck(g,x+L*(tower&&type==='D'&&N===3?(j===1?-.249:.249):j/N-.5),y+top+.079*s,plane,.081*s,tr,.141*s,pine)
+ if(level&&!smooth)for(let j=1;j<N;j++)tuck(g,x+L*(tower&&type==='D'&&N===3?(j===1?-.249:.249):j/N-.5),y+top+.079*s,plane,.081*s,tr,.141*s,pine)
  const pitch=L/leaves
- const l0=win?0:H*.354
+ const l0=win?0:H*(smooth?.294:.354)
  const halo=(gilt?0xffe39a:0xbb845b)
  const glassArea=H-l0-.191*s
  for(let j=0;j<leaves;j++){
    const u=x+pitch*(j-(leaves-1)/2),width=pitch-.096*s
-   if(!win)patch(g,u,Y+.072*s,plane,width,l0-.112*s,ci?M.ruyi:gilt?M.doorSkirt:M.redSkirt,ci?C.white:gilt?0xf4d8b6:0xffddd0)
+   if(!win&&skirt==='ritual')tuck(g,u,Y+.072*s,plane,width,l0-.112*s,.083*s,0xb4402c,wood)
+   else if(!win)patch(g,u,Y+.072*s,plane,width,l0-.112*s,ci?M.ruyi:gilt?M.doorSkirt:M.redSkirt,ci?C.white:gilt?0xf4d8b6:0xffddd0)
    const V=Y+l0+.094*s
    const repeats=m===M.fangyan?[1.0935,1.36]:m===M.slats?[1,1]:[clamp(width/1.385/s,.492,1.541),glassArea/1.596/s]
    const innerSash=(key===201||key===202)&&win&&(j===1||j===2)
@@ -432,7 +504,7 @@ function bay(g,key,type,i,n,x,y,z,w,h,r,s,skirt,back=false){
  for(const dir of sides)tuck(g,x+dir*(L/2-.031*s),Y,plane,.09*s,H,.173*s,pine)
  tuck(g,x,Y-.032*s,z,L+.128*s,.113*s,.233*s,pine)
  if(level)g.piece(win?'槛窗':'菱花槅扇',x,Y,z,Math.hypot(w/2,H),0,
-    (q,l)=>metalwork(q,l,type,L,H,leaves,D,s,gilt,false,!ci),s,15)
+    (q,l)=>metalwork(q,l,type,L,H,leaves,D,s,gilt,false,!ci,skirt),s,15)
 }
 
 function apron(g,plan,floor,s){
@@ -502,7 +574,8 @@ export function elevation(g,F,y,h,r,s,post,col){
    g.at(0,0,0,-dir*PI/2,()=>{
      if(F.sides==='solid'){
        const thickness=1.063*s
-       if(key===22&&dir>0){
+       if(key===17)squareLight(g,0,y,W/2-.027*s,D-.09*s,h+.218*s,s)
+       else if(key===22&&dir>0){
          const mid=-2.422,door=1.867
          for(let a of sides){
            const end=a*D/2,edge=mid+a*door*.5
@@ -562,7 +635,9 @@ export function elevation(g,F,y,h,r,s,post,col){
      g.box(x,y0,(z>0?1:-1)*(D/2+zFront)/2,.526*s,.553*s,dist,C.white,M.brocade,1.45,true)
    }
  }
- if(!g.level||![3,4,5,7,8,21].includes(key)){
+ if(front.includes('J')||back.includes('J')){
+   g.box(0,y+h-.061,(zFront+zBack)/2,w-.338,.19,zFront-zBack-.136,0x4e2c22,wood,1.917)
+ }else if(!g.level||![3,4,5,7,8,21].includes(key)){
    g.box(0,y+.036,(zFront+zBack)/2,(key===7||key===9?w-2*F.xx[0]:w)-.52*s,h-.047*s,zFront-zBack-.584*s,0x5b2118,M.plaster,2.968)
  }
 }

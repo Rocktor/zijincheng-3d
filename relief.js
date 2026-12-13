@@ -6,7 +6,7 @@ import {M,TAU,clamp,rng,norm,mix,sides} from './geometry.js'
 // of the width. No photograph, billboard, font or pictogram is used here.
 const extent=1000
 const cubic=(a,b,c,d,t)=>b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)))
-function field(size,rows=size,range=extent){
+export function field(size,rows=size,range=extent){
   const height=new Float32Array(size*rows),scale=(size-1)/extent,vertical=(rows-1)/range
   function spot(x,y,r,peak,aspect=1,fall=0){
     x*=scale;y*=vertical;r*=scale;aspect*=vertical/scale

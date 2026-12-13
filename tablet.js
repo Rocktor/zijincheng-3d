@@ -9,12 +9,12 @@ import {sculpt} from './ceramic.js'
 export const signs=['午門','','太和門','太和殿','中和殿','保和殿','乾清門','乾清宮','交泰殿','坤寧宮','欽安殿','神武門',
   '東華門','西華門','體仁閣','弘義閣','武英殿','文華殿','文淵閣','養心殿','慈寧宮','皇極殿','寧壽宮','奉先殿',
   '昭德門','貞度門','景運門','隆宗門','協和門','熙和門','坤寧門','順貞門','天一門','慈寧門','養性殿','位育齋',
-  '建極綏猷','正大光明','允執厥中','皇建有極','無為','養心門','中正仁和','仁德大隆','武英門','文華門','澄瑞亭','浮碧亭','德洽六宮','寧壽門','養性門','承光門','延和門','集福門']
-export const tabletKey=a=>a.inside?'motto':({51:'chengguang',52:'yanhe',53:'jifu'})[a.i]||'plaque'
+  '建極綏猷','正大光明','允執厥中','皇建有極','無為','養心門','中正仁和','仁德大隆','武英門','文華門','澄瑞亭','浮碧亭','德洽六宮','寧壽門','養性門','承光門','延和門','集福門','本仁殿','集義殿']
+export const tabletKey=a=>a.inside?'motto':({51:'chengguang',52:'yanhe',53:'jifu',54:'benren',55:'jiyi'})[a.i]||'plaque'
 const {sin,cos,PI,abs,sqrt,hypot,min,max}=Math
 const gilt=0xffd069,amber=0xc58338,rose=0xb72921,midnight=0x13234b
 const forms=new Map()
-export const layer=i=>i>=51?M.innerGate+i-51:i===50?M.natureText:i===49?M.sign+1:i<=32?M.sign+i:i>45?M.gardenText+i-46:M.extra+i-33
+export const layer=i=>i>=54?M.readingRoom+i-54:i>=51?M.innerGate+i-51:i===50?M.natureText:i===49?M.sign+1:i<=32?M.sign+i:i>45?M.gardenText+i-46:M.extra+i-33
 export function decodeLetters(buffer){
  const data=new DataView(buffer)
  let n=0
@@ -38,12 +38,13 @@ export function decodeLetters(buffer){
  for(const [id,paths] of found)forms.set(id,paths)
  return count
 }
-export const letterFile='./assets/calligraphy.bin?v=d6a066bd09da'
+export const letterFile='./assets/calligraphy.bin?v=4f1981f3d020'
 export const letters=()=>resource(letterFile,async res=>decodeLetters(await res.arrayBuffer()))
 const pierced=i=>[19,21,22,23,34,35,49,50].includes(i)
 const isPanel=i=>i>=36&&i<=43&&i!==41||i===48
 const topSeal=i=>[10,21,22,32,34,36,39,50].includes(i)
 export function pigment(i){
+ if(i>=54)return [i===54?0x172e63:0x182f62,0xdcb164,0x8f3328]
  if(i>=51)return [i===51?0x193f92:0x26284a,0xf6ca79,0x9d241a]
  if(i===50)return [0x183b86,0xe6bd6c,0xa02b1b]
  if(i===49)return [0xa7aec6,0x514327,0x65331b]
@@ -408,7 +409,7 @@ const ratio=[.746,0,.613,.784,.661,.733,.747,.731,.677,.698,.71,.761,.731,.745,.
   .737,.76,.693,.695,.728,.73,.73,.737,.707,.761,.748,.728,.686,.886,.669,.791,2.714]
 export function plaque(g,i,x,y,z,w,h,tilt=.097){
  if(!signs[i])return
- if(!isPanel(i))w=h*(i>=51?(i===51?.737:.869):ratio[i]??(i===50?.793:i===41?.812:i===46||i===47?.565:.683))
+ if(!isPanel(i))w=h*(i>=54?.541:i>=51?(i===51?.737:.869):ratio[i]??(i===50?.793:i===41?.812:i===46||i===47?.565:.683))
  const a=Math.atan(tilt)
  const key='匾额 · '+signs[i]
  g.piece(key,x,y,z,hypot(w,h)*.937,0,(m,l)=>{

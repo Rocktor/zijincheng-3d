@@ -16,7 +16,7 @@ export const landings=[
   [0,-364,0,0,-.127],
   [0,-534.1,0,Math.PI,-.18]
 ]
-const floorMats=new Set([M.stone,M.marble,M.wall,M.pave,M.stair,M.cloud,M.carving,M.grass,M.pebble])
+const floorMats=new Set([M.stone,M.marble,M.floor,M.wall,M.pave,M.stair,M.cloud,M.carving,M.grass,M.pebble])
 const size=12,radius=.245
 const distance=(x,z,a,b,u,v)=>{
   const t=clamp(((x-a)*u+(z-b)*v)/(u*u+v*v||1),0,1)
@@ -39,7 +39,7 @@ class Floors{
       const p=mesh.data,bytes=new Uint8Array(p.buffer,p.byteOffset,p.byteLength)
       for(let i=0;i<p.length;i+=21){
         const t=bytes[i*4+23]
-        if(t===M.water||t===M.needles||t===M.foliage||t===M.leaf)continue
+        if(t===M.water||t===M.needles||t===M.foliage||t===M.willow||t===M.leaf)continue
         const a=p[i],b=p[i+2],c=p[i+7],d=p[i+9],u=p[i+14],v=p[i+16]
         const minX=Math.min(a,c,u),maxX=Math.max(a,c,u),minZ=Math.min(b,d,v),maxZ=Math.max(b,d,v)
         if(maxX<X||minX>R||maxZ<Z||minZ>F)continue

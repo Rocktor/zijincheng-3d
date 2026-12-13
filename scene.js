@@ -158,6 +158,7 @@ export class World{
             reflected=true
           }
         }else if(p.snowOnly&&!cam.snow||!cam.intersects(p,1.18))continue
+        if(p.reliefNormal&&!reflected&&p.reliefNormal[0]*(X-p.x)+p.reliefNormal[1]*(Z-p.z)<-.015)continue
         const depth=Math.max(.2,Math.hypot(p.x-X,p.y-Y,p.z-Z)-p.r*.42)
         const px=cam.focal*p.scale/depth
         if(px<p.drop)continue
@@ -215,7 +216,7 @@ export function raycast(cam,view,x,y){
     const bytes=mesh.geo.leaves?new Uint8Array(p.buffer,p.byteOffset,p.byteLength):null
     for(let t=0;t<p.length;t+=21){
       // Cutout leaf cards contain mostly empty space. Pick trunks or objects behind them.
-      if(bytes&&(bytes[t*4+23]===65||bytes[t*4+23]===66))continue
+      if(bytes&&(bytes[t*4+23]===65||bytes[t*4+23]===66||bytes[t*4+23]===194))continue
       const x=p[t],y=p[t+1],z=p[t+2],l=p[t+7]-x,m=p[t+8]-y,n=p[t+9]-z
       const i=p[t+14]-x,j=p[t+15]-y,k=p[t+16]-z
       const r=v*k-w*j,s=w*i-u*k,o=u*j-v*i,D=l*r+m*s+n*o

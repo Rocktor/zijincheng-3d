@@ -1,3 +1,6 @@
+import {plazaGates} from './plaza-gates.js'
+import {ancestralGates} from './ancestral.js'
+import {lateralCourts} from './wings.js'
 import {gardenNorth} from './shunzhen.js'
 import {nature} from './nature.js'
 import {natureGate} from './nature-gate.js'
@@ -113,31 +116,16 @@ export function porches(world){
  nature(world)
  natureGate(world)
 }
-function gateDeck(g,w,d,h,stairs,run,center,back=false){
- const x=w*.5,z=d*.5
- g.box(0,.029,0,w,h-.029,d,C.stone,M.stone,2.765)
- // Use a double stone course. The three stair flights have separate
- // handrails and the central carved ramp remains clear of their bases.
- g.box(0,h-.224,0,w+.216,.219,d+.224,C.marble,M.marble,2.04)
- g.box(0,.038,0,w+.218,.199,d+.226,0xc6bba9,M.stone,1.814)
- for(let v of sides){
-   rail(g,[v*x,h,z],[v*x,h,-z],{s:.84})
-   rail(g,[v*x,h,z],[v*stairs*.5,h,z],{s:.84})
-   rail(g,[v*x,h,-z],[v*stairs*.5,h,-z],{s:.84})
-   rail(g,[v*center*.5,h+.056,z],[v*center*.5,.129,z+run],{s:.792})
- }
- stair(g,0,h,z,stairs,h-.055,run,{rails:true,s:.833,center})
- if(back)stair(g,0,h,-z,stairs,h-.055,run,{rails:true,s:.833,center,rot:PI})
-}
 function chapels(world){
+ lateralCourts(world,leaves)
+ ancestralGates(world,leaves)
+ plazaGates(world,leaves)
  for(const [id,name,x,z,W,D,H,sign] of [
    [37,'宁寿门',292.62,-131.42,28.22,12.042,1.52,-1],
    [38,'慈宁门',cx,-68.13,24.338,11.535,pathTop,33],
-   [41,'武英门',-221.69,336.81,30.63,14.05,1.295,44],
-   [42,'文华门',186.48,336.12,29.1,13.84,1.318,45]]){
-   const large=id===41||id===42,ning=id===37,ci=id===38
-   const eave=large?7.38:6.79
-   const dw=W+3.068,dd=D+3.58,stairs=ning?12.27:ci?11.55:9.13,run=H*2.393
+   ]){
+   const ning=id===37,ci=id===38
+   const dw=W+3.068,dd=D+3.58,run=H*2.393
    world.add(name,x,z,W*.763,id,g=>g.at(x,H,z,0,()=>{
      if(ci){
        hall(g,{w:W,d:D,eave:6.936,height:12.37,plinth:.076,n:[4.629,4.677,5.726,4.677,4.629],m:[3.459,4.617,3.459],
@@ -149,16 +137,13 @@ function chapels(world){
           edge:2.39,scale:.702,radius:.282,kind:'gable',screen:deepGate(37,leaves),gilding:37,beasts:7,ornament:1.502})
        return
      }
-     hall(g,{w:W,d:D,eave,height:large?14.135:12.71,n:5,m:3,edge:large?2.276:1.992,scale:large?.707:.647,kind:'gable',mode:'gate',beasts:5,ceremonial:true,fullGates:true,sign,ornament:1.23})
    }),{y:6.9,range:.75})
    world.add(name+'前阶',x,z,dw+3,id,g=>g.at(x,0,z,0,()=>{
-     if(ning||ci)stairCourt(g,dw,dd,H,run,ning?ningCourt:ciCourt)
-     else gateDeck(g,dw,dd,H,stairs,run,stairs*.305,large)
+     stairCourt(g,dw,dd,H,run,ning?ningCourt:ciCourt)
      for(let v of sides){
        if(ci)gateWing(g,v)
        if(ning)g.at(v*(W*.5+3.525),0,D*.363,-v*.618,()=>wing(g,8.74,5.52,1.131))
        if(ning)lion(g,v*3.902,.064,dd*.5+run+.531,v,.818,true,'ning')
-       if(large)g.at(v*(W*.5+4.55),0,0,0,()=>partition(g,9.072,4.64,1.16))
        if(ci)auspice(g,v*qilinX,.074,dd*.5+run+.031,v,'麒麟',.947)
      }
      if(ning)raisedPath(g,ningCourt.pass,H-.007,-dd*.5+.05,-39.515,1.932)

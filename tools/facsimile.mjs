@@ -483,6 +483,11 @@ function finalize(){
    set(id,character(a,.081,.044,.354,.273),character(b,.081,.362,.344,.264),narrow(.104,.679,.306,.269),
      trace([...ink,...gateTail],.532,.033,.427,.93))
  }
+ // The Wenhua side halls have a single column in a narrow field.
+ // Position and proportions from panoramas 3861/3864. Strokes supplied
+ // by WenKai TC. These are not transcriptions of the original brushwork.
+ set(54,character('本',.301,.063,.404,.238),character('仁',.295,.375,.405,.211),character('殿',.272,.692,.446,.244))
+ set(55,character('集',.293,.055,.416,.252),character('義',.296,.367,.411,.246),character('殿',.276,.697,.448,.239))
  set(45,lit(18,.349,.069,.315,.235),single(13,1,.353,.352,.302,.289),gate(.366,.701,.278,.251))
 }
 
