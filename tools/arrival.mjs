@@ -9,7 +9,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url'
 const home=fileURLToPath(new URL('.',import.meta.url))
 if(exists('dist/app.js'))process.chdir('dist')
 const source=f=>import(pathToFileURL(process.cwd()+'/'+f))
-const {build}=await source('model.js'),{views}=await source('shots.js'),{places,city}=await source('atlas.js')
+const {build}=await source('model.js'),{views,rainView}=await source('shots.js'),{places,city}=await source('atlas.js')
 const {Mesh,M,C}=await source('geometry.js'),{layer}=await source('tablet.js')
 const plan=JSON.parse(read('plan.json')),world=build(plan),paint=JSON.parse(read(home+'swatches.json'))
 const {abs,sin,cos,hypot,round,min,max,PI}=Math
@@ -574,7 +574,7 @@ function subjects(id,rows,members,ids){
     ['v',['vat','bail','rim'],/^(鎏金)?(铜缸|铁缸)$/],
     ['w',['blooms'],/养心门九花/],
     ['e',['lamp'],/^(养心门)?方灯$/],
-    ['q',['incense'],/^双檐铜香炉$/],
+    id===10?['q',['censer'],/^古铜方香炉$/]:['q',['incense'],/^双檐铜香炉$/],
     ['t',['smoke'],/云纹铜香炉/],
     ['u',['dial'],/立式日晷|养性殿日晷/],
     ['b',['burner'],/鎏金香炉/],
@@ -691,16 +691,18 @@ for(const p of landmarks){
       save(id+suffix,encode([...list,...close],inside.slice(1,4),false,M.powder,true,0,chart))
     }
   }
-  manifest[p.slug]=[id,p.name,row(scene),keys,ids,subjects(id,list,members,ids),indoorViews]
+  const rain=list.map((_,i)=>i).filter(framing=>rainView({place:id,framing}))
+  manifest[p.slug]=[id,p.name,row(scene),keys,ids,subjects(id,list,members,ids),indoorViews,rain]
 }
 const picks={},routes={}
-for(const [slug,[id,name,base,views,links,variants,indoor]] of Object.entries(manifest)){
+for(const [slug,[id,name,base,views,links,variants,indoor,rain]] of Object.entries(manifest)){
   const names=id===17?{[links.benren]:'本仁殿',[links.jiyi]:'集义殿'}:id===45?{[links.chengguang]:'承光门',[links.yanhe]:'延和门',[links.jifu]:'集福门'}:undefined
   // Garden visitors enter just in front of Tianyi Gate. Its arch, tablet
   // and bronze incense burner occupy the foreground, even on a phone.
   if(id===10)variants.walk='@44'
   picks[slug]=[id,links,variants,indoor,name]
   if(names)picks[slug].push(names)
+  if(rain.length)picks[slug][6]=rain
   for(const [pack,source] of Object.entries(pending)){
     if(parseInt(pack,10)!==id)continue
     ;(routes[pack]??={})[id]=[base,{}]
@@ -767,7 +769,7 @@ for(const {id,slug} of places)if(hasLanding(id)){
 if(!Object.keys(ground).length)throw Error('No supported walking entrances')
 for(const [pack,part] of Object.entries(pending))publish(pack,part,routes[pack])
 const loader=read(home+'begin.mjs','utf8').replace('__ROUTING__',JSON.stringify({routes:picks,hashes,separate,skin:sha(skin)}))
-const script=read(home+'first.mjs','utf8').replace('__LANDINGS__',JSON.stringify(ground)).replace('__FOLIO__',sha(read('assets/folio.bin'))).replace('__PAINT__',sha(read('assets/paint.js')))
+const script=read(home+'first.mjs','utf8').replace('__LANDINGS__',JSON.stringify(ground)).replace('__PRELUDE__',sha(read('assets/prelude.bin'))).replace('__FOLIO__',sha(read('assets/folio.bin'))).replace('__PAINT__',sha(read('assets/paint.js'))).replace('__WORKER_SHA__',createHash('sha256').update(read('assets/paint.js')).digest('hex'))
 const args=['--yes','esbuild@0.25.12','--format=iife','--target=es2020','--minify','--charset=utf8','--log-level=warning']
 const packed=run(process.platform==='win32'?'npx.cmd':'npx',[...args,'--bundle'],{input:script,encoding:'utf8',maxBuffer:2048000})
 const early=run(process.platform==='win32'?'npx.cmd':'npx',args,{input:loader,encoding:'utf8'}).trim()

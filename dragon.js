@@ -157,7 +157,16 @@ function court(id,x,z,w,d,h,stair,style,back=false,yaw=0,base=.078){
 court(2,0,303.8,56.51,30.49,4.26,19,1.02,true)
 court(6,0,-126.8,33.72,18.54,1.5,18.574,.921)
 court(9,0,-296.06,51.71,25.22,2.96,14.5,.826,true)
-court(10,0,-401.18,24.45,19.45,1.75,7.94,.882)
+// Split at the former count so that the keys already used for droplets
+// at the other stops remain stable.
+import {qinanGrid as qin,qinMouths} from './qinan-plan.js'
+function qinOutlet(p){
+ const {dx,dz}=p
+ const obj={...p,id:10,y:qin.h-.046,tier:0,key:spouts.length,angle:Math.atan2(-dx,dz),ground:.069}
+ spouts.push(obj)
+ if(dz===-1&&p.x>.3&&p.x<1)selected.set(10,{p:obj})
+}
+qinMouths.slice(0,20).forEach(qinOutlet)
 // Only the two open ends of each flanking terrace are free to drain.
 for(const x of [-77,77])for(const z of [-33.14,101.34]){
   const add=outlets(z<0?5:3,x,z,5.99)
@@ -231,10 +240,12 @@ for(let v of sides){
  spouts.push(p)
  if(v>0)selected.set(p.id,{p})
 }
+qinMouths.slice(20).forEach(qinOutlet)
 export const rainStops=[2,3,4,5,6,7,8,9,10,50,14,15,16,17,20,21,23,37,38,41,42,48]
 export function outletShot(id){
   const p=selected.get(id)?.p
   if(!p)return
+  if(id===10)return ['吐水',p.x,1.782,p.z-.544,Math.PI+.658,.064,1.727,1.448,.1,1.753]
   if(id===50)return ['吐水',p.x-.425,.443,p.z,-1.055,.232,1.257,1.475,.22,1.334]
   const yaw=Math.atan2(p.dx,p.dz)+(id===4?-.227:id===20?.484:id===41?-.604:id>=37?.858:-.982)
   return ['吐水',p.x+p.dx*.788,p.y-.333,p.z+p.dz*.788,yaw,id===4?-.077:.046,id===4?2.515:2.851,id===4?1.274:1.642,1.128,2.43]

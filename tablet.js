@@ -38,11 +38,11 @@ export function decodeLetters(buffer){
  for(const [id,paths] of found)forms.set(id,paths)
  return count
 }
-export const letterFile='./assets/calligraphy.bin?v=7aa9fe36e6db'
+export const letterFile='./assets/calligraphy.bin?v=682aca00dfcf'
 export const letters=()=>resource(letterFile,async res=>decodeLetters(await res.arrayBuffer()))
 const pierced=i=>[19,21,22,23,34,35,49,50,59].includes(i)
 const isPanel=i=>i>=36&&i<=43&&i!==41||i===48
-const topSeal=i=>[10,21,22,32,34,36,39,50].includes(i)
+const topSeal=i=>[21,22,32,34,36,39,50].includes(i)
 export function pigment(i){
  if(i===64)return [0x55628b,0x977d4c,0x8d5641]
  if(i===59)return [0x0c3173,0xe0b35d,0x913020]
@@ -55,6 +55,7 @@ export function pigment(i){
  if(i===48)return [0x21191a,0xd8a05a,0x713320]
  if(i===19)return [0x3d414f,0xd6aa6a,0x713c32]
  if(i===41)return [0x303c6d,0xe5ba67,0x894637]
+ if(i===10)return [0x1c2e78,0xd8a64e,0xa43625]
  if(i===9)return [0xc9b89f,0x4d3019,0x976842]
  if(i===37)return [0x171d1f,0xf0d69b,0x4d271e]
  if(i===42)return [0xba693c,0x221311,0x712e20]
@@ -148,8 +149,8 @@ function moulding(g,l,w,h,i){
  const stub=[[.682,.57],[.729,.598],[.744,.653],[.735,.712],[.701,.75],[.667,.782],[.644,.819],[.619,.834],
    [.585,.836],[.552,.818],[.534,.759],[.498,.688],[.458,.668],[.385,.667],[.357,.655],[.335,.633],[.278,.635],
    [.226,.654],[.177,.663],[.124,.672],[.072,.694],[0,.704]]
- const worn=[4,8,9,14,15,17,18,30].includes(i),sharp=[3,6,11,13,27,28,29,31,32,33,51,52,53].includes(i)
- const ox=i===6||i===27?1.068:i===8?1.061:i===10?.975:1
+ const worn=[4,8,9,10,14,15,17,18,30].includes(i),sharp=[3,6,11,13,27,28,29,31,32,33,51,52,53].includes(i)
+ const ox=i===6||i===27?1.068:i===8?1.061:i===10?1.104:1
  const oy=i===3?.892:.981,Z=min(w,h),a=pigment(i)[2]
  const gold=worn?0xddaa66:0xffcc61
  const {thread}=sculpt(g,1,l,M.foil)
@@ -414,7 +415,7 @@ function panel(g,l,i,w,h){
  }
 }
 // Width/height of the coloured field, not the projecting cloud silhouette.
-const ratio=[.746,0,.613,.784,.661,.733,.747,.731,.677,.698,.71,.761,.731,.745,.826,.762,.74,.751,.76,
+const ratio=[.746,0,.613,.784,.661,.733,.747,.731,.677,.698,.796,.761,.731,.745,.826,.762,.74,.751,.76,
   .737,.76,.693,.695,.728,.73,.73,.737,.707,.761,.748,.728,.686,.886,.669,.791,2.714]
 export function plaque(g,i,x,y,z,w,h,tilt=.097){
  if(!signs[i])return

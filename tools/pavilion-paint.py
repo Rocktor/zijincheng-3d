@@ -43,7 +43,7 @@ with sync_playwright() as p:
         out.imageSmoothingQuality='high'
         for(const i of ids){
           const x=i%16,y=i>>4
-          if(i>=201&&i<=210||i>=220&&i<=223||size===64&&[76,77,161,163].includes(i)&&raw[i]){
+          if(i>=201&&i<=210||i>=220&&i<=232||size===64&&[76,77,161,163].includes(i)&&raw[i]){
             const tile=raw[i]
             if(!tile)throw Error('Missing pavilion paint '+i)
             base.putImageData(new ImageData(new Uint8ClampedArray(tile.buffer,tile.byteOffset,tile.byteLength),256,256),0,0)

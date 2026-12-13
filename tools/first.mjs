@@ -1,3 +1,4 @@
+import {launch} from './delivery.js'
 import {localWalker} from './steps.js'
 // A real WebGL scene rendered from an offline LOD of the exact model.
 // No framework, no animation loop. Repaint only on gestures or viewport resize.
@@ -6,15 +7,23 @@ const $=id=>document.getElementById(id),box=$('arrival'),status=$('quality')
 let el=$('first')
 const {min,max,ceil,round,cos,sin,asin,hypot,PI,exp}=Math
 const clamp=(v,lo,hi)=>min(hi,max(lo,v))
-const {id,idx,num,inside,listeners,data:opening,palette:external,name}=window.palaceOpening
+let {id,idx,num,inside,listeners,data:opening,palette:external,name,hash,routes,select,showers}=window.palaceOpening
+const menu=$('earlyMenu')
+let resetInput,revision=0
 delete window.palaceOpening
 let base,views,exact
 $('subject').textContent=name
-const weather=new URL(location.href).searchParams.get('weather')
-const snow=weather==='snow'||weather==='flurry'||!weather&&id===6&&idx===4,wet=weather==='rain'||weather==='drizzle',dusk=weather==='evening'
+let snow,wet,dusk
+function changeLight(weather){
+  snow=weather==='snow'||weather==='flurry'||!weather&&id===6&&idx===4
+  wet=weather==='rain'||weather==='drizzle'||!weather&&showers
+  dusk=weather==='evening'
+}
+changeLight(new URL(location.href).searchParams.get('weather'))
 let stepper,thumb=null,thumbX=0,thumbZ=0
 const pad=$('earlyWalk')
-const landing=num==='walk'&&__LANDINGS__[id]
+const ground=(id,num)=>num==='walk'&&__LANDINGS__[id]
+let landing=ground(id,num)
 // The actual support is resolved offline. Preserve the exact eye point
 // when looking, changing field of view or rotating a phone in the hand.
 function standing(w,h,pose,ground){
@@ -55,40 +64,25 @@ let pos,initial,changed=0,frame=0,queued=0,done=false,navigated=false,gl,render,
 const points=new Map(),held=new Set()
 let keyLock=false
 function on(node,type,handler,more={}){node.addEventListener(type,handler,{signal:listeners.signal,...more})}
+// If the visitor is already studying one of these objects, its first
+// relief belongs in the opening render. Queue it ahead of incidental fonts.
+function reserve(){
+  const startup=window.palaceStartup
+  if(!startup||done||document.body.classList.contains('ready'))return
+  const file=inside&&id===routes.taihe[0]?'post-study':
+    id===routes.shenwu?.[0]?'north':id===routes.jiulongbi?.[0]?'jiulong-lod':null
+  if(!file)return
+  const bank=startup.mapsInFlight??=new Map()
+  const path='./assets/'+file+'.webp'
+  if(bank.has(path))return
+  const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),18500)
+  bank.set(path,fetch(path,{priority:'low',signal:ac.signal}).then(r=>r.ok?r.blob():null).catch(()=>null).finally(()=>clearTimeout(timer)))
+}
 function start(){
   if(started)return
   started=true
-  const parse=()=>{
-    const style=$('styles'),runtime=$('runtime')
-    // Fetch in parallel, but the main canvas gets its size and overlays from
-    // the CSS. Keep the usable geometry on top if styling is still retrying.
-    const preload=document.createElement('link')
-    preload.rel='modulepreload';preload.href=runtime.dataset.src
-    const next=document.createElement('script')
-    next.id=runtime.id;next.type='module';next.src=runtime.dataset.src
-    const pending=setTimeout(()=>{
-      // Remain interactive if a relay silently drops the stylesheet.
-      if(window.palaceArrival)window.palaceArrival.failed()
-      else if(document.body.classList.contains('loading')){
-        $('retry').hidden=false;$('retry').onclick=()=>location.reload()
-      }
-    },6400)
-    style.onload=()=>{
-      clearTimeout(pending)
-      if(!done){$('resume').hidden=true;status.textContent='正在载入高清细节'}
-      document.body.classList.add('ready')
-      runtime.replaceWith(next)
-      preload.remove()
-    }
-    style.href=style.dataset.src
-    document.head.append(preload)
-    const icon=document.createElement('link')
-    icon.rel='icon';icon.href='./seal.svg';document.head.append(icon)
-    const retry=$('retry')
-    if(retry)new MutationObserver(()=>{if(!retry.hidden)window.palaceArrival?.failed()}).observe(retry,{attributes:true,attributeFilter:['hidden']})
-  }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',parse,{once:true})
-  else parse()
+  launch('./assets/prelude.bin?v=__PRELUDE__','./assets/folio.bin?v=__FOLIO__','./assets/paint.js?v=__PAINT__','__WORKER_SHA__')
+  setTimeout(reserve,155)
 }
 function dispose(){
   try{gl?.getExtension('WEBGL_lose_context')?.loseContext()}catch{}
@@ -97,6 +91,7 @@ function dispose(){
 function finish(){
   if(done)return
   done=true;listeners.abort()
+  if(menu.open)menu.close()
   box.style.pointerEvents='none';box.style.opacity=0
   const focused=box.contains(document.activeElement)
   if(focused)$('view')?.focus({preventScroll:true})
@@ -115,7 +110,7 @@ function draw(){
   try{render(pos);el.dataset.frame=++frame}catch(error){abort(error)}
 }
 function update(){
-  changed++
+  changed++;revision++
   if(landing)pos=camera()
   else{
     pos.y=clamp(pos.y,.16,57)
@@ -176,7 +171,7 @@ function controls(){
   }
   let last,shift
   on(box,'pointerdown',e=>{
-    if(e.target.closest('button')||e.button>2)return
+    if(e.target.closest('button,dialog')||e.button>2)return
     e.preventDefault();box.setPointerCapture(e.pointerId)
     shift=e.button!==0||e.shiftKey
     points.set(e.pointerId,[e.clientX,e.clientY]);last=mid()
@@ -194,10 +189,11 @@ function controls(){
   })
   on(box,'contextmenu',e=>e.preventDefault())
   on(box,'wheel',e=>{
+    if(e.target.closest('button,dialog'))return
     e.preventDefault()
     apply(zoom,exp(clamp(e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?340:1)*(e.ctrlKey?.004:.0011),-.22,.22)),e.clientX,e.clientY)
   },{passive:false})
-  on(box,'dblclick',e=>apply(zoom,.54,e.clientX,e.clientY))
+  on(box,'dblclick',e=>!e.target.closest('button,dialog')&&apply(zoom,.54,e.clientX,e.clientY))
   // Match the main camera's angular and pan speeds. Browser key-repeat
   // intervals are unrelated to the display clock and can starve handover.
   let lastKey=0,keyTick=0
@@ -237,7 +233,7 @@ function controls(){
     if(pos&&!keyLock)keyTick=requestAnimationFrame(walking)
   }
   on(window,'keydown',e=>{
-    if(e.altKey||e.metaKey||e.ctrlKey||e.isComposing||document.hidden||
+    if(menu.open||e.altKey||e.metaKey||e.ctrlKey||e.isComposing||document.hidden||
        e.target?.matches?.('input,textarea,select,[contenteditable]'))return
     const code=e.code||e.key
     if(code==='ShiftLeft'||code==='ShiftRight'){held.add(code);return}
@@ -274,7 +270,7 @@ function controls(){
   })
   on(pad,'pointermove',slide)
   for(const k of ['pointerup','pointercancel','lostpointercapture'])on(pad,k,e=>{if(e.pointerId===thumb)release()})
-  const reset=()=>{release();held.clear();points.clear();lastKey=0}
+  const reset=resetInput=()=>{release();held.clear();points.clear();lastKey=0}
   on(window,'blur',reset)
   on(document,'visibilitychange',reset)
   on(window,'resize',()=>{
@@ -284,10 +280,6 @@ function controls(){
     draw()
   })
   on(el,'webglcontextlost',()=>abort())
-  on(window,'hashchange',()=>{
-    navigated=true
-    status.textContent='正在前往新视角'
-  })
   // The joystick accepts input as soon as its listeners are installed.
   // Let the browser paint controls while the mesh is still in flight.
   const cue=box.querySelector('aside')
@@ -301,7 +293,11 @@ function controls(){
     pad.hidden=false
     cue.textContent='推摇杆或按 WASD 行走 · 拖动环顾'
   }
-  return ()=>{
+  return swap=>{
+    if(swap){
+      pad.hidden=!stepper
+      cue.textContent=stepper?'推摇杆或按 WASD 行走 · 拖动环顾':'拖动旋转 · 双指或滚轮缩放'
+    }
     if(landing&&!stepper){
       release();pad.hidden=true;cue.textContent='拖动环顾 · 双指或滚轮缩放'
     }
@@ -313,7 +309,18 @@ function controls(){
 // Only the selected entrance, its camera coordinates and its own
 // detail and horizon are needed to draw this view.
 async function mesh(){
-  const r=await opening
+  const requested=opening
+  const chunks=await decode({data:requested,id,palette:external,inside})
+  if(requested!==opening){
+    for(const b of [chunks[0].picture,...chunks.slice(1)])b?.close()
+    return null
+  }
+  ;[base,views]=chunks[0].route
+  exact=id===-1||!num||!!views[idx]
+  return chunks
+}
+async function decode({data:response,id,palette:external,inside}){
+  const r=await response
   if(!r)throw Error('入口模型请求中断')
   const bytes=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
   const dv=new DataView(bytes),size=dv.getUint32(16,true)
@@ -324,8 +331,6 @@ async function mesh(){
   const color=meta-dv.getUint32(tail+9,true)
   if(color<pictureEnd)throw Error('入口资源长度异常')
   const route=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,meta,tail-meta)))[id]
-  ;[base,views]=route
-  exact=id===-1||!num||!!views[idx]
   const mode=dv.getUint8(tail+8)
   const sheet=color<meta?createImageBitmap(new Blob([bytes.slice(color,meta)],{type:'image/webp'})):
     external.then(async r=>createImageBitmap(await r.blob()))
@@ -366,7 +371,7 @@ async function mesh(){
     }else for(let i=0;i<size;i++)data[i*16+k]=src[offset+i]
   }
   const [detail,horizon,palette]=await Promise.all([picture,sky,sheet])
-  return [{pos,scale,card,size,data,picture:detail,blob,ground:route[2]},palette,horizon]
+  return [{pos,scale,card,size,data,picture:detail,blob,route,ground:route[2]},palette,horizon]
 }
 
 function renderer(gl){
@@ -464,11 +469,13 @@ function renderer(gl){
   gl.useProgram(program);gl.uniform1i(gl.getUniformLocation(program,'detail'),2)
   gl.drawArrays(gl.TRIANGLES,0,3)
   gl.flush();gl.bindVertexArray(null);gl.deleteVertexArray(dummy);gl.deleteBuffer(boot)
+  let release
   return (geometry,sheet,horizon)=>{
+    const atlases=[]
     for(const p of [program,bg])if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p)+gl.getAttachedShaders(p).map(s=>gl.getShaderInfoLog(s)))
     const {size,pos,scale,card,data,picture}=geometry
     const tex=(unit,target=gl.TEXTURE_2D)=>{
-      const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(target,t)
+      const t=gl.createTexture();atlases.push(t);gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(target,t)
       gl.texParameteri(target,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
       gl.texParameteri(target,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
       gl.texParameteri(target,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
@@ -496,15 +503,18 @@ function renderer(gl){
     for(const a of [sheet,picture,horizon])a?.close()
     const VA=gl.createVertexArray()
     gl.bindVertexArray(VA)
-    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW)
+    const buffer=gl.createBuffer()
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW)
+    release?.()
+    release=()=>{
+      gl.deleteVertexArray(VA);gl.deleteBuffer(buffer)
+      for(const t of atlases)gl.deleteTexture(t)
+    }
     for(const [i,a,b] of [[0,3,0],[1,2,6],[2,4,10],[3,2,14]]){
       gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,a,i<2?gl.SHORT:gl.UNSIGNED_BYTE,i>=2,16,b)
     }
     const loc=(k,p=program)=>gl.getUniformLocation(p,k),int=(k,v,p)=>gl.uniform1i(loc(k,p),v)
-    for(const p of [program,bg]){
-      gl.useProgram(p);gl.uniform4f(loc('weather',p),+wet,+snow,+dusk,+inside)
-      if(p===bg)int('clouds',3,bg)
-    }
+    gl.useProgram(bg);int('clouds',3,bg)
     gl.useProgram(program)
     int('materials',0);int('detail',2)
     gl.uniform1f(loc('painting'),card)
@@ -520,6 +530,7 @@ function renderer(gl){
       gl.clear(gl.DEPTH_BUFFER_BIT)
       for(const p of [bg,program]){
         gl.useProgram(p)
+        gl.uniform4f(loc('weather',p),+wet,+snow,+dusk,+inside)
         gl.uniform3f(loc('R',p),C,p===bg?0:1-2*vp,-S)
         gl.uniform3f(loc('U',p),-S*Q,P,-C*Q)
         gl.uniform3f(loc('D',p),S*P,Q,C*P)
@@ -586,6 +597,7 @@ function raster({data,size,pos:origin,scale,card,picture},sheet,horizon){
   const ctx=el.getContext('2d',{alpha:false,willReadFrequently:true})
   const points=new Int16Array(data.buffer)
   let depth
+  box.classList.add('cpu')
   sheet.close();picture?.close()
   return ({x,y,z,yaw,pitch,span,lens,vp})=>{
     const factor=min(1.21,devicePixelRatio||1,Math.sqrt(423000/(el.clientWidth*el.clientHeight)))
@@ -706,60 +718,128 @@ function raster({data,size,pos:origin,scale,card,picture},sheet,horizon){
       }
     }
     ctx.putImageData(img,0,0)
+    const shade=ctx.createLinearGradient(0,0,0,h)
+    shade.addColorStop(0,'#070f165f');shade.addColorStop(.21,'transparent')
+    shade.addColorStop(.67,'transparent');shade.addColorStop(1,'#0c1010dc')
+    ctx.fillStyle=shade;ctx.fillRect(0,0,w,h)
   }
 }
 
-// Begin the same off-thread painting work while the main module travels.
-// A missed worker, expired transfer or blocked CSP keeps the normal path.
-function painting(ink){
-  if(typeof Worker==='undefined'||typeof OffscreenCanvas==='undefined')return
-  let result,stop,ticket,linked=false
-  const request=()=>result??=new Promise(resolve=>{
-    if(done)return resolve(null)
-    let worker,watch
-    const close=value=>{
-      clearTimeout(watch)
-      worker?.terminate()
-      worker=null
-      resolve(value)
-    }
-    stop=()=>close(null)
-    try{
-      worker=new Worker('./assets/paint.js?v=__PAINT__',{type:'module',name:'palace-paint'})
-      worker.onerror=e=>{e.preventDefault();close(null)}
-      worker.onmessage=e=>{
-        if(e.data?.linked){linked=true;return}
-        if(e.data?.error||!e.data?.maps)return close(null)
-        performance.mark('opening-art')
-        close(e.data)
-      }
-      watch=setTimeout(stop,12500)
-      // Keep the local copy available to the main bundle for recovery.
-      // The large painted layers return by transfer, without copying.
-      ink.then(bytes=>bytes?worker?.postMessage(bytes):stop()).catch(stop)
-      performance.mark('opening-paint')
-    }catch{stop()}
-  })
-  ticket=setTimeout(request,260)
-  listeners.signal.addEventListener('abort',()=>{clearTimeout(ticket);stop?.()},{once:true})
-  return ()=>{
-    const ready=request()
-    // The main bundle already has a fallback. A delayed auxiliary file
-    // should not add another network timeout to its path.
-    if(!linked)setTimeout(()=>{if(!linked)stop?.()},620)
-    return ready
+// The small entrance controller remains live as long as the primary
+// renderer is preparing. Keep displaying its last complete 3D model
+// until a replacement has been decoded and can be drawn in this frame.
+function navigatorFor(init,ingest,accept){
+  const toggle=$('earlyGuide'),places=$('earlyPlaces'),find=$('earlyFind'),level=$('earlyLevel')
+  const list=Object.entries(routes)
+  const slug=()=>list.find(([,r])=>r[0]===id)?.[0]
+  const active=()=>snow?'snow':wet?'rain':dusk?'evening':'day'
+  const keepWeather=()=>{
+    const key=new URL(location.href).searchParams.get('weather')
+    return key==='flurry'||key==='drizzle'?key:active()
   }
+  const replace=(target,season)=>{
+    const url=new URL(location.href)
+    url.hash=target
+    if(season)url.searchParams.set('weather',season)
+    try{history.replaceState(null,'',url.href)}catch{}
+  }
+  const current=()=>{for(const b of menu.querySelectorAll('[data-weather]'))b.setAttribute('aria-pressed',String(active()===b.dataset.weather))}
+  function close(){menu.close();el.focus({preventScroll:true})}
+  function open(){
+    resetInput()
+    if(!places.childElementCount)for(const [key,[place,,,,label]] of list){
+      if(place<0)continue
+      const b=document.createElement('button')
+      b.type='button';b.textContent=label;b.dataset.slug=key
+      places.append(b)
+    }
+    find.value=''
+    for(const b of places.children){
+      b.hidden=false
+      b.setAttribute('aria-pressed',String(b.dataset.slug===slug()))
+    }
+    current()
+    level.hidden=!ground(id,'walk')
+    level.textContent=landing?'返回全景':'进入漫游'
+    menu.showModal()
+    places.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'})
+  }
+  let pending
+  async function visit(target){
+    close()
+    pending?.abort()
+    const controller=pending=new AbortController()
+    const timer=setTimeout(()=>controller.abort(),23000)
+    navigated=true;keyLock=false
+    const next=select(target,controller.signal)
+    status.textContent='正在前往'+next.name
+    try{
+      const chunks=await decode(next),[geometry,sheet,horizon]=chunks
+      if(done||pending!==controller||controller.signal.aborted){
+        for(const a of [geometry.picture,sheet,horizon])a?.close()
+        if(controller.signal.aborted)throw Error('timeout')
+        return
+      }
+      const early=!render
+      const drawNext=early?null:init(...chunks)
+      resetInput()
+      ;({id,idx,num,inside,name}=next)
+      ;[base,views]=geometry.route
+      exact=id===-1||!num||!!views[idx]
+      landing=ground(id,num);stepper=null
+      changed=0;revision++
+      hash=target
+      replace(hash,keepWeather())
+      $('subject').textContent=name
+      reserve()
+      if(early){
+        opening=next.data
+        accept(chunks)
+        return
+      }
+      if(landing&&geometry.ground)try{stepper=localWalker(landing,geometry.ground)}catch{}
+      render=drawNext;pos=null;pos=camera();initial=pos.span
+      ingest(true)
+      identify()
+      status.textContent='正在载入高清细节'
+      draw()
+      performance.mark('entry-changed')
+    }catch{
+      if(!done&&pending===controller){
+        replace(hash,keepWeather())
+        status.textContent='未能载入'+next.name+'，可在导览重试'
+      }
+    }finally{
+      clearTimeout(timer)
+      if(pending===controller){pending=null;navigated=false}
+    }
+  }
+  on(toggle,'click',open)
+  on($('earlyClose'),'click',close)
+  on($('earlyOverview'),'click',()=>visit('#city'))
+  on(level,'click',()=>visit('#'+slug()+(landing?'':'/walk')))
+  on(find,'input',()=>{for(const b of places.children)b.hidden=!b.textContent.includes(find.value.trim())})
+  on(menu,'click',e=>{
+    const b=e.target.closest('button')
+    if(!b)return
+    if(b.dataset.slug)return visit('#'+b.dataset.slug)
+    const season=b.dataset.weather
+    if(season){
+      changeLight(season)
+      revision++
+      replace(hash,season)
+      current();close();draw()
+    }
+  })
+  listeners.signal.addEventListener('abort',()=>pending?.abort(),{once:true})
+  on(window,'hashchange',()=>{if(location.hash!==hash)visit(location.hash)})
+  toggle.hidden=false
+  if(location.hash!==hash)visit(location.hash)
 }
-async function folio(){
-  if(typeof Worker==='undefined'||typeof OffscreenCanvas==='undefined')return null
-  // The first scene's bytes are already in memory. Give the shared
-  // lettering a head start while the main renderer is still in flight.
-  const token=new AbortController(),timer=setTimeout(()=>token.abort(),9500)
-  try{
-    const res=await fetch('./assets/folio.bin?v=__FOLIO__',{signal:token.signal,cache:'force-cache'})
-    return res.ok?await res.arrayBuffer():null
-  }catch{return null}finally{clearTimeout(timer)}
+function identify(){
+  el.setAttribute('aria-label',name+(stepper?' 地面漫游，可拖动环顾、推摇杆或按 WASD 行走':' 三维预览，可拖动旋转、双指或滚轮缩放'))
 }
+
 async function prepare(){
   if(!('DecompressionStream' in window))return abort()
   const requests=mesh()
@@ -771,21 +851,36 @@ async function prepare(){
     const next=el.cloneNode(false)
     el.replaceWith(next);el=next;gl.getExtension('WEBGL_lose_context')?.loseContext();gl=null
   }
+  if(!gl)el.classList.add('direct')
   const ingest=controls()
-  const init=gl?renderer(gl):raster,chunks=await requests
+  const init=gl?renderer(gl):raster
+  // Initialize the real menu before the mesh arrives. A faster chosen
+  // destination can win the first draw without displaying a stale model.
+  let replacement,accept
+  const choosing=new Promise(resolve=>accept=chunks=>{replacement=chunks;resolve(chunks)})
+  navigatorFor(init,ingest,accept)
+  const gate=new MutationObserver(()=>{
+    if(!document.body.classList.contains('loading'))finish()
+  })
+  gate.observe(document.body,{attributes:true,attributeFilter:['class']})
+  listeners.signal.addEventListener('abort',()=>gate.disconnect(),{once:true})
+  const arrivals=await Promise.race([requests,choosing])
+  const chunks=replacement||arrivals
+  if(arrivals&&arrivals!==chunks)for(const b of [arrivals[0].picture,...arrivals.slice(1)])b?.close()
+  gate.disconnect()
   el.dataset.renderer=gl?'WebGL 2':'Depth rasterizer'
-  if(done||!document.body.classList.contains('loading'))return
+  if(done||!document.body.classList.contains('loading'))return finish()
   performance.mark('entry-arrived')
-  const ink=folio()
+  start()
   // Keep the 400px square at the top left of the two room atlases
   // (primers.mjs). It can feed the same seat sampler until its full
   // image is decoded, without another request or a blank colour pass.
-  const primer=inside&&(id===19||id===21)&&chunks[0].picture?.width===512&&chunks[0].blob
+  const primerId=id,primer=inside&&(id===19||id===21)&&chunks[0].picture?.width===512&&chunks[0].blob
   if(primer)setTimeout(async()=>{
     if(done)return
     try{
       const img=await createImageBitmap(primer,0,0,400,400)
-      if(!done&&window.palaceArrival)window.palaceArrival.inlay={id,img}
+      if(!done&&primerId===id&&window.palaceArrival)window.palaceArrival.inlay={id,img}
       else img.close()
     }catch{}
   },480)
@@ -793,17 +888,15 @@ async function prepare(){
     stepper=localWalker(landing,chunks[0].ground)
   }catch{}
   pos=camera();initial=pos.span
-  ingest()
+  ingest(!!replacement)
   render=init(...chunks)
   status.textContent='正在载入高清细节'
-  el.setAttribute('aria-label',name+(stepper?' 地面漫游，可拖动环顾、推摇杆或按 WASD 行走':' 三维预览，可拖动旋转、双指或滚轮缩放'))
+  identify()
   box.hidden=false
   draw()
   if(!frame||done)return
   window.palaceArrival={
-    folio:ink,
-    painting:painting(ink),
-    get busy(){return points.size>0},
+    get busy(){return points.size>0||navigated||menu.open},
     get stick(){return thumb===null?null:[thumb,thumbX,thumbZ]},
     sealKeys(){keyLock=true},
     get held(){return [...held]},
@@ -815,7 +908,7 @@ async function prepare(){
       const {x,y,z,displayY,metres}=stepper
       return {...pos,foot:[x,y,z,displayY,metres]}
     },
-    get revision(){return changed},
+    get revision(){return revision},
     get exact(){return exact||!!landing},
     finish,
     failed(){status.textContent='高清资源加载中断';$('resume').hidden=false;$('resume').onclick=()=>location.reload()}
@@ -826,6 +919,9 @@ async function prepare(){
     start()
   }))
 }
-setTimeout(start,1800)
+// On bandwidth-limited links let the selected entrance arrive before
+// competing for bytes. A slow server can overlap the two round-trips.
+const requestTime=performance.getEntriesByType('navigation')[0]?.responseStart||0
+setTimeout(start,requestTime>710?590:2180)
 prepare().catch(abort)
 })()

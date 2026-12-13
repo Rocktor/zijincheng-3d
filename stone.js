@@ -81,8 +81,15 @@ export function stair(g,x,y,z,w,drop,run,{rot=0,center=0,rails=false,s=1,lanes=[
     }
     if(center){
       const half=center*.5
+      const oneStone=reliefs?.[0]?.[0]===4
       plane(-half,half,.187,M.carving,0xe2d1b8)
-      for(let q of sides){
+      if(oneStone){
+        for(let t of sides){
+          plane(half*t,(half+.068)*t,.194,M.marble,limestone)
+          const X=(half+.068)*t
+          if(lod)g.quad([X,.194,0],[X,.194-drop,run],[X,-drop-.034,run],[X,-.034,0],C.stone,M.marble,[0,0,run/1.373,.182],.915,[t,0,0])
+        }
+      }else for(let q of sides){
         plane(half*q,(half+.27)*q,.217,M.cloud,C.marble)
         if(lod)g.rod([half*q,.195,0],[half*q,.195-drop,run],.063,C.stone,M.marble,6)
       }
@@ -91,8 +98,8 @@ export function stair(g,x,y,z,w,drop,run,{rot=0,center=0,rails=false,s=1,lanes=[
         const r=run/panels.length,d=drop/panels.length
         panels.forEach(([style,flip],i)=>{
           const w=center-.056
-          g.piece(style===3?'九龙大石雕':style===2?'龙凤御路石':'云龙御路石',0,.198-d*(i+.5),r*(i+.5),Math.hypot(w,r,d)*.552,0,
-            (m,l)=>reliefMesh(m,w,r,d,l,style,flip),w*(style===3?1:.506),5.8,owner)
+          g.piece(style===4?'六龙丹陛石':style===3?'九龙大石雕':style===2?'龙凤御路石':'云龙御路石',0,.198-d*(i+.5),r*(i+.5),Math.hypot(w,r,d)*.552,0,
+            (m,l)=>reliefMesh(m,w,r,d,l,style,flip),w*(style===4?1.16:style===3?1:.506),style===4?27:5.8,owner)
         })
       }
     }

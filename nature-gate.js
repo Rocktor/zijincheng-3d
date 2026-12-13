@@ -35,7 +35,7 @@ export function pin(g,x,y,z,r,d,col=red){
  }
 }
 // Cast escutcheon: lobed plate, upper boss, projecting hinge and drop ring.
-function pull(g,l){
+export function pull(g,l){
  const n=l>1?36:16,a=i=>i*TAU/n
  const L=(i,y,z,r,t=0)=>[r*cos(a(i)),y+sin(a(i))*r+t,z]
  const border=(y,r,h)=>{
@@ -81,7 +81,7 @@ function nail(g,x,y,z,r,n){
    }
  }
 }
-function hardware(g,l,w,h,wrapped=true){
+export function hardware(g,l,w,h,wrapped=true){
  const n=l>1?12:l?7:5,dy=(h-.342)/8,dx=w/9
  for(let i=0;i<studs;i++)for(let j=0;j<studs;j++)nail(g,(i-4)*dx,.171+j*dy,.003,.037,n)
  if(!l||!wrapped)return

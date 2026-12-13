@@ -30,7 +30,7 @@ for(let [name,low,high] of [['head',1/8,4/8],['hand',3/8,6/8],['base',6/8,1]]){
    const slope=(B-E)*1.066,up=(S-A)*1.144,lap=clamp(4*F-A-B-E-S,-.5,.5)
    const m=1/Math.hypot(1,slope,up)
    const nx=(sin(a)+cos(a)*slope)*m,nz=(cos(a)-sin(a)*slope)*m,ny=up*m
-   const leaf=step(.293,.594,F),f=grain(u,v)
+   const leaf=step(.293,.594,F),f=grain(u,v)*.47
    const light=.363+.432*max(-.2,nx*.53+nz*.754-ny*.42)+.113*max(.0,nx*.793-nz*.571)+.102*ny
    const polish=clamp(.314*nx+.943*nz-.137*ny)**23+.4*clamp(nx*.817+.559*nz+ny*.124)**11
    const lum=clamp(light+.52*lap+(F-.295)*.243+.073*f+.051*sin(17*a+.992*sin(116*v)),.119,1.382)
@@ -40,6 +40,16 @@ for(let [name,low,high] of [['head',1/8,4/8],['hand',3/8,6/8],['base',6/8,1]]){
    for(let c=0;c<3;c++)buf[(j*width+i)*3+c]=round(clamp(col[c],6,255))
  }
  const raw={width,height,channels:3}
+ // Keep all relief and texture coordinates. A smoother reverse arc and
+ // less synthetic grain improve compression of the entrance mip only.
+ const softened=await sharp(buf,{raw}).blur(2.2).raw().toBuffer()
+ for(let x=0;x<width;x++){
+    const a=step(.228,.325,Math.abs(x/width-.5))
+    if(a)for(let y=0;y<height;y++)for(let k=0;k<3;k++){
+      const j=(y*width+x)*3+k
+      buf[j]=round((1-a)*buf[j]+a*softened[j])
+    }
+ }
  const chart=await sharp({create:{width:512,height:512,channels:3,background:'#754120'}}).composite([{input:await sharp(buf,{raw}).blur(.53).png().toBuffer(),left:0,top:0},{input:small,left:389,top:4}]).webp({quality:59,effort:6}).toBuffer()
  images[name]={top,bottom,low,high,image:chart.toString('base64')};console.log(name,chart.length)
 }

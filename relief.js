@@ -49,7 +49,7 @@ export function field(size,rows=size,range=extent){
   }
   return {size,rows,height,spot,stroke,spiral}
 }
-function mist(F,x,y,s,v,h){
+export function mist(F,x,y,s,v,h){
   const curve=rows=>rows.map(([a,b,r=4])=>[x+v*a*s,y+b*s,r*s])
   F.stroke(curve([[-63,9,1],[-47,3,11],[-27,-4,16],[-11,-11,19],[5,-14,23],[21,-2,18],[43,1,13],[53,5,9],[39,13,12],[3,13,15],[-29,21,9],[-57,32,1]]),4,h*.645)
   F.stroke(curve([[-68,7,1],[-47,-6,5],[-31,-18,6],[-18,-19,4],[-4,-32,6],[12,-31,5],[22,-23],[24,-13,3],[43,-11],[55,2],[48,10],[34,11],[28,4],[36,1,2]]),3,h)
@@ -100,7 +100,7 @@ function frame(F){
   }
 }
 
-function cloudDragon(F,tx=500,ty=454,sx=1,sy=1,hand=1,turn=0){
+export function cloudDragon(F,tx=500,ty=454,sx=1,sy=1,hand=1,turn=0,bodyOnly=false){
   const c=Math.cos(turn),s=Math.sin(turn)
   const transform=(x,y)=>{
     const a=(x-500)*hand*sx,b=(y-454)*sy
@@ -170,6 +170,7 @@ function cloudDragon(F,tx=500,ty=454,sx=1,sy=1,hand=1,turn=0){
       if(index++%2===0)stroke([coord(-.46,-.82,6),coord(-.11,-1.21,5,19),coord(.57,-1.44,.31,16)])
     }
   }
+  if(bodyOnly)return
   const sy0=333
   // Symmetric antlers, eyebrows, deep eye sockets, ruff, nose, whiskers, mouth.
   const line=(v,rows,r,h,f)=>stroke(rows.map(([x,y,w,e])=>[500+v*x,sy0+y,w,e]),r,h,f)
@@ -307,7 +308,7 @@ function nineDragonField(){
 // A long-tailed bird opposite the coiled dragon. Layout inferred from
 // the visible edge and the catalogue's dragon-and-phoenix identification.
 // Separate terraces on the carved plumes leave a shadow in each channel.
-function flyingPhoenix(F){
+export function flyingPhoenix(F){
  const {spot,stroke,spiral}=F
  const lines=(path,r,h)=>stroke(path,r,h)
  const plumage=(x,y,u,v,tx,ty,w,h,split=.38)=>{
@@ -364,12 +365,92 @@ function flyingPhoenix(F){
  spot(500,217,24,35)
  for(let k=0;k<7;k++)plumage(500,208,482+(k-3)*12,177,515+(k-3)*17,133+Math.abs(k-3)*10,6,21)
 }
+// Qin'an Hall: a single stone, not nine dragons and not two tiled
+// plaques. 《钦安殿综述》 figure 3. Three registers of opposing dragons.
+// The figure documents composition. Depth and tool marks are inferred.
+export const qinPairs=[
+ [[267,703,.505,1.331,1,.084],[732,719,.492,1.296,-1,-.12]],
+ [[271,2048,.483,1.336,1,-.093],[727,2036,.497,1.313,-1,.063]],
+ [[271,3327,.496,1.249,1,.113],[728,3354,.485,1.28,-1,-.061]]
+]
+function opposing(F,x,y,v,index){
+ // Coordinate frame follows the head. The snouts turn towards one
+ // another. The tines branch away from the centre rather than through it.
+ const slant=index===1?-.154:index===2?.11:-.059
+ const tr=(u,w,r,h)=>[x+v*(u-w*slant),y+w+slant*u,r,h]
+ const pen=(pts,r=6,h=42,cut=0)=>F.stroke(pts.map(([u,w,R,H])=>tr(u,w,R??r,H??h)),r,h,cut)
+ const dot=(u,w,r,h,s=1,cut=0)=>{const [X,Y]=tr(u,w);F.spot(X,Y,r,h,s,cut)}
+ pen([[-16,23,41,43],[16,-17,48,56],[59,-38,57,64],[116,-22,27,53],[149,-30,24,62]])
+ pen([[45,-39,38],[39,-83,15],[26,-163,10],[57,-212,7],[54,-258,1]],9,48)
+ pen([[31,-139,11],[-1,-152,9],[-29,-181,.7]],6,44)
+ pen([[35,-183,8],[24,-206,7],[14,-238,.87]],5,46)
+ pen([[22,-43,24],[-7,-88,12],[-59,-134,10],[-78,-197,7],[-63,-222,.5]],10,43)
+ pen([[-53,-126,9],[-88,-124,7],[-109,-154,.6]],7,45)
+ for(let i=0;i<5;i++){
+   const k=i*23
+   pen([[22,6-k*.59,21],[-24,18-k,20],[-56,63-k,13],[-91,90-k*1.05,10],[-118,135-k*1.21,.84]],8,44-i*1.58)
+ }
+ pen([[22,-72,17],[64,-85,15],[101,-73,11],[130,-92,.87]],11,62)
+ dot(81,-51,27,71);dot(85,-50,20,31,.938,72)
+ dot(85,-51,13,71);dot(87,-55,5.1,16,1,71)
+ pen([[108,-17,18],[131,-31,18],[147,-42,13],[165,-44,9]],12,65)
+ dot(152,-41,7,20,.72,72)
+ pen([[31,-1,28,54],[68,27,28,51],[116,35,15,49],[151,22,8,47]])
+ pen([[54,-9,7],[94,6,10],[144,7,5]],7,25,50)
+ for(let i=0;i<7;i++){
+    const u=71+11.83*i,Y=-5+4.1*Math.sin(i*.39)
+    pen([[u,Y,4.7],[u+2,Y+(i===5?19:10),1.23]],4,58)
+ }
+ for(let j=0;j<3;j++){
+    pen([[76+j*17,27,11],[89+j*16,58,8],[84+j*17,96,5],[107+j*16,134,.6]],7,55-j)
+ }
+ pen([[131,-19,5],[159,-8,4],[181,-43,4],[187,-118,4],[153,-152,4],[131,-129,2],[151,-117,.7]],5,58)
+ pen([[148,-21,4],[190,-36,3],[208,-4,3],[176,57,2],[197,97,.31]],4,50)
+}
+function sixDragonField(){
+ const length=4210,F=field(556,2016,length),{spot,stroke,spiral}=F
+ const rand=rng(545119)
+ for(let j=0;j<57;j++){
+   const y=75+j*72
+   for(let i=0;i<7;i++){
+     const x=58+i*134+rand()*66,k=.837+rand()*.437
+     mist(F,x,y+rand()*38,k,rand()>.5?1:-1,9+rand()*5.6)
+     if(i%2)spiral(x+47,y-14,11+rand()*19,5,rand()>.5?1:-1,1,10.8)
+   }
+ }
+ for(let j=0;j<3;j++){
+   for(const [x,y,sx,sy,v,a] of qinPairs[j]){
+     cloudDragon(F,x,y,sx,sy,v,a,true)
+     opposing(F,x+Math.sin(a)*sy*118,y-Math.cos(a)*sy*118,v,j)
+   }
+   const Y=qinPairs[j][0][1]-169
+   spot(500,Y,24,38,1.04)
+   for(let v of sides)stroke([[500+v*7,Y-21,8],[500+v*14,Y-62,6],[500+v*7,Y-111,.76]],5,22)
+ }
+ // Thin continuous edging. Do not place seams between the three pairs.
+ for(let d of [18,32]){
+   const r=d===18?8:3.9
+   stroke([[d,d],[1000-d,d],[1000-d,length-d],[d,length-d],[d,d]],r,17)
+ }
+ for(let i=0;i<6;i++){
+    const pts=[]
+    for(let j=0;j<91;j++){
+      const x=46+j*10
+      pts.push([x,4141-22*i+12*Math.sin(x*.026+i*.44)+6*Math.cos(x*.053-i*.69)])
+    }
+    stroke(pts,6+i*.41,14.1+i)
+ }
+ // Broad soft wear on an exposed tread. Avoid an artificially glossy white.
+ for(let j=0;j<F.height.length;j++)F.height[j]*=.638
+ return F
+}
+
 const designs=[]
 export const carvingSize=896,styles=2
 export function engraving(style=0){
   if(designs[style])return designs[style]
-  const F=style===3?nineDragonField():field(carvingSize),{size,rows,height}=F
-  if(style!==3){
+  const F=style===4?sixDragonField():style===3?nineDragonField():field(carvingSize),{size,rows,height}=F
+  if(style<3){
     const random=rng(991+style*3389)
     for(let row=0;row<16;row++){
       for(let j=0;j<7;j++){
@@ -401,7 +482,7 @@ export function engraving(style=0){
     for(let x=0;x<size;x++){
       const i=y*size+x,o=i*4,h=height[i]
       const r=Math.min(1,x,y,size-1-x,rows-1-y),b=r*size
-      const dx=(height[i-r]-height[i+r])*size*.0005,dy=(height[i-b]-height[i+b])*rows*.0005/(style===3?5.31:1)
+      const dx=(height[i-r]-height[i+r])*size*.0005,dy=(height[i-b]-height[i+b])*rows*.0005/(style===4?4.21:style===3?5.31:1)
       let concave=0
       for(let offset=2;offset<=26;offset*=2){
         const a=Math.min(offset,x,y,size-1-x,rows-1-y),d=a*size
@@ -426,7 +507,7 @@ export function installCarving(style,{size,rows,height,pixels}){
 }
 export function reliefMesh(g,width,run,drop,level,style,reverse){
   const {sample,size}=engraving(style)
-  const long=style===3,cols=(long?[13,26,59,133]:[12,32,74,155])[level]
+  const long=style>=3,cols=(style===4?[10,25,64,126]:long?[13,26,59,133]:[12,32,74,155])[level]
   const rows=Math.round(cols*(long?run/width:clamp(run/width,.86,1.61)))
   const radius=Math.round(size/cols*.262)
   const vertex=(i,j)=>{

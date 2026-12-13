@@ -106,7 +106,7 @@ void main(){
   bool tree=((m>=65.&&m<=66.)||m==194.);
   if((tree||m==223.)&&src.a<.39)discard;
   vec3 base=tint*src.rgb;
-  if(m>=195.&&m<200.)base=vec3(src.b)*tint;
+  if(m>=195.&&m<200.||m>=228.&&m<233.)base=vec3(src.b)*tint;
   if(m==1.)base=mix(tint*vec3(.94,.89,.77),base,.65)*vec3(.873,.887,1.08);
   if(m==4.)base=tint*vec3(.845,.854,.893)*mix(vec3(1.),src.rgb,.23);
   if(m==2.||m==3.||m==5.||m==22.||m==21.)base=tint*mix(vec3(1.),src.rgb,.16)*.95;
@@ -206,7 +206,7 @@ void main(){
 
   bool ornate=m==17.||m==18.||m==19.||m==25.;
   bool tileRelief=m>=100.&&m<109.;
-  if(m>=195.&&m<200.){
+  if(m>=195.&&m<200.||m>=228.&&m<233.){
     vec2 delta=(albedo.rg-vec2(.50196))*5.731;
     vec2 du=dFdx(uv),dv=dFdy(uv);
     vec3 dx=dFdx(world),dy=dFdy(world);
@@ -277,7 +277,7 @@ void main(){
     if(m==84.){
       vec3 down=normalize(vec3(Q.x,0.,Q.z)+vec3(0.,0.,.000000001));
       float aspect=style>2.5?1.:clamp(length(T.xz)/max(.00000000000001,length(Q.xz)),.16,1.26);
-      vec3 detail=normalize(vec3(0.,1.,0.)+down*((style>2.5?.162:.332)+.81*slope.y*aspect)+across*slope.x*.81);
+      vec3 detail=normalize(vec3(0.,1.,0.)+down*((style>3.5?.286:style>2.5?.162:.332)+.81*slope.y*aspect)+across*slope.x*.81);
       n=normalize(mix(n,detail,.872));
       n=normalize(n+vec3(grain-.5,age-.5,.5-grain)*.085);
       base=tint*(.768+age*.209+grain*.128+.022*cut.b)*mix(1.,cavity,.811);
@@ -584,6 +584,7 @@ void main(){
   }
   bool guardian=m>=109.&&m<=115.;
   bool giltLion=m==110.||m==114.||(m==113.||m==115.)&&tint.r>tint.g*1.13;
+  bool gardenElephant=m==110.&&abs(abs(world.x+.24)-7.411)<.931&&abs(world.z+415.61)<.573;
   bool ciBeast=guardian&&giltLion&&abs(abs(world.x+223.44)-3.743)<.97&&abs(world.z+56.946)<1.221;
   bool ningLion=guardian&&giltLion&&abs(abs(world.x-292.62)-3.902)<1.06&&abs(world.z+119.441)<1.22;
   bool mindLion=guardian&&giltLion&&abs(abs(world.x+109.18)-2.63)<.843&&abs(world.z+159.604)<.776;
@@ -719,7 +720,50 @@ void main(){
       base*=1.-.207*scar-.293*pits*small;
       rough=.473-.264*leaf+.104*scar;
     }
+    // The pair below Chengguang Gate has broad preserved gilding on
+    // the flanks. The face, tips of the trunk and breast fittings show
+    // much darker bronze. Keep the corrosion fixed on the sculpture.
+    if(gardenElephant){
+      float s=sign(world.x+.24);
+      vec3 q=vec3(s*(world.z+415.61),world.y-.659,7.411-abs(world.x+.24));
+      vec2 a=vec2(q.z+q.x*.357,q.y+q.x*.278);
+      float small=1.-smoothstep(.0018,.009,length(fwidth(a)));
+      vec2 ca=vec2(q.x+q.y*.571,q.z-.313*q.y),cb=vec2(q.y+.272*q.x,q.x-.431*q.z);
+      float coarse=noise(ca*5.916)*.371+noise(cb*8.358)*.231+noise(a*12.32)*.25+noise(ca*46.36)*.148;
+      float chip=mix(.49,noise(a*167.1)*.754+noise(a*371.8)*.246,small);
+      float face=smoothstep(.237,.443,q.z)*smoothstep(.921,1.26,.95+q.z-q.y*.354);
+      float cheek=smoothstep(.371,.563,q.z)*smoothstep(.607,.732,q.y)*(1.-smoothstep(.868,1.022,q.y));
+      float paws=(1.-smoothstep(.026,.191,q.y))*smoothstep(.31,.563,abs(q.z));
+      float rim=smoothstep(.265,.389,abs(q.x))*smoothstep(.189,.46,q.y);
+      // Gilding survives along narrow high spots while recesses on the
+      // forehead, saddle and breast band retain a bronze patina.
+      float ornament=smoothstep(.253,.363,abs(q.x))*(1.-smoothstep(-.056,.029,q.z))*smoothstep(-.493,-.435,q.z);
+      float rimLight=smoothstep(.49,.858,abs(n.y)+abs(n.x)*.675);
+      float wear=clamp(.562*face+.17*cheek+.167*paws+.18*rim+.078*ornament-.154*rimLight,0.,1.);
+      float foil=smoothstep(.274,.581,coarse+.142*(chip-.529)+.074*n.y-.472*wear+.137*abs(n.x));
+      vec3 brown=vec3(.257,.189,.142)*(.836+.446*coarse);
+      vec3 oxide=mix(brown,vec3(.283,.354,.32),smoothstep(.283,.785,chip*.58+coarse*.42)*wear);
+      vec3 honey=mix(vec3(.619,.417,.168),vec3(.975,.776,.399),clamp(.175+.731*coarse+.244*chip+.152*n.y,0.,1.));
+      float ridgeShade=.889+.171*dot(n,normalize(vec3(.232,.818,.536)))+.09*rimLight;
+      base=mix(oxide,honey,foil)*(.955+.117*chip)*ridgeShade*clamp(.15+ao*.938,.53,1.);
+      rough=.431-.211*foil+.059*chip;
+    }
     brass=.74;
+  }
+  // A gilt bronze vessel and repoussé canopy crown the flat roof.
+  // Evaluate alloy and wear in its own small coordinate frame. Keep
+  // sky and wall reflections continuous across the metal's UV seam.
+  bool mount=m==12.&&abs(world.z+403.85)<1.05&&abs(world.x)<1.298&&world.y>12.69;
+  if(mount){
+    vec3 p=world-vec3(0.,12.719,-403.85);
+    vec2 s=vec2(p.x+.532*p.z,p.y-.413*p.z);
+    float cloud=.48*noise(s*4.3)+.278*noise(s*12.664)+.242*noise(s*43.81);
+    float grain=noise(s*167.56)-.5;
+    float blemish=smoothstep(.684,.913,cloud+grain*.128-.063*n.y);
+    vec3 metal=mix(vec3(.758,.522,.222),vec3(1.,.842,.433),clamp(.429+cloud*.514+.138*n.y+.097*grain,0.,1.));
+    base=mix(metal,vec3(.431,.292,.153),blemish*.599)*(.445+.611*tint.r);
+    rough=.207+.163*blemish+.061*grain;
+    brass=1.;
   }
   bool signMip=m>=32.&&m<=64.||m>=116.&&m<=128.||m>=133.&&m<=135.||m==183.||(m>=185.&&m<=187.)||(m>=190.&&m<=191.)||(m>=211.&&m<=219.);
   bool board=m>=129.&&m<=132.;
@@ -781,7 +825,7 @@ void main(){
   vec3 bounce=mix(vec3(.336,.248,.215),vec3(.279,.158,.114),dusk);
   vec3 ambiance=mix(bounce,upColor,sky);
   if(m>=79.&&m<84.)ambiance+=vec3(.315,.353,.399);
-  bool polychrome=(m>=220.&&m<=223.)||m>=201.&&m<=210.||m==7.||m==23.||m==11.||m==24.||m>=71.&&m<78.||m==164.||m==188.||m==189.||m==192.||m==6.&&tint.b>tint.r;
+  bool polychrome=(m>=220.&&m<=226.)||m>=201.&&m<=210.||m==7.||m==23.||m==11.||m==24.||m>=71.&&m<78.||m==164.||m==188.||m==189.||m==192.||m==6.&&tint.b>tint.r;
   if(polychrome){
     float woodAge=noise(vec2(world.x+world.z*.746,world.y)*2.89);
     float smallGrain=noise(vec2(world.x+world.z*.661,world.y)*77.);
@@ -1051,6 +1095,18 @@ void main(){
       c+=base*base*vec3(.114,.089,.04)*(1.-light);
     }
   }
+  if(mount){
+    vec3 d=reflect(-V,n);
+    float h=smoothstep(-.08,.62,d.y);
+    float glow=.83+.17*light;
+    vec3 sky=skyShade(d);
+    float edge=pow(1.-view,3.);
+    float horizon=1.-smoothstep(.031,.116,abs(d.y-.045));
+    float flare=pow(max(0.,dot(d,normalize(vec3(-.38,.69,.63)))),28.);
+    vec3 env=mix(vec3(.41,.192,.061),sky*sky*vec3(1.,.785,.361),h);
+    c=c*(.548+.165*h)+glow*(env*(.343+.593*edge)+vec3(1.,.827,.431)*(.545*flare+.137*horizon));
+    c+=vec3(1.,.853,.427)*light*.226*pow(spec,96.);
+  }
   if(guardian){
     vec3 d=reflect(-V,n);
     float F=pow(1.-view,4.);
@@ -1060,11 +1116,17 @@ void main(){
     vec3 metal=giltLion?vec3(1.,.713,.335):vec3(.75,.789,.78);
     float lum=smoothstep(.071,.367,tint.r);
     if(mindLion)c+=base*base*(.127+.08*max(0.,n.y));
-    if(ningLion||ciBeast||mindLion){metal=mix(vec3(.689,.727,.76),vec3(1.,.851,.564),smoothstep(.353,.745,base.r));lum*=.81+.234*base.r;}
+    if(gardenElephant||ningLion||ciBeast||mindLion){metal=mix(vec3(.689,.727,.76),vec3(1.,.851,.564),smoothstep(.353,.745,base.r));lum*=.81+.234*base.r;}
     c+=lum*metal*((.009+F*.052)*sky+(.282*warm+.024*max(0.,d.y))*pow(1.-rough,1.4));
     c+=lum*metal*.012*max(0.,n.y);
     c+=lum*metal*max(0.,d.y)*smoothstep(.18,.33,d.y)*.026*pow(1.-rough,2.);
     c+=base*base*.165*(1.-light)+lum*metal*.16*pow(1.-rough,1.9)*pow(max(0.,dot(d,normalize(vec3(.23,.72,.65)))),13.);
+    if(gardenElephant){
+      float polish=smoothstep(.238,.862,base.r);
+      float shoulder=1.-smoothstep(.014,.215,abs(d.y-.262));
+      vec3 sky=skyShade(d);
+      c+=metal*ao*(.014+.031*shoulder+.122*polish*sky*sky*smoothstep(.04,.55,d.y));
+    }
     if(giltLion)c+=lum*metal*.154*pow(max(0.,dot(d,normalize(vec3(-.82,.21,.41)))),16.)*mix(.97,.28,rough);
   }
   if(basin){
@@ -1649,10 +1711,10 @@ export class GPU{
     for(const m of visible){
       if(passes&&m.bounds&&!passes(m.bounds))continue
       if(invert&&(!m.geo.cast||Math.hypot(m.geo.x-cam.x,m.geo.z-cam.z)>168+m.geo.r))continue
-      // Two very different stones share a texture unit. They are
+      // The long and paired stones share a texture unit. They are
       // bound only in the draw calls which actually sample each relief.
-      if(m.geo.name==='龙凤御路石'||m.geo.name==='九龙大石雕'){
-        const style=m.geo.name==='龙凤御路石'?2:3
+      if(m.geo.name==='六龙丹陛石'||m.geo.name==='龙凤御路石'||m.geo.name==='九龙大石雕'){
+        const style=m.geo.name==='六龙丹陛石'?4:m.geo.name==='龙凤御路石'?2:3
         if(this.boundRamp!==style){
           gl.activeTexture(gl.TEXTURE12)
           let tex=this.ramps[style]

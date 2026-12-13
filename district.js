@@ -6,7 +6,7 @@ import {roof,finial} from './roof.js'
 import {rail} from './stone.js'
 import {hall} from './halls.js'
 const PI=Math.PI
-const newFootprints=new Set([40795238,40795239,40795246,40795247,42424137,42424162,42424173,685500200,40605842,687866541,40585915,40478701,41657453,40542455,40542456,685500211,40605609,685500173,685500174,43525086,40593738,40593739,40593741,40593742,40593743,40593744,40592357,40593737,40629278,40631798,40542454,40478705,40795237,42509102,40629260,40795241,40795243,42393617,42393622])
+const newFootprints=new Set([42424140,42424151,42424136,42424182,40795238,40795239,40795246,40795247,42424137,42424162,42424173,685500200,40605842,687866541,40585915,40478701,41657453,40542455,40542456,685500211,40605609,685500173,685500174,43525086,40593738,40593739,40593741,40593742,40593743,40593744,40592357,40593737,40629278,40631798,40542454,40478705,40795237,42509102,40629260,40795241,40795243,42393617,42393622])
 
 // The opening mesh and runtime must apply identical exclusions. Otherwise
 // an old survey shell can close a doorway or obscure a relocated pavilion.
@@ -196,6 +196,7 @@ export function lands(world,p){
   for(const [x,z,X,Z,h,id] of p.walls)if(id!==41661995&&id!==42393620&&id!==42393624)edge(x,z,X,Z,h,.69)
   for(const [loop,key] of p.enclosures){
     // North garden. Keep only the segments beyond the new continuous wall.
+    if(key>=685600255&&key<=685600260)continue
     if(key===639122654||[43525076,42623338,639165633,639165634,639165635,639165636,685428153,685428154,685500202,685500203,685500204].includes(key))continue
     for(let i=0;i<loop.length;i++){
       const [x,z]=loop[i],[X,Z]=loop[(i+1)%loop.length]
@@ -226,6 +227,7 @@ export function lands(world,p){
     // Retain the perimeter trees, and the older trunks lining the paths.
     if(z< -339.6&&z> -426.2&&Math.abs(x)<68.235){
       const X=Math.abs(x)
+      if(X>14.5&&X<22.1&&z> -396.2&&z< -387.1||x>18.342&&x<20.7&&z< -403.12&&z> -405.47)continue
       if(z< -395.7&&X>41.128&&z> -425.31)continue
       if(x>16.8&&x<41.82&&z< -405.4)continue
       if(x>21&&x<34.85&&z< -393.417)continue

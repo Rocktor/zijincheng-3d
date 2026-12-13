@@ -402,11 +402,95 @@ const gong=[
  [[53,106,5],[51,123],[43,133],[35,135,5]],
  [[50,184,6],[23,175],[23,148],[48,133,6],[76,146],[75,173],[50,184,6]]
 ]
+// Qin'an. Rebuild the lost edges of the narrow strokes and the two
+// terminals from a pen drawing, keeping the breaks between the three
+// sections of the right column. Registration is against c31-149. Drawn
+// boundaries are interpretive, including the thickness of the gold leaf.
+function qinanBrush(){
+ const W=921,H=1161
+ const field=new Float32Array(W*H).fill(-1)
+ // Straight brush cuts can meet rounded turns without dropping a serif
+ // from the contour. Combine overlapping strokes before triangulation.
+ const nib=(points,subtract=false)=>{
+    const P=[]
+    for(const q of points){
+       const [x,y,a,b]=q
+       if(a==null){P.push([x,y]);continue}
+       const [X,Y]=P.at(-1)
+       for(let i=1;i<=24;i++){
+         const t=i/24,u=1-t
+         P.push([X*u*u+2*x*t*u+a*t*t,Y*u*u+2*y*t*u+b*t*t])
+       }
+    }
+    const path=P.map(([x,y])=>[(x-30)*2,(y-27)*2])
+    for(let y=2;y<H-2;y++){
+      const xs=[]
+      for(let j=0;j<path.length;j++){
+        const [x,a]=path[j],[X,b]=path[(j+1)%path.length]
+        if(a<=y&&y<b||b<=y&&y<a)xs.push(x+(X-x)*(y-a)/(b-a))
+      }
+      xs.sort((a,b)=>a-b)
+      for(let j=1;j<xs.length;j+=2){
+        field.fill(subtract?-1:1,y*W+max(2,round(xs[j-1])),y*W+min(W-2,round(xs[j])))
+      }
+    }
+ }
+ // 欽. The left component is narrower and set slightly lower.
+ nib([[63,159],[105,101,118,65],[144,73,146,91],[161,97],[160,117],[131,105],[90,150,63,159]])
+ nib([[94,129],[120,113,134,114],[155,119,142,135],[117,140,107,147]])
+ nib([[111,140],[129,128],[144,140,134,207],[113,212]])
+ nib([[84,166],[106,149,140,141],[157,141,155,157],[150,165,140,163],[102,181]])
+ nib([[90,179],[110,171,109,199],[105,212],[87,202,87,191]])
+ nib([[143,161],[164,164,158,178],[147,195],[137,197]])
+ nib([[71,217],[133,191,156,196],[163,208],[150,218],[118,217,89,232]])
+ nib([[166,49],[184,54,195,71],[182,113,148,140],[158,102]])
+ nib([[153,106],[186,104,210,87],[230,90,233,117],[232,124,217,125],[190,132],[198,118],[161,133]])
+ nib([[169,125],[182,126,195,139],[191,177,161,217],[144,230,131,231],[171,185,169,125]])
+ nib([[188,157],[208,194,258,224],[217,232],[204,226,177,182]])
+ // 安. The long flat sweep and the turn below it have separate exits.
+ nib([[138,239],[151,235,171,242],[180,245,173,269],[139,274]])
+ nib([[113,268],[136,267,133,290],[124,334,102,297]])
+ nib([[124,278],[155,264,199,256],[224,273,219,287],[216,297,206,294],[192,289,170,297],[181,279],[130,292]])
+ nib([[141,282],[161,280,171,296],[147,363],[134,383,122,377],[119,371,127,357],[145,315,141,282]])
+ nib([[79,341],[106,329,214,312],[234,308,238,329],[236,349,214,343],[162,333,103,363],[83,357,79,341]])
+ nib([[171,299],[191,300,196,312],[185,368,157,391],[119,416,95,409],[159,373,171,299]])
+ nib([[130,361],[167,364,204,377],[222,386,213,404],[207,415,188,401],[153,379,125,377]])
+ // 殿. Leave real counters at the top and below the joint of the fork.
+ nib([[97,446],[115,443,140,429],[167,438,157,458],[146,483],[132,479],[135,455],[113,468]])
+ nib([[104,456],[121,451,121,469],[113,552,69,575],[96,515,104,456]])
+ nib([[107,475],[133,466,148,467],[158,470,154,482],[111,495]])
+ nib([[101,499],[133,490,163,495],[175,499,164,511],[100,524]])
+ nib([[117,494],[139,493,132,531],[117,534]])
+ nib([[135,482],[151,478,154,492],[154,531],[140,533]])
+ nib([[93,540],[142,524,161,522],[174,524,174,540],[123,548,106,559],[88,557]])
+ nib([[122,543],[141,543,139,560],[119,582,100,585]])
+ nib([[141,543],[161,540,168,557],[163,572,155,570]])
+ nib([[155,438],[173,426,200,424],[219,419,213,438],[204,466],[226,466],[239,465,237,483],[232,494,194,485],[182,483,187,450],[155,454]])
+ nib([[161,439],[182,447,182,464],[173,490,152,495],[168,466,161,439]])
+ nib([[151,503],[202,490,216,490],[237,499,224,520],[195,583,135,591],[180,565,201,513],[163,521]])
+ nib([[163,512],[172,510],[194,550,262,582],[226,590],[214,595,186,553]])
+ // The right column is a graphical study. Preserve the small separated
+ // dot and the notch under the loop rather than guessing a modern typeface.
+ nib([[298,90],[330,45,364,68],[385,83,382,104],[374,115,345,117],[323,133,319,139],[294,126],[311,105,358,97],[365,90,341,80],[332,79,324,98]])
+ nib([[332,113],[349,104,354,123],[354,157],[334,158]])
+ nib([[311,162],[334,135,352,148],[442,181,470,187],[443,207],[352,163,311,162]])
+ nib([[346,205],[369,203,373,223],[370,235,350,241],[362,250,355,263],[373,289,337,299],[337,283],[311,269],[335,255],[310,247],[347,225,346,205]])
+ nib([[312,302],[332,276,353,287],[449,316,475,318],[447,339],[354,302,312,302]])
+ nib([[351,391],[334,365,363,344],[383,332,400,353],[417,373,407,391],[398,402,368,402],[358,415],[326,404]])
+ nib([[366,375],[377,352,387,375],[380,383,369,382]],true)
+ nib([[349,399],[374,397,373,419],[373,527],[359,540],[332,522],[354,507],[353,440],[335,452],[310,441],[328,422,351,416]])
+ nib([[386,402],[409,418,397,428],[380,435,379,418]])
+ nib([[300,461],[310,482,331,460],[353,445],[363,459],[333,481],[313,500,303,490],[297,482,300,461]])
+ nib([[330,550],[348,523,374,534],[469,563,488,560],[456,583],[385,557,330,550]])
+ return cast(iso(soften(field,W,H,1.548),W,H),W,H,18)
+}
+
 function finalize(){
  // Retain original visual spacing even when a single illegible character
  // has to be supplied from a better-preserved instance on another tablet.
  const sub=(id,l,t,w,h)=>pick(glyphs.get(id),l,t,w,h)
  const set=(i,...parts)=>glyphs.set(i,parts.flat())
+ set(10,qinanBrush())
  const lit=(id,l,t,w,h)=>single(id,0,l,t,w,h)
  const narrow=(x,y,w,h)=>sample(6,0,.676,.49,.324,x,y,w,h)
  const main=(word)=>chinese(word,.303,.353,.232)
@@ -670,13 +754,32 @@ async function proof(list){
  await sharp(Buffer.from(svg)).jpeg({quality:93}).toFile(process.env.PROOF)
 }
 mkdirSync(dest,{recursive:true})
-for(const entry of panels){
+// Rebuild just the Qin'an tablet against an existing, already validated
+// book. This permits a standalone adjustment without the large photo archive.
+if(process.env.QINAN_ONLY){
+ const b=readFileSync(process.env.QINAN_ONLY)
+ let z=4
+ const u=()=>{z+=2;return b.readUInt16LE(z-2)}
+ if(b.readUInt16LE(0)!==0x4a5a||b.readUInt16LE(2)!==1)throw Error('letter book')
+ for(let i=u();i>0;i--){
+   const key=u(),n=u(),set=[]
+   for(let j=0;j<n;j++){
+     const nr=u(),nf=u(),count=Array.from({length:nr},u)
+     const xy=Array.from({length:count.reduce((a,b)=>a+b,0)*2},u)
+     const caps=Array.from({length:nf},u)
+     set.push({count,xy,caps})
+   }
+   glyphs.set(key,set)
+ }
+ if(z!==b.length||!glyphs.has(10))throw Error('incomplete book')
+ glyphs.set(10,qinanBrush())
+}else for(const entry of panels){
  const {field,W,H}=await extract(entry),id=entry[0]
  const data=cast(iso(field,W,H),W,H,entry[8],id)
  glyphs.set(id,data)
  console.log(id,data.length,data.reduce((n,a)=>n+a.xy.length/2,0))
 }
-finalize()
+if(!process.env.QINAN_ONLY)finalize()
 const list=[...glyphs].sort((a,b)=>a[0]-b[0])
 if(process.env.PROOF)await proof(list)
 const out=encode(list)

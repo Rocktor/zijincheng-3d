@@ -1,4 +1,5 @@
 import {couplets,encomium,outerHuangji} from './words.js'
+import {wellPaint} from './well-paint.js'
 import {gardenPaint} from './garden-paint.js'
 import {bridgeMaps} from './bridge-relief.js'
 import {motto} from './court.js'
@@ -8,6 +9,11 @@ import {paintBoard,layer,signs} from './tablet.js'
 export {signs}
 export const SZ=256
 export function textures(inscription,tiles){
+  return prepareTextures([inscription,tiles]).next().value
+}
+// Start the seed-dependent surfaces while the lettering file is still on
+// the wire. No partial texture is ever passed to the full-detail scene.
+export function* prepareTextures(input){
   const c=typeof document==='undefined'?new OffscreenCanvas(SZ,SZ):document.createElement('canvas');c.width=c.height=SZ
   const ctx=c.getContext('2d',{willReadFrequently:true})
   const random=rng(7723),out=[]
@@ -27,24 +33,46 @@ export function textures(inscription,tiles){
     const g=ctx.createLinearGradient(x,y,horiz?x+w:x,horiz?y:y+h)
     colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));fill(g,x,y,w,h)
   }
-  function glaze(i,amount=0,age=0){
+  // The horizontal weights are shared by every row in an octave. Keep
+  // them in Float64 until the original Float32 accumulation, preserving
+  // all rounding, particle seeds and edge wrapping of the old texture.
+  const knots=new Float64Array(64*64),rows=new Float64Array(64*SZ),noise=new Float32Array(SZ*SZ)
+  const waiting=[]
+  function coat(i,field,amount,seed){
     const data=ctx.getImageData(0,0,SZ,SZ).data
-    const m=new Float32Array(SZ*SZ)
-    if(age>0)for(const f of [4,8,16,32,64]){
-      const s=SZ/f,field=Array.from({length:s*s},()=>random()-.5)
-      for(let y=0;y<SZ;y++){
-        let a=(y/f|0)*s,b=(a+s)%(s*s),v=y%f/f
-        for(let x=0;x<SZ;x++){
-          const l=x/f|0,r=(l+1)%s,u=x%f/f
-          m[x+y*SZ]+=((field[a+l]*(1-u)+field[a+r]*u)*(1-v)+(field[b+l]*(1-u)+field[b+r]*u)*v)*age
-        }
+    if(field){
+      // rng returns its unsigned 32-bit state divided by 2^32, so restoring
+      // it here preserves the exact sequence, including clamped rounding.
+      const resumed=seed!==undefined,rand=resumed?rng(seed*4294967296):random
+      for(let j=0;j<data.length;j+=4){
+        const v=((resumed&&j===0?seed:rand())-.53)*amount+field[j>>2]
+        data[j]+=v;data[j+1]+=v;data[j+2]+=v
       }
     }
-    if(amount+age>0)for(let j=0;j<data.length;j+=4){
-      const v=(random()-.53)*amount + m[j>>2]
-      data[j]+=v;data[j+1]+=v;data[j+2]+=v
-    }
     out[i]=new Uint8Array(data.buffer)
+  }
+  function glaze(i,amount=0,age=0,board){
+    const m=noise
+    m.fill(0)
+    if(age>0)for(let f=4;f<=64;f*=2){
+      const s=SZ/f
+      for(let j=0;j<s*s;j++)knots[j]=random()-.5
+      for(let y=0;y<s;y++){
+        for(let x=0,j=y*SZ;x<s;x++){
+          const a=knots[y*s+x],b=knots[y*s+(x+1)%s]
+          for(let u=0;u<f;u++)rows[j++]=a*(1-u/f)+b*(u/f)
+        }
+      }
+      for(let y=0,j=0;y<SZ;y++){
+        const a=(y/f|0)*SZ,b=(a+SZ)%(s*SZ),v=y%f/f
+        for(let x=0;x<SZ;x++)m[j++]+=(rows[a+x]*(1-v)+rows[b+x]*v)*age
+      }
+    }
+    if(board!==undefined){
+      const seed=random()
+      for(let j=1;j<m.length;j++)random()
+      waiting.push({i,board,field:m.slice(),amount,seed})
+    }else coat(i,amount+age>0?m:null,amount)
   }
   const gild='#f9ca65',shine='#ffeda4',blue='#123969',green='#167163',deep='#711f19'
   function cloud(x,y,s,col='#ebc270',width=2){
@@ -223,7 +251,11 @@ export function textures(inscription,tiles){
   dragon(128,128,113,'#ffeaab','#91552d');glaze(M.tileFace,12,12)
   fill('#aa9580');for(let i=0;i<8;i++)for(let j=0;j<8;j++)flowers(i*32+16,j*32+16,16,6,'#e0d7c6','#665951')
   glaze(M.pebble,18)
-  for(const i of signs.keys()){if(i>=50)continue;paintBoard(ctx,i);glaze(layer(i),4,3)}
+  for(const i of signs.keys()){
+    if(i>=50)continue
+    if(input){paintBoard(ctx,i);glaze(layer(i),4,3)}
+    else glaze(layer(i),4,3,i)
+  }
   for(const a of [M.board,M.foil,M.ink,M.vermilion]){fill('#fffefa');glaze(a,4,2)}
   // Opaque, alpha-tested leaf sprays. Long-range foliage uses the same silhouettes.
   for(const broad of [false,true]){
@@ -455,6 +487,18 @@ export function textures(inscription,tiles){
   border();glaze(M.hexiBand,18,24)
   fill('#f1f6ff')
   glaze(M.snow,13,7)
+  bridgeMaps(out)
+  if(!input){
+    input=yield
+    ctx.save()
+    for(const item of waiting){
+      paintBoard(ctx,item.board)
+      coat(item.i,item.field,item.amount,item.seed)
+      item.field=null
+    }
+    ctx.restore()
+  }
+  const [inscription,tiles]=input
   inscription.forEach((pixels,i)=>{out[M.letter+i]=pixels})
   // The CPU renderer uses the mesh normals and material colour.
   out[M.relief]=new Uint8Array(SZ*SZ*4).fill(255)
@@ -1152,7 +1196,7 @@ export function textures(inscription,tiles){
     for(let j=0;j<data.length;j+=4)if(!data[j+3])data[j]=data[j+1]=data[j+2]=157
     out[M.willow]=new Uint8Array(data.buffer)
   }
-  bridgeMaps(out)
   gardenPaint(ctx,{fill,line,frame,disc,cloud,glaze})
+  wellPaint(ctx,{fill,line,frame,disc,glaze})
   return out
 }

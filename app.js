@@ -1,3 +1,4 @@
+import {trackBronzes} from './garden-cast.js'
 import {trackStone} from './bridge-lions.js'
 import {trackSeat} from './seat.js'
 import {trackPowder,prefetchPowder} from './powder.js'
@@ -19,7 +20,7 @@ import {Pedestrian,walkable} from './walk.js'
 import {nearestExhibit} from './exhibits.js'
 const page=typeof document!=='undefined'
 let trackMaps,awaitExterior,canvas=page&&$('view'),gpu,world,plan,cam,visible,ui,fence
-let state,pending=0,free=false,zoomAnchor,offline=false
+let labelQueued=false,state,pending=0,free=false,zoomAnchor,offline=false
 const quiet=page&&matchMedia('(prefers-reduced-motion:reduce)')
 const modes=['day','evening','rain','snow']
 let weather='day'
@@ -137,6 +138,7 @@ function frame(){
   if(awaitExterior&&!cam.courtInterior&&!cam.lining)awaitExterior()
   visible=world.visible(cam,false,!!gpu.software)
   trackStone(cam,visible,world,gl,queue)
+  trackBronzes(cam,visible,world,gl,queue)
   gpu.trackScreen?.(cam,visible,queue)
   trackMaps?.(cam,visible)
   trackPowder(gpu,world,cam,visible,queue)
@@ -148,7 +150,10 @@ function frame(){
   }else gpu.render(world,cam,visible)
   if(waterActive()&&gl)gpu.setRain(cam,visible,strong,waterTime)
   animateWater()
-  ui.frame(cam)
+  // The previous WebGL fence can take several frames on slower devices.
+  // Never publish the new caption or guide buttons over that older camera.
+  if(labelQueued){labelQueued=false;ui.label(ui.id,ui.idx)}
+  else ui.frame(cam)
   if(gl){
     fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
     gl.flush();late=performance.now()
@@ -166,6 +171,16 @@ function queue(){
 // A navigation action commits one camera. There is no second pass after release.
 function transient(){free=true;queue()}
 function move(to){pause();state=to;queue()}
+function labelOnFrame(id,idx){
+  if(!cam||window.palaceArrival){
+    labelQueued=false
+    ui.label(id,idx)
+    return
+  }
+  ui.id=id;ui.idx=idx
+  labelQueued=true
+  canvas.setAttribute('aria-busy','true')
+}
 function go(id,idx=0){
   if(!gpu||offline)return
   if(idx==='walk')return enterWalk(id)
@@ -174,7 +189,7 @@ function go(id,idx=0){
   free=false
   ui.close()
   if(ui.immersed)ui.immerse(false)
-  ui.label(id,idx)
+  labelOnFrame(id,idx)
   updateURL(id,idx)
   move(to)
 }
@@ -184,7 +199,7 @@ function enterWalk(id,initial=false){
   ui.close()
   if(ui.immersed)ui.immerse(false)
   free=false;state=walker.state(...size())
-  ui.label(id,0);updateURL(id,'walk')
+  labelOnFrame(id,0);updateURL(id,'walk')
   if(!initial)queue()
 }
 function walkingFrame(){
@@ -240,7 +255,7 @@ function zoom(f,x,y,reuse=false){
   stabilize(state);transient()
 }
 function focus(point,hall){
-  if(walker.active){resetWalk();walker.active=false;ui.label(ui.id,0);updateURL(ui.id,0)}
+  if(walker.active){resetWalk();walker.active=false;labelOnFrame(ui.id,0);updateURL(ui.id,0)}
   const [x,y,z]=point
   const goal=Math.min(Math.max(2,state.span*.49),hall?Math.max(19,hall[2]*1.66):117)
   free=true
@@ -254,7 +269,7 @@ function footprint(x,z){
   })
 }
 function pick(x,y,detail){
-  if(!cam||!visible)return
+  if(!cam||!visible||labelQueued)return
   const hit=raycast(cam,visible,x,y)
   if(!Number.isFinite(hit.distance)||hit.part==='远景树带')return
   if(!detail&&ui.pointToFigure(cam,x,y))return
@@ -267,6 +282,18 @@ function pick(x,y,detail){
     const slug=title.startsWith('匾额 · ')?tabletKey(boards.find(a=>a.id===hit.id&&title.endsWith(signs[a.i]))||{}):
       hit.id>=24&&hit.id<=27&&title==='三交六椀菱花'?'linghua':
       hit.id>=24&&hit.id<=27&&(title==='平身科斗栱'||title==='柱头科斗栱')?'brackets':
+      hit.id===10&&title==='双龙戏水栏板'?'twins':
+      hit.id===10&&title==='穿花龙栏板'?'floral':
+      hit.id===10&&(title==='钦安殿宝顶'||title==='宝顶垂链')?'crown':
+      hit.id===10&&(title==='行龙砖'||title==='脊花砖')?'curb':
+      hit.id===10&&title==='钦安殿前抱厦'?'porch':
+      hit.id===10&&title==='六龙丹陛石'?(ui.idx===detailIndex(10,'steps')?'scroll':'steps'):
+      hit.id===10&&title==='古铜方香炉'?'censer':
+      hit.id===10&&title==='龙凤望柱头'?hit.detailKey||'finial':
+      hit.id===10&&title.endsWith('香亭')?(title.startsWith('东')?'eastwing':'westwing'):
+      hit.id===45&&/铜镀金跪象|卧象树池|如意瓶栏|花瓣望柱/.test(title)?(hit.point[0]>0?'kneeling':'westcast'):
+      hit.id===45&&title.startsWith('承光门')?(hit.point[2]<-417.2?'passage':'southgate'):
+      hit.id===61||hit.id===62?({'净瓶与荷叶':'pierced','云龙望柱':'cloud','合角吻':'kiss','檐角走兽':'kiss','井亭垂兽':'kiss'})[title]|| (hit.point[1]>2.98?'slope':hit.point[1]>2.394?'beam':hit.id===62&&hit.point[1]>1.88&&Math.hypot(hit.point[0]+37.13,hit.point[2]+371.9)<.245?'wheel':hit.point[1]>.681?'cap':'pierced'):
       title==='水法盆壁蟠螭'?'relief':
       title==='石狮承盆水法'?(hit.point[1]>1.44?'mouth':hit.point[1]>.863?'relief':hit.point[1]>.212?'basin':'jet'):
       title==='桥柱石狮'||title==='桥柱幼狮'?(hit.point[0]>-154&&Math.abs(hit.point[2]-321.292)<.54?'raised':'lionpost'):
@@ -360,16 +387,18 @@ function failure(e){
   $('retry').hidden=false;$('retry').onclick=()=>location.reload()
 }
 async function start(){
-  const planReq=resource('./plan.json',r=>r.json())
+  const launch=window.palaceStartup
+  const planReq=launch?.plan||resource('./plan.json',r=>r.json())
   const [firstId,firstView]=reference()
   const materialReq=initialArt(import.meta.url,firstId)
   const gl=location.search.includes('compat=1')?null:canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:true,powerPreference:'high-performance'})
   let primary=true
-  const mapReq=gl?smallMaps().catch(()=>{primary=false;return surfaces().catch(()=>null)}):null
+  const mapReq=gl?smallMaps(launch?.maps).catch(()=>{primary=false;return surfaces().catch(()=>null)}):null
   const post=gl&&firstId===3&&firstView!=='walk'&&camera(aim(3,firstView,...size()),...size()).courtInterior?prefetchPowder():null
   if(gl)warmPrograms(gl)
   $('progress').textContent='正在绘制建筑纹样'
   const [footprints,art,imgs]=await Promise.all([planReq,materialReq,mapReq])
+  delete window.palaceStartup
   let fullMaps,fullReq
   const assets=art.maps
   performance.mark('high-decoded')
@@ -383,6 +412,11 @@ async function start(){
     if(gl){const fresh=canvas.cloneNode(false);canvas.replaceWith(fresh);canvas=fresh}
     const {Raster}=await import('./raster.js')
     gpu=new Raster(canvas,assets)
+  }else{
+    // texSubImage3D has consumed the pixel data. Clear the shared array
+    // retained by the completed worker promise before building geometry.
+    // Raster still owns and samples its original pixels.
+    assets.length=0
   }
   if(post)await post(gpu)
   performance.mark("high-shader")
@@ -392,11 +426,19 @@ async function start(){
     toggleWater,flow:switchFlow,strong:()=>strong,playing:()=>playing,software:()=>gpu.software,
     backend:()=>gpu.backend,overlay:()=>ui?.frame(cam)}
   ui=api.ui=new Interface(api)
-  const [id,idx]=reference()
+  let [id,idx]=reference()
   trackMaps=upgrade(gpu,world,art,queue)
   initialWeather(id,idx)
   if(idx==='walk')enterWalk(id,true)
   else{ui.label(id,idx);state=aim(id,idx,...size(),world)}
+  let activeHref=location.href
+  const followEntry=()=>{
+    if(activeHref===location.href)return
+    ;[id,idx]=reference()
+    initialWeather(id,idx)
+    go(id,idx)
+    activeHref=location.href
+  }
   // Interiors use their own small set of maps. Load outside masonry, sky
   // and normal maps on first exit, including free camera movement.
   if(gpu.gl&&primary){
@@ -414,7 +456,7 @@ async function start(){
     const [w,h]=size()
     if(!cam||cam.w!==w||cam.h!==h)resized()
   })
-  window.addEventListener('hashchange',()=>{const next=reference();initialWeather(...next);go(...next)})
+  window.addEventListener('hashchange',()=>{if(window.palaceArrival)return;const next=reference();initialWeather(...next);go(...next)})
   canvas.addEventListener('webglcontextlost',e=>{
     e.preventDefault();offline=true
     // Never loop through reloads on a device with an unstable graphics context.
@@ -433,6 +475,7 @@ async function start(){
   await next()
   const visibleEntry=window.palaceArrival
   if(visibleEntry){
+    followEntry()
     const view=camera({...state,...visibleEntry.camera(id)},...size())
     view.snow=gpu.snow&&gpu.strong
     await world.prewarm(view,!!gpu.software)
@@ -452,6 +495,7 @@ async function start(){
     while(visibleEntry&&!offline&&(visibleEntry.busy||fence&&gl&&
       performance.now()-late<=5500&&gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED))await next()
     if(offline)return
+    if(visibleEntry)followEntry()
     visibleEntry?.sealKeys?.()
     revision=visibleEntry?.revision
     const first=visibleEntry?.camera(id)

@@ -64,14 +64,16 @@ export const landings=[
   [-29.272,-406.29,0,0,-0.287],
   [41.91,-361.18,0,-1.931,-0.155],
   [-44.638,-354.484,0,1.5708,-0.151],
-  [65.013,-412.265,0,0,-0.116]
+  [65.013,-412.265,0,0,-0.116],
+  [45.122,-362.21,0,-.562,-.181],
+  [-36.463,-366.312,0,.119,-.155]
 ]
 export const walkable=id=>Number.isInteger(id)&&!!landings[id]
 // In a side court, keep next / previous on the same itinerary, so a walk
 // from the garden does not jump across the city to the Meridian Gate.
 export const walks=[[...Array(12).keys()],[12,27,26,13,25,28,24],[29,14,31,32,15,30],
   [33,42,17,18,23,34,41,16],[38,20,47,19,40],[35,36,37,21,22,48,39],
-  [46,44,56,59,53,49,43,55,57,45,54,60,51,50,52,58]]
+  [46,44,56,62,59,53,49,43,55,57,45,54,60,51,50,52,61,58]]
 export function nextWalk(id,by){
   const s=walks.find(stops=>stops.includes(id))
   return s?s[(s.indexOf(id)+by+s.length)%s.length]:0

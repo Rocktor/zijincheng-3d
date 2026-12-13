@@ -1,0 +1,160 @@
+{
+  "raw": [
+    [
+      "",
+      0,
+      227,
+      28270
+    ],
+    [
+      "entry19i.bin",
+      145,
+      478,
+      53897
+    ]
+  ],
+  "long": [
+    [
+      215,
+      54
+    ],
+    [
+      504,
+      130
+    ],
+    [
+      767,
+      59
+    ],
+    [
+      883,
+      61
+    ]
+  ],
+  "updates": [
+    [
+      166,
+      "\u6b63\u5728\u51c6\u5907\u4e09\u7ef4\u573a\u666f"
+    ],
+    [
+      638,
+      "\u6b63\u5728\u8f7d\u5165\u9ad8\u6e05\u7ec6\u8282"
+    ]
+  ],
+  "first": 638,
+  "preview": "Depth rasterizer",
+  "exact": true,
+  "openingName": "\u517b\u5fc3\u6bbf",
+  "seen": 640,
+  "move": 722,
+  "low": {
+    "x": -109.17559252608936,
+    "y": 3.767566877729188,
+    "z": -189.37314712642012,
+    "yaw": -0.11099063286284636,
+    "pitch": -0.11362263113382579,
+    "span": 15.1733770902726,
+    "lens": 0.30352857020739654,
+    "vp": 0.432,
+    "eye": [
+      -109.68242760948412,
+      3.2453970154788383,
+      -184.8254466695319
+    ],
+    "axis": [
+      -0.11004868112376452,
+      -0.11337830893302879,
+      0.9874384268633699
+    ],
+    "idx": 19,
+    "revision": 3,
+    "t": 1204
+  },
+  "after": 1204,
+  "backend": "Depth rasterizer",
+  "marks": {
+    "entry-arrived": 504,
+    "entry-drawn": 634,
+    "entry-visible": 641,
+    "opening-module": 835,
+    "opening-paint": 836
+  },
+  "res": 82167,
+  "label": "\u4e09\u7ef4\u6545\u5bab\u3002\u62d6\u52a8\u65cb\u8f6c\uff0c\u53cc\u6307\u6216\u6eda\u8f6e\u7f29\u653e\uff0c\u70b9\u5efa\u7b51\u67e5\u770b\u4ecb\u7ecd\u3002\u65b9\u5411\u952e\u65cb\u8f6c\uff0cHome \u952e\u8fd4\u56de\u5168\u57ce\u3002",
+  "hash": "#yangxin/inside",
+  "last": 1250,
+  "timeline": [
+    [
+      68,
+      1132
+    ],
+    [
+      150,
+      1132
+    ],
+    [
+      427,
+      2884
+    ],
+    [
+      588,
+      4260
+    ],
+    [
+      643,
+      4260
+    ],
+    [
+      708,
+      15576
+    ],
+    [
+      875,
+      15676
+    ],
+    [
+      970,
+      16452
+    ]
+  ],
+  "paint": 708,
+  "movementFrames": [
+    [
+      875,
+      24.36
+    ],
+    [
+      970,
+      46.25
+    ]
+  ],
+  "changed": 875,
+  "finalPaint": null,
+  "served": [
+    [
+      "index.html",
+      12,
+      12,
+      "/"
+    ],
+    [
+      "assets/entry19i.bin",
+      156,
+      156,
+      "/assets/entry19i.bin?v=42145b7120f5"
+    ],
+    [
+      "assets/prelude.bin",
+      513,
+      513,
+      "/assets/prelude.bin?v=627de7fb8d23"
+    ],
+    [
+      "palace.js",
+      653,
+      653,
+      "/palace.js?v=39eded002658"
+    ]
+  ],
+  "warnings": []
+}

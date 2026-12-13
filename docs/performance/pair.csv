@@ -1,0 +1,11 @@
+profile,cache,version,paint,changed,full,finalPaint,cameraError,requests,warnings
+4g,cold,before,1157,1768,7641,9817,0.0,17,0
+4g,cold,after,721,886,9017,12653,0.0,14,0
+4g,warm,before,293,676,5609,7252,0.0,6,0
+4g,warm,after,476,1223,7015,9143,0.0,6,0
+high,cold,before,3478,3613,12546,15670,0.0,17,0
+high,cold,after,3513,3668,12354,14697,0.0,11,0
+cliff,cold,before,3649,3817,32155,35693,0.0,26,1
+cliff,cold,after,3472,3648,11263,13498,0.0,11,0
+train,cold,before,3301,3503,70090,73671,0.0,31,0
+train,cold,after,3296,3445,11925,14716,0.0,12,0

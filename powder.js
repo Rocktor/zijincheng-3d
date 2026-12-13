@@ -75,13 +75,18 @@ function upload(gpu,img){
   gl.generateMipmap(gl.TEXTURE_2D)
   gl.activeTexture(gl.TEXTURE0)
 }
+// Reuse the same response if the first draw outruns its study map.
+// A late consumer can decode its own bitmap even if the primer has
+// already closed its handle. Keep only the small compressed source.
+let study
 async function readImage(tier){
-  const blob=await resource('./assets/post-'+(tier===1?'study':'relief')+'.webp',r=>r.blob())
+  const read=()=>resource('./assets/post-'+(tier===1?'study':'relief')+'.webp',r=>r.blob())
+  const blob=tier===1?await(study??=read().catch(e=>{study=null;throw e})):await read()
   let img
   try{img=await createImageBitmap(blob,{premultiplyAlpha:'none',colorSpaceConversion:'none'})}
   catch{
     img=new Image();img.src=URL.createObjectURL(blob)
-    try{await img.decode()}finally{URL.revokeObjectURL(img.src)}
+    try{await img.decode()}catch(e){if(tier===1)study=null;throw e}finally{URL.revokeObjectURL(img.src)}
   }
   return img
 }
@@ -95,7 +100,7 @@ export function prefetchPowder(){
   return async gpu=>{
     if(!image&&gpu.gl){
       let timer
-      await Promise.race([ready,new Promise(done=>{timer=setTimeout(done,590)})])
+      await Promise.race([ready,new Promise(done=>{timer=setTimeout(done,3100)})])
       clearTimeout(timer)
     }
     if(!image){ready.then(img=>img?.close?.());return}

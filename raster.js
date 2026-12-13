@@ -116,7 +116,7 @@ export class Raster{
         R=bytes[K]/255*Ao*Math.sqrt(.38+(dusk?1.68:1.07)*dot)
         G=bytes[K+1]/255*Ao*Math.sqrt((dusk?.222:.368)+(dusk?.798:.886)*dot)
         B=bytes[K+2]/255*Ao*Math.sqrt(.414+(dusk?.338:.672)*dot)
-        if(mat>=M.apron&&mat<M.karst)mat=M.marble
+        if(mat>=M.apron&&mat<M.karst||mat>=M.twin&&mat<M.twin+5)mat=M.marble
         if(mat===M.water){R=.512;G=.642;B=.648}
         snowCover=mat===M.snow?1:0
         if(storm){

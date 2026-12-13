@@ -4,7 +4,7 @@ import {unpack} from './folio.js'
 // main bundle invoke this same function. A blocked worker or a browser
 // without OffscreenCanvas uses the local path.
 import {resource} from './resource.js'
-import {textures,SZ} from './materials.js'
+import {textures,SZ,prepareTextures} from './materials.js'
 import {decodeLetters,letters,letterFile} from './tablet.js'
 import {M} from './geometry.js'
 import {engraving,installCarving,styles} from './relief.js'
@@ -12,8 +12,13 @@ import {ceramicRelief} from './screen.js'
 import {inscription} from './inscription.js'
 
 const url=f=>new URL('./'+f,import.meta.url)
-async function rawImage(name,soft=false){
-  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),soft?4100:12000)
+async function rawImage(name){
+  const reserved=globalThis.palaceStartup?.mapsInFlight?.get('./assets/'+name+'.webp')
+  if(reserved){
+    const blob=await reserved
+    if(blob)return blob
+  }
+  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),18500)
   try{
     const res=await fetch(url('assets/'+name+'.webp'),{signal:ac.signal})
     if(!res.ok)throw Error('无法读取 '+name)
@@ -29,7 +34,7 @@ function pixels(ctx){return new Uint8Array(ctx.getImageData(0,0,SZ,SZ).data.buff
 // These individual low mips keep all location-specific lettering and the
 // dragon screen visible when far away, without fetching two large images.
 async function distant(blob){
-  const img=await createImageBitmap(blob||await rawImage('distance',true))
+  const img=await createImageBitmap(blob||await rawImage('distance'))
   const ctx=canvas(SZ,SZ),s=img.width
   const group=(start,n)=>Array.from({length:n},(_,j)=>{
     const i=(start===M.letter?0:5)+j
@@ -42,7 +47,7 @@ async function distant(blob){
 }
 async function north(){
   try{
-    const img=await createImageBitmap(await rawImage('north',true))
+    const img=await createImageBitmap(await rawImage('north'))
     if(img.width!==SZ||img.height!==SZ*5)throw Error('神武门题字尺寸异常')
     const ctx=canvas(SZ,SZ)
     const layers=Array.from({length:5},(_,i)=>{
@@ -59,7 +64,7 @@ async function paintSource(payload){
       const {book,font,distance}=unpack(raw)
       const kai=new FontFace('Kai',font)
       return await Promise.all([book,distant(new Blob([distance],{type:'image/webp'})),kai.load()])
-    }catch{}
+    }catch(e){if(typeof document==='undefined')throw e}
   }
   const text=resource(letterFile,r=>r.arrayBuffer())
   const kai=new FontFace('Kai','url("'+url('kai.ttf')+'")')
@@ -73,9 +78,11 @@ export async function work(){
       const {height,pixels,size,rows}=engraving(i)
       return {height,pixels,size,rows}
     })
+    const paints=prepareTextures()
+    paints.next()
     const [book,[stone,tiles],kai]=await jobs
     self.fonts.add(kai);decodeLetters(book)
-    const maps=textures(stone,tiles)
+    const maps=paints.next([stone,tiles]).value
     const transfers=new Set([book,...maps.map(v=>v.buffer),...carved.flatMap(v=>[v.height.buffer,v.pixels.buffer])])
     self.postMessage({book,maps,carved},[...transfers])
   }catch(e){self.postMessage({error:String(e)})}
@@ -86,18 +93,26 @@ function receive({book,maps,carved}){
   return maps
 }
 async function paint(workerURL){
-  const arrived=window.palaceArrival?.painting
+  const launch=window.palaceStartup,arrived=launch?.painting
   if(arrived)try{
     const ready=await arrived()
     if(ready)return receive(ready)
   }catch{}
-  if(typeof Worker!=='undefined'&&typeof OffscreenCanvas!=='undefined'){
+  // A blocked module worker should cost CPU, never a second transfer.
+  if(launch){
+    const bytes=await launch.folio
+    if(bytes)try{
+      const [book,[stone,tiles],kai]=await paintSource(bytes)
+      document.fonts.add(kai);decodeLetters(book)
+      return textures(stone,tiles)
+    }catch{}
+  }else if(typeof Worker!=='undefined'&&typeof OffscreenCanvas!=='undefined'){
     let worker,timer
     try{
       worker=new Worker(workerURL,{type:'module',name:'palace-surfaces'})
       const {book,maps,carved}=await new Promise((resolve,reject)=>{
         const sender=worker
-        Promise.resolve(window.palaceArrival?.folio).then(bytes=>{
+        Promise.resolve(window.palaceStartup?.folio).then(bytes=>{
           if(worker===sender)sender.postMessage(bytes||null,bytes?[bytes]:[])
         }).catch(reject)
         worker.onmessage=e=>e.data?.error?reject(Error(e.data.error)):resolve(e.data)
@@ -119,8 +134,10 @@ export async function initialArt(workerURL,id){
   return {maps,stone:!!stone,tiles:!!tiles}
 }
 const opts={premultiplyAlpha:'none',colorSpaceConversion:'none'}
-export async function smallMaps(){
-  const [raw,...sky]=await Promise.all([rawImage('base',true),...['sky','evening'].map(async name=>createImageBitmap(await rawImage(name+'-base',true),opts))])
+export async function smallMaps(packed){
+  const [raw,...sky]=packed?
+    [packed[0],...await Promise.all(packed.slice(1).map(b=>createImageBitmap(b,opts)))]:
+    await Promise.all([rawImage('base'),...['sky','evening'].map(async name=>createImageBitmap(await rawImage(name+'-base'),opts))])
   // The WebP atlas has eight losslessly encoded layers of RGBA data.
   const n=64
   return [...await Promise.all(Array.from({length:8},(_,i)=>createImageBitmap(raw,0,i*n,n,n,opts))),...sky]

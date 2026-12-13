@@ -229,7 +229,9 @@ export function joinedCypress(g){
     // Broad fans, some sparse lower branches and a high, loosely layered crown.
     for(let j=0;j<18;j++){
       const a=.357*v+j*2.397+.27*R(),k=6+Math.floor(j*.309)
-      const t=j/18,p=trunk[k],L=(1.895+2.428*R())*(1.-t*.548)
+      // The tree stands just beyond the flight. Its asymmetric crown
+      // spreads across the yard, keeping the central stones clear.
+      const t=j/18,p=trunk[k],L=Math.min((1.895+2.428*R())*(1.-t*.548),(.96+p[2])/Math.max(.057,-Math.sin(a)))
       const A=add(p,rad(a,L*.274,.333+.224*R()))
       const D=add(p,rad(a+.297*v,L*.67,.723+.213*R()))
       const E=add(p,rad(a,L,1.439+.995*R()))
@@ -243,6 +245,7 @@ export function joinedCypress(g){
       for(let q=0;q<5;q++){
         const theta=a+(q-2)*.913
         const Q=add(lerp(A,E,.374+.139*q),rad(theta,.724+R()*.477,.947*R()-.576))
+        Q[2]=Math.max(-1.305,Q[2])
         g.rod(D,Q,.029,B,M.bark,5,.009)
         spray(g,Q,w*.503,h*.657,theta,clamp(tint+(q%3)-1,1,7),true,l-1)
         if(l>1)for(let m=0;m<4;m++){

@@ -32,6 +32,28 @@ const html=get('index.html'),letters=new Set(get('tools/characters.txt'))
 // reference, not just the first triangle or the screenshot of one route.
 import {gunzipSync} from 'node:zlib'
 import {createHash} from 'node:crypto'
+import {rainView as defaultRain} from './shots.js'
+// Check the launch payload against the individual fallbacks, including
+// lettering, all packed map channels and the exact current site layout.
+{
+ const file='assets/prelude.bin',z=readFileSync(''+file)
+ const key=createHash('sha256').update(z).digest('hex').slice(0,12)
+ assert.ok(html.includes(file+'?v='+key),'Stale launch URL')
+ const list=['assets/paint.js','assets/folio.bin','plan.json','style.css','assets/base.webp','assets/sky-base.webp','assets/evening-base.webp']
+ const expected=createHash('sha256').update(readFileSync('assets/paint.js')).digest('hex')
+ assert.ok(html.includes(expected),'Stale painting worker signature')
+ const src=gunzipSync(z)
+ assert.equal(src.toString('ascii',0,4),'PZ02')
+ let pos=4+list.length*4
+ for(const [i,f] of list.entries()){
+   const n=src.readUInt32LE(4+i*4)
+   assert.ok(n>0&&n<=4e6&&pos+n<=src.length,'Bad size '+f)
+   assert.ok(src.subarray(pos,pos+n).equals(readFileSync(''+f)),'Launch payload changed '+f)
+   pos+=n
+ }
+ assert.equal(pos,src.length,'Unexpected trailing launch data')
+ console.log('Launch packet verified against '+list.length+' originals, '+z.length+' bytes')
+}
 {
  const packs=readdirSync('assets').filter(s=>/^entry-?\d+[a-z]?\.bin$/.test(s))
  const paths=new Set()
@@ -211,6 +233,13 @@ import {gzipSync} from 'node:zlib'
          assert.deepEqual(extra[i],round(v.slice(1,10)),hash+' camera')
          used.add(asset.file+'/'+id+'/'+i)
        }
+       const {select,routes:menu,showers}=env.window.palaceOpening
+       assert.equal(menu[p.slug][0],id,hash+' missing early menu destination')
+       assert.equal(showers,defaultRain({place:id,framing:i}),hash+' weather mismatch')
+       const direct=requests.splice(0)
+       const revisit=select(hash,new AbortController().signal)
+       assert.equal(revisit.idx,idx,hash+' menu camera mismatch')
+       assert.deepEqual(requests,direct,hash+' menu selected different resources')
        seen.add(asset.file)
        links++
      }
@@ -371,7 +400,7 @@ for(const [id,slug,,c,ref] of looks){
  assert.equal(subject(id,jumpTo(id,slug)).slug,slug)
 }
 assert.equal(route.length,12)
-assert.equal(places.length,61)
+assert.equal(places.length,63)
 assert.equal(procession.length,11)
 for(const [i,u] of wallDragons.entries()){
   const p=(h,d)=>[WX+u*Math.cos(wallAngle)-d*Math.sin(wallAngle),h,WZ+u*Math.sin(wallAngle)+d*Math.cos(wallAngle)]
@@ -511,6 +540,119 @@ for(const id of [24,25,26,27]){
  }
 }
 
+import {qinanGrid as measured,qinRails,qinMouths} from './qinan-plan.js'
+// Physical rings at the stone base, including those embedded in the wall.
+// The porch is a different building part and cannot fill a missing post.
+{
+ const q=measured
+ assert.deepEqual(q.footX,[4.03,4.15,4.71,4.15,4.03])
+ assert.deepEqual(q.footZ,[1.65,7.34,1.65])
+ assert.ok(Math.abs(q.upperW-17.6325)<.00001&&Math.abs(q.upperD-7.1905)<.00001)
+ const X=[-10.535,-6.505,-2.355,2.355,6.505,10.535]
+ const Z=[-5.32,-3.67,3.67,5.32]
+ const hall=world.items.find(o=>o.name==='钦安殿')
+ for(const level of [1,2]){
+   const p=world.mesh(hall,level).data,b=new Uint8Array(p.buffer,p.byteOffset,p.byteLength)
+   const holes=new Set(),rings=new Map(),n=level===1?10:20
+   for(let i=0;i<p.length;i+=7){
+     if(b[i*4+23]!==M.wood||Math.abs(p[i+1]-2.123)>.00009)continue
+     const x=p[i],z=p[i+2]-q.center
+     for(let u=0;u<X.length;u++)for(let v=0;v<Z.length;v++){
+       const d=Math.hypot(x-X[u],z-Z[v]),key=u+' '+v
+       const inner=u>0&&u<5&&v>0&&v<3
+       if(d>.263)continue
+       if(inner&&(u===2||u===3))holes.add(key)
+       if(Math.abs(d-(inner?.255:.233))>.00005)continue
+       if(!rings.has(key))rings.set(key,new Set())
+       rings.get(key).add(x+'/'+z)
+     }
+   }
+   for(let i=0;i<6;i++)for(let j=0;j<4;j++){
+     const key=i+' '+j,missing=(i===2||i===3)&&(j===1||j===2)
+     assert.equal(rings.get(key)?.size||0,missing?0:n,'Qinan pedestal '+level+' '+key)
+   }
+   assert.equal(rings.size,20);assert.equal(holes.size,0)
+ }
+ assert.equal(qinRails.filter(p=>p.water).length,1)
+ const rear=qinRails.filter(p=>p.z===q.north&&Math.abs(p.x)<q.half)
+ assert.equal(rear.length,15)
+ assert.ok(rear[7].water&&Math.abs(rear[7].x)<1e-8)
+ const a=world.mesh(world.items.find(o=>o.name==='钦安殿月台'),2)
+ const all=k=>a.pieces.filter(p=>p.name===k)
+ const heads=all('龙凤望柱头').filter(p=>Math.abs(p.z-q.north)<.0001).sort((a,b)=>a.x-b.x)
+ assert.equal(heads.length,16)
+ assert.deepEqual(heads.slice(8).map(p=>p.form),[0,1,2,0,0,1,2,0])
+ assert.deepEqual(heads.slice(0,8).map(p=>p.form).reverse(),heads.slice(8).map(p=>p.form))
+ assert.equal(all('六龙丹陛石').length,1)
+ assert.equal(all('双龙戏水栏板').length,2) // front and back of a single panel
+ assert.ok(all('双龙戏水栏板').every(v=>Math.abs(v.x)<1e-6&&Math.abs(v.z-q.north)<.11))
+ assert.ok(all('六龙丹陛石').every(v=>Math.abs(v.x)<1e-6&&v.z>q.front&&v.z<q.front+q.mainRun))
+ assert.equal(qinMouths.length,40)
+ assert.equal(qinMouths.filter(p=>p.corner).length,6)
+ assert.equal(spouts.filter(p=>p.id===10).length,40)
+ for(const p of qinMouths){
+   assert.ok(p.z!==q.front||Math.abs(p.x)>q.mainHalf)
+   assert.ok(Math.abs(p.x)!==q.apron||Math.abs(p.z-q.side)>q.sideHalf)
+ }
+ console.log('Qinan structure verified at both tiers of detail: 16 perimeter + 4 inner shafts, 4 omitted. Rear panel, sloping stone, 40 outlets.')
+}
+
+import {decodeCast} from './garden-cast.js'
+for(const [key,size] of [['chengguang',[.8,1.1,1.6]]]){
+ const z=readFileSync('assets/'+key+'.bin')
+ assert.ok(z.length<1100000)
+ assert.ok(get('garden-cast.js').includes(createHash('sha256').update(z).digest('hex').slice(0,12)))
+ const a=gunzipSync(z)
+ const levels=decodeCast(a.buffer.slice(a.byteOffset,a.byteOffset+a.byteLength),key)
+ for(const {points,normals,ao,index} of levels){
+   assert.ok(points.length>5000&&points.length<=65535)
+   assert.equal(points.length,normals.length);assert.equal(ao.length,points.length)
+   assert.ok(normals.every(n=>Math.abs(Math.hypot(...n)-1)<.002))
+   for(let i=0;i<3;i++){
+     const u=points.map(p=>p[i]),a=Math.min(...u),b=Math.max(...u)
+     assert.ok(Math.abs(b-a-size[i])<1e-5)
+     assert.ok(Math.abs(i===1?a:a+b)<1e-5)
+   }
+   assert.ok(index.every(i=>i<points.length))
+   if(key==='chengguang'){
+     // Both folded forelegs and both rear feet must meet the slab.
+     for(const side of [-1,1])for(const z of [-.7,.42])
+       assert.ok(points.some(p=>side*p[0]>.153&&p[1]<.019&&Math.abs(p[2]-z)<.092))
+   }
+ }
+ assert.ok(levels[1].index.length>levels[0].index.length*3)
+}
+
+// Measure the actual drawn posts. Test an upward sightline through each
+// curb, above the sheave, to reject a replacement cap covering the hole.
+for (const id of [61,62]){
+ const {x,z}=entry(id),m=world.mesh(world.items.find(o=>o.id===id),2)
+ const p=m.data,names=m.pieces.map(o=>o.name)
+ for(const [name,n] of [['云龙望柱',12],['净瓶与荷叶',12],['合角吻',8],['井亭垂兽',8],['檐角走兽',32]]){
+   assert.equal(names.filter(s=>s===name).length,n,name+' '+id)
+ }
+ const rings=[[],[],[],[]]
+ for(let i=0;i<p.length;i+=7){
+   const a=p[i]-x,b=p[i+2]-z
+   if(Math.abs(p[i+1]-.368)<1e-5&&Math.abs(Math.hypot(Math.abs(a)-.97,Math.abs(b)-.97)-.108)<.00006)rings[(a>0?2:0)+(b>0?1:0)].push([a,b])
+ }
+ for(let k=0;k<4;k++){
+   const v=rings[k];assert.ok(v.length>=24)
+   for(let d=0;d<2;d++){
+     const pts=v.map(t=>t[d])
+     assert.ok(Math.abs(Math.abs(Math.min(...pts)+Math.max(...pts))-1.94)<.0001,'column axis '+id)
+   }
+ }
+ for(let i=0;i<p.length;i+=21){
+   if(Math.max(p[i+1],p[i+8],p[i+15])<2.524)continue
+   const det=(a,b)=>(p[i+a]-x)*(p[i+b+2]-z)-(p[i+b]-x)*(p[i+a+2]-z)
+   const s=[det(0,7),det(7,14),det(14,0)]
+   if(Math.abs(s[0]+s[1]+s[2])<1e-7)continue
+   assert.ok(Math.min(...s)<0&&Math.max(...s)>0,'open skylight '+id)
+ }
+ assert.equal(views(id).some(v=>v[10]?.slug==='wheel'),id===62)
+}
+
 // Check the stone column bases in the actual drawn meshes at both levels.
 for(const lod of [1,2]){
  const obj=world.items.find(a=>a.name==='神武门城楼')
@@ -563,9 +705,49 @@ for(const p of [city,...places]){
     assert.ok(v.length,context)
     for(let m of v)validMesh(m)
     const hit=raycast(c,v,c.cx,c.cy)
+    // The front and oblique views of a well look straight through its
+    // open bay. Both front column centres still have to land on the well.
+    const skyWell=(p.id===61||p.id===62)&&choices[j][10]?.slug==='sky'
+    const openWell=(p.id===61||p.id===62)&&j<2
+    if(skyWell){
+      assert.equal(hit.id,-1,context+' covered skylight')
+      assert.ok(!Number.isFinite(hit.distance),context+' blocked upward ray')
+      for(let k of [-1,1]){
+        const [a,b]=c.project(p.x+k*.531,3.846,p.z)
+        assert.ok(a>0&&a<c.w&&b>0&&b<c.h,context+' skylight edge clipped')
+        assert.equal(raycast(c,v,a,b).id,p.id,context+' octagon missing')
+      }
+    }else if(openWell){
+      for(let t of [-1,1]){
+        const [a,b]=c.project(p.x+t*.97,1.518,p.z+.97)
+        assert.ok(a>0&&a<c.w&&b>0&&b<c.h,context+' post clipped')
+        assert.equal(raycast(c,v,a,b).id,p.id,context+' front post')
+      }
+      assert.ok(hit.distance>c.dist*.57,context+' close obstruction')
+      if(hit.id!==p.id)assert.ok(hit.distance>c.dist*1.116,context+' open air')
+    }else if(p.id===61||p.id===62){assert.equal(hit.id,p.id,context);assert.ok(hit.distance>c.dist*.54,context)}
     if(choices[j][10]?.kind==='plaque')assert.ok(hit.part.startsWith('匾额 · '),context+' '+hit.part)
     if([0,11,12,13,45].includes(p.id)&&j===roofIndex(p.id))assert.equal(hit.part,'檐角走兽',context)
     const spot=choices[j][10]
+    if(p.id===10&&spot?.kind==='study'){
+      const expectation={twins:'双龙戏水栏板',floral:'穿花龙栏板',finial:'龙凤望柱头',fengpost:'龙凤望柱头',steps:'六龙丹陛石',scroll:'六龙丹陛石',porch:'钦安殿前抱厦',crown:'钦安殿宝顶',curb:'行龙砖',censer:'古铜方香炉',eastwing:'东香亭',westwing:'西香亭'}[spot.slug]
+      if(expectation)assert.equal(hit.part,expectation,context)
+      if(spot.slug==='finial'||spot.slug==='fengpost')assert.equal(hit.detailKey,spot.slug,context+' target')
+      if(spot.slug==='steps'){
+        // Six heads as three pairs on one slab, not three separate objects.
+        const q=measured,leaves=v.filter(m=>m.geo.leaves).map(m=>({...m,geo:{...m.geo,leaves:false}}))
+        for(let t of [.191,.475,.793])for(let f of [-1,1]){
+          const [a,b,d]=c.project(.227*f,.206+q.h-(q.h-.072)*t,q.front+q.mainRun*t)
+          assert.ok(a>w*.04&&a<w*.96&&b>h*.076&&b<h*.849,context+' frame')
+          assert.equal(raycast(c,v,a,b).part,'六龙丹陛石',context+' relief occluded')
+          assert.ok(raycast(c,leaves,a,b).distance>d-.16,context+' leaves over the carved stone')
+        }
+      }
+    }
+    if(p.id===45){
+      if(['trunk','kneeling','saddle','westcast'].includes(spot?.slug))assert.match(hit.part,/铜镀金跪象/,context)
+      if(spot?.slug==='southgate')assert.match(hit.part,/承光门/,context)
+    }
     if(spot?.slug==='turn'||spot?.slug==='yemen')assert.ok(hit.distance>c.dist*.69,context+' wall in front of camera')
     if(spot?.kind==='plaque'){
       const a=spot.a,failed=[]
@@ -655,7 +837,7 @@ for(const p of [city,...places]){
       assert.ok(hit.distance>c.dist*1.5)
     }
     const expectedOwner=p.id===10&&j===2?52:p.id===10&&j===3?54:(p.id===49||p.id===50)&&spot?.slug==='gallery'?(p.id===49?43:51):opening?(spot.slug==='passage'?10:54):p.id===20&&spot?.slug==='backgate'?38:p.id
-    if(p.id>=0&&!shared.includes(choices[j][0]))assert.equal(hit.id,expectedOwner,context+' '+hit.part)
+    if(p.id>=0&&!openWell&&!skyWell&&!shared.includes(choices[j][0]))assert.equal(hit.id,expectedOwner,context+' '+hit.part)
     if(p.id===3&&j===3){
       const a=v.find(m=>m.geo.name==='太和殿')
       assert.equal(a.markers.length,procession.length)

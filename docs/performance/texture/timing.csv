@@ -1,0 +1,5 @@
+cache,variant,n,paint,changed,letter_to_maps,maps_ready,maps_to_submit,submit_to_composite,composite,min_composite,max_composite
+cold,before,5,1602,2039,4033,7337,1701,4603,13778,11949,17844
+cold,after,5,1182,1417,1386,4745,2076,4391,11769,10536,12093
+warm,before,5,419,784,3210,3569,1245,2913,8518,7322,12213
+warm,after,5,321,644,3078,3356,1173,2903,7399,6186,9693

@@ -5,6 +5,8 @@ body.loading #stage{visibility:hidden}body.loading.ready #stage{visibility:visib
 #arrival[hidden],#earlyWalk[hidden],#resume[hidden]{display:none!important}
 #arrival{position:fixed;inset:0;z-index:300;background:#192121;color:#fff8e8;transition:opacity .3s ease;user-select:none}
 #first{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#first.direct{visibility:visible!important;will-change:transform}
+#arrival.cpu::after{display:none}
 #first:active{cursor:grabbing}
 #first:not([data-frame]),#first:not([data-frame])~aside{visibility:hidden}
 #arrival{background:linear-gradient(#6986a8,#bcc7cf 42%,#938775 72%,#695e52)}
@@ -32,12 +34,36 @@ body[data-approach=evening] #arrival{background:linear-gradient(#61576d,#d89363 
 @media(max-width:356px){#arrival{--side:9px}}
 #arrival #osm{position:absolute;right:3.3vw;bottom:16px;z-index:1;color:inherit;font:11px/18px system-ui;pointer-events:none}
 @media(max-width:600px){#arrival #osm{bottom:max(18px,env(safe-area-inset-bottom));font-size:9px}#arrival aside{font-size:11px;letter-spacing:0}}
+#arrival #earlyGuide,#earlyMenu{font:15px/1.4 system-ui,sans-serif;letter-spacing:.04em}
+#arrival #earlyGuide{position:absolute;z-index:1;top:max(24px,env(safe-area-inset-top));right:max(22px,env(safe-area-inset-right));height:44px;padding:0 18px;color:#fff3df;background:#201c19d9;border:1px solid #fff1cc7a;border-radius:24px;cursor:pointer}
+#arrival #earlyGuide[hidden],#earlyMenu [hidden]{display:none}
+#earlyMenu{margin:auto;box-sizing:border-box;width:min(488px,94vw);max-height:88vh;max-height:88dvh;padding:16px 16px 20px;border:1px solid #ead4ad;border-radius:18px;background:#faf2e3;color:#48311f;box-shadow:0 18px 70px #25140c45;overflow:auto;touch-action:pan-y}
+#earlyMenu::backdrop{background:#160f0a57}
+#earlyMenu div{display:flex;align-items:center;gap:5px;margin-bottom:9px}
+#earlyMenu b{font:22px "Songti SC",serif;margin-right:auto}
+#earlyMenu button,#earlyMenu input{box-sizing:border-box;min-height:44px;color:inherit;cursor:pointer;border:0;background:#efe4d0;font:inherit;border-radius:10px;padding:0 6px;flex:1;touch-action:manipulation}
+#earlyMenu #earlyClose{flex:0 0 60px;background:none}
+#earlyMenu input{cursor:text;width:100%;background:#fffaf2;border:1px solid #d9c5a5;padding:0 12px;font-size:16px}
+#earlyMenu button[aria-pressed=true]{color:#fff9ed;background:#823a27}
+#earlyMenu button:focus-visible,#earlyMenu button:hover{box-shadow:inset 0 0 0 1px #955130}
+#earlyMenu #earlyPlaces{display:grid;grid-template-columns:repeat(3,1fr);max-height:min(41vh,289px);margin:10px 0 0;overflow:auto;scroll-snap-type:y proximity;overscroll-behavior:contain;touch-action:pan-y}
+#earlyMenu #earlyPlaces button{font-size:14px;padding:3px 1px;scroll-snap-align:start}
+@media(max-height:705px) and (min-height:521px){#earlyMenu #earlyPlaces{max-height:191px}}
+@media(max-height:520px){#earlyMenu[open]{display:grid;width:min(786px,95vw);grid-template-columns:43% 1fr;column-gap:14px;padding:9px 12px;max-height:95dvh}#earlyMenu #earlyPlaces{grid-column:2;grid-row:1 / span 4;margin:0;max-height:min(68vh,240px)}#earlyMenu input{align-self:start}#arrival #earlyGuide{top:12px}}
 @media(prefers-reduced-motion:reduce){#arrival{transition-duration:.1s}}</style>
 <div id="arrival">
   <canvas id="first" tabindex="0" aria-label="故宫三维预览"></canvas>
   <button id="earlyWalk" type="button" hidden aria-label="推摇杆行走，也可使用 WASD 键"><svg viewBox="0 0 100 100" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="m44 13 6-6 6 6m-12 74 6 6 6-6M13 44l-6 6 6 6m74-12 6 6-6 6"/></svg><i></i></button>
+  <button id="earlyGuide" type="button" aria-haspopup="dialog" aria-controls="earlyMenu" hidden>导览</button>
+  <dialog id="earlyMenu" aria-labelledby="earlyHeading">
+    <div><b id="earlyHeading">游览紫禁城</b><button id="earlyClose" type="button">关闭</button></div>
+    <div aria-label="天气" role="group"><button data-weather="day">晴日</button><button data-weather="evening">夕照</button><button data-weather="rain">雨景</button><button data-weather="snow">雪景</button></div>
+    <div><button id="earlyOverview">全城总览</button><button id="earlyLevel"></button></div>
+    <input id="earlyFind" type="search" placeholder="查找宫殿或城门" aria-label="查找宫殿或城门">
+    <div id="earlyPlaces" aria-label="三维地点" role="group"></div>
+  </dialog>
   <header>紫禁城</header>
-  <section><button id="resume" hidden>重新连接</button><small id="quality">正在准备三维场景</small><span id="subject"></span></section>
+  <section><button id="resume" hidden>重新连接</button><small id="quality" aria-live="polite">正在准备三维场景</small><span id="subject"></span></section>
   <aside>拖动旋转 · 双指或滚轮缩放</aside>
   <span id="osm">© OpenStreetMap contributors</span>
 </div>

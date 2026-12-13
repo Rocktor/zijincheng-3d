@@ -2,6 +2,11 @@
 // interrupt an active view, restore WebGL contexts or restart the camera.
 export async function resource(path,decode){
   const url=new URL(path,import.meta.url)
+  const reserved=globalThis.palaceStartup?.mapsInFlight?.get(path)
+  if(reserved){
+    const blob=await reserved
+    if(blob)try{return await decode(new Response(blob))}catch{}
+  }
   for(let attempt=0;attempt<3;attempt++){
     if(attempt){
       await new Promise(done=>setTimeout(done,attempt===1?340:1040))

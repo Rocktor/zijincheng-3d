@@ -39,7 +39,7 @@ function post(g,x,z,y,h,r,detail,paint=C.post){
     g.post(x,y+h-.26*f,z,r*.99,.21*f,0xc88a45,M.bronze,n)
   }
 }
-function hexi(g,x,y,z,W,H,s,xuan=false){
+export function hexi(g,x,y,z,W,H,s,xuan=false){
   const N=[0,0,1]
   const strip=(u,v,a,b,m,U=0,V=1,depth=0,occl=1)=>g.quad(
     [x+W*u,y+H*b,z+depth],[x+W*v,y+H*b,z+depth],
@@ -83,7 +83,7 @@ function haunch(g,x,y,z,v,s){
     j=k
   }
 }
-function face(g,widths,z,yTop,edge,s,upper,extra=false,gilding=0){
+function face(g,widths,z,yTop,edge,s,upper,extra=false,gilding=0,counts=null){
   const grid=lines(widths),w=sum(widths),depth=z+edge,detail=g.level
   const totalH=upper?3.34*s:3.55*s,b0=yTop-totalH
   const cap=yTop-.78*s,arm=b0+(upper?1.07:1.22)*s
@@ -130,7 +130,7 @@ function face(g,widths,z,yTop,edge,s,upper,extra=false,gilding=0){
       else haunch(g,X,b0-.067*s,z+.334*s,dir,Math.min(s,u/3.87))
     }
     if(gilding===22)g.at(x,0,0,0,()=>taohuan(g,u,z+.206*s,arm+.046*s,s))
-    const count=Math.max(1,Math.round(u/((detail===2?1.35:2.1)*s)))
+    const count=counts?counts[i]+1:Math.max(1,Math.round(u/((detail===2?1.35:2.1)*s)))
     for(let j=0;j<count;j++){
       const X=grid[i]+u*j/count
       const W=Math.min(u/count,1.51*s),H=cap-arm-.05*s
@@ -144,13 +144,13 @@ function face(g,widths,z,yTop,edge,s,upper,extra=false,gilding=0){
   }
   return b0
 }
-export function belt(g,xx,zz,yTop,ew,ed,s,upper=false,ornate=true,lightwell=null,gilding=0){
+export function belt(g,xx,zz,yTop,ew,ed,s,upper=false,ornate=true,lightwell=null,gilding=0,counts=null){
   const w=sum(xx),d=sum(zz),cap=yTop-.73*s
   let b0
   for(let side=0;side<4;side++){
     const even=side%2===0,over=(even?ed-d:ew-w)/2
     g.at(0,0,0,-side*Math.PI/2,()=>{
-      b0=face(g,even?xx:zz,(even?d:w)*.5,yTop,over,s,upper,ornate&&side===0,side===0||gilding<0?gilding:0)
+      b0=face(g,even?xx:zz,(even?d:w)*.5,yTop,over,s,upper,ornate&&side===0,side===0||gilding<0?gilding:0,counts?.[even?0:1])
     })
   }
   const W=w+(ew-w)*.44,D=d+(ed-d)*.44

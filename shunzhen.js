@@ -2,7 +2,8 @@
 // glazed door surrounds share one wall. Local +Z is north, local +X west.
 // Photograph fits in metres. Only the counts are documentary measurements.
 import {M,C,sides,TAU} from './geometry.js'
-import {pin,gateLeaf} from './nature-gate.js'
+import {elephantCourt} from './garden-elephants.js'
+import {pin,gateLeaf,pull,hardware} from './nature-gate.js'
 import {littleLight} from './heart-gate.js'
 import {plaque} from './tablet.js'
 import {roof} from './roof.js'
@@ -179,7 +180,24 @@ function miniGate(g,w,d,board){
    g.at(X,0,0,0,()=>roof(g,{w:wing+.279,d:2.153,y:wingH+.191,h:.527,kind:'straight',lift:.086,scale:.288}))
    // A pair of real recessed leaves stands open along the passage.
    const xp=s*(ap*.5-.089)
-   q(xp,.269,.033,.141,h-.271,ap*.482,deep)
+   if(main){
+     // From the garden both studded leaves lie flat on the flanks.
+     // Their outer corners, ring pulls and foot blocks sit outside the opening.
+     const L=ap*.5-.031,A=s*(ap*.5+L*.5+.031)
+     g.at(A,.251,-D-.101,PI,()=>{
+       q(0,.008,0,L,h-.272,.146,0xb63b2b)
+       q(-s*(L*.5-.082),.004,.017,.138,h-.26,.161,red)
+       q(s*(L*.5-.196),-.089,.018,.331,.087,.318,cream,st)
+       q(-s*(L*.5-.348),-.106,.083,.138,.114,.254,deep)
+       if(g.level){
+         const ht=h-.33
+         g.piece('承光门门钉',0,.019+ht*.5,.072,2.059,0,(m,l)=>m.at(0,-ht*.5,0,0,()=>hardware(m,l,L-.093,ht,false)),1.746,1.96,45)
+         g.piece('承光门门钹',s*(L*.5-.224),1.428,.079,.34,0,(m,l)=>pull(m,l),.446,5,45)
+         for(let j=1;j<5;j++)q(L*(j/5-.5),.039,.074,.004,h-.322,.003,deep)
+         q(s*(L*.5-.15),.014,.077,.28,.142,.016,0x91633e,B)
+       }
+     })
+   }else q(xp,.269,.033,.141,h-.271,ap*.482,deep)
    q(s*ap/2,.226,D-.041,.135,h-.219,.178,red)
    for(const k of sides)g.at(0,0,0,k===1?0:PI,()=>{
      const frame=(x,y,z,w,h,t=.025)=>{
@@ -188,7 +206,7 @@ function miniGate(g,w,d,board){
          q(x,y+(v+1)*(h-t)/2,z,w-t*2,t,.024,gold,B)
        }
      }
-     if(main){
+     if(main&&k===1){
        const W0=pier-.298
        if(g.level){
          frame(x,.465,D+.021,W0,1.043)
@@ -270,6 +288,7 @@ function lintel45(g,s,x,y,w){
 }
 
 export function gardenNorth(world){
+ elephantCourt(world)
  const {x,z,gates}=northGarden
  world.add('顺贞门',x,z,31.274,45,g=>g.at(x,0,z,PI,()=>triple(g)),{y:3.987,range:.704})
  world.add('承光门与两翼',x,-421.474,18.573,45,g=>{
@@ -277,6 +296,10 @@ export function gardenNorth(world){
    // the ground and vegetation on the garden side of their actual turns.
    g.box(-.57,.023,-422.618,29.77,.058,7.18,0xb5ada3,M.pave,1.207)
    g.box(-.128,.022,-418.2,13.066,.057,1.786,0xb9ada3,M.pave,1.219)
+   g.box(-.24,.018,-413.071,30.553,.049,4.424,0xb8afa1,M.pave,1.263)
+   g.box(-.24,.019,-415.831,10.241,.052,1.751,0xb6ad9e,M.pave,1.133)
+   for(const stripe of [-413.989,-411.643])g.box(0,.067,stripe,30.631,.008,.074,0xdad2c4,M.marble,1.491)
+   g.box(-.24,.073,-415.51,6.601,.079,.316,0xd1c0aa,M.marble,1.776)
    for(const [X,Z,w,d,a] of gates)g.at(X,0,Z,a||PI,()=>miniGate(g,w,d,a<0?53:a>0?52:51))
    for(const run of turns45)for(let j=1;j<run.length;j++){
      g.wallSegment(...run[j-1],...run[j],L=>partition(g,L+.032,3.434,.873))

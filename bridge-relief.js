@@ -4,9 +4,10 @@
 import {field} from './relief.js'
 import {M,clamp,norm,sides,TAU,mix} from './geometry.js'
 const {cos,sin,PI,max,min,abs,round,hypot,atan2}=Math
-let panel
-export function stoneMotif(){
- if(panel)return panel
+const panels=[]
+export function stoneMotif(water=false){
+ const key=water?1:0
+ if(panels[key])return panels[key]
  const F=field(1041,212,203),{spot,stroke,spiral}=F
  for(let side of sides){
    const x=u=>500+side*u
@@ -29,14 +30,39 @@ export function stoneMotif(){
      for(let v of sides)pen([p(0,0,.4,6),p(13,2+3*v,1.49,7),p(25,-2+4*v,1.89,8),p(47,-10,.3,6)])
      pen([p(14,3,.8,6),p(24,13,4.86,6),p(37,10,4.9,7),p(30,6,2,8),p(30,8,.42,8)])
    }
-   // Leaves from three meandering stems, then the lower-relief tendrils.
-   pen([[1,34,2],[34,57],[68,39],[126,45],[177,24],[222,31],[270,52],[322,63],[351,36],[408,25],[453,52],[489,24]],4.2,4.81)
-   pen([[0,142],[41,174],[102,159],[145,164],[180,142],[264,178],[329,157],[361,118],[395,129],[445,156],[485,177]],4,5.22)
-   pen([[440,165],[399,137],[394,106],[450,96],[484,69]],3.69,5.7)
-   for(const [a,b,q] of [[143,44,3.81],[190,27,.08],[264,23,.214],[336,59,-.361],[395,24,.35],[479,38,2.19],[443,139,1.2],
-    [416,144,.04],[379,171,-.46],[346,143,2.84],[248,169,3.612],[253,146,.265],[118,163,3.691],[89,44,-.33],[54,135,.95],[92,153,-.445],[24,66,3.78]])sprig(a,b,q,.831)
-   for(const [a,b,r,t] of [[41,36,16,-1],[94,41,13,.19],[140,175,13,.766],[198,47,17,.38],[222,160,17,.5],[337,157,13,.317],[402,38,17,.24],[424,171,11,1.16],[59,157,19,.94],[448,113,16,-.956]])curl(a,b,r,t,3.37,6.23)
-   for(const [a,b,r] of [[131,38,.87],[277,165,.962],[462,56,.936],[456,154,.846],[24,158,.647],[331,38,.721]])flower(a,b,r)
+   if(water){
+     // Only the centre bay on the north side is water. Break the crests
+     // around the claws, leaving the lower outlines of the dragons clear.
+     for(let i=0;i<5;i++){
+       const x=i*96+37,y=156+(i%2)*9
+       for(let k=0;k<5;k++){
+         const d=k*4.82
+         pen([[x-34,182+d*.39,1.4],[x-15,y+21+d*.52,2.17],
+              [x+3,y+7+d*.71,2.07],[x+21,y-13+d*.99,2.36],
+              [x+36,y-16+d,1.78],[x+58,y-4+d*.88,.67]],1.41,4.72+k*.524)
+       }
+       curl(x+33,y-8,11,-1.066,2.13,7.49)
+       for(let j=0;j<4;j++)bead(x+19+9*j,y-23-cos(j*.91)*6.65,2.51+j%2,7.1)
+       for(let j=0;j<3;j++)pen([[x-31,187+j*2.65],[x-11,185+j*2.35],[x+19,176+j*3.14],[x+47,182+j*2.63],[x+64,184+j*2.35]],1.63,5.76)
+     }
+     for(const [u,v,k] of [[38,26,1.02],[155,32,.928],[322,34,1.223],[432,104,.742],[199,156,.684],[427,41,.962]]){
+       for(let j=0;j<3;j++){
+          const m=i=>[u+Math.cos(i*.419)*k*21,v+Math.sin(i*.419)*k*13+j*5.4]
+          pen([[u-22*k,v+4+j*5.4],[u-25*k,v-6+j*5.4],[u-14*k,v-9+j*5.4],[u-6*k,v-13+j*5.4],m(11),m(13),m(15),m(16),
+               [u+34*k,v-1+j*5.4],[u+54*k,v-12+j*4.7,.7]],2.28-j*.23,6.72)
+       }
+       curl(u-3,v,9,.39,2.09,7)
+     }
+   }else{
+     // Leaves from three meandering stems, then the lower-relief tendrils.
+     pen([[1,34,2],[34,57],[68,39],[126,45],[177,24],[222,31],[270,52],[322,63],[351,36],[408,25],[453,52],[489,24]],4.2,4.81)
+     pen([[0,142],[41,174],[102,159],[145,164],[180,142],[264,178],[329,157],[361,118],[395,129],[445,156],[485,177]],4,5.22)
+     pen([[440,165],[399,137],[394,106],[450,96],[484,69]],3.69,5.7)
+     for(const [a,b,q] of [[143,44,3.81],[190,27,.08],[264,23,.214],[336,59,-.361],[395,24,.35],[479,38,2.19],[443,139,1.2],
+      [416,144,.04],[379,171,-.46],[346,143,2.84],[248,169,3.612],[253,146,.265],[118,163,3.691],[89,44,-.33],[54,135,.95],[92,153,-.445],[24,66,3.78]])sprig(a,b,q,.831)
+     for(const [a,b,r,t] of [[41,36,16,-1],[94,41,13,.19],[140,175,13,.766],[198,47,17,.38],[222,160,17,.5],[337,157,13,.317],[402,38,17,.24],[424,171,11,1.16],[59,157,19,.94],[448,113,16,-.956]])curl(a,b,r,t,3.37,6.23)
+     for(const [a,b,r] of [[131,38,.87],[277,165,.962],[462,56,.936],[456,154,.846],[24,158,.647],[331,38,.721]])flower(a,b,r)
+   }
    // Claws leave the body at the actual elbows. Hooks are independent.
    const leg=(pts,rot)=>{
      pen(pts,8,10.2)
@@ -97,14 +123,14 @@ export function stoneMotif(){
    }
  }
  spot(500,99,16,18)
- return panel=F
+ return panels[key]=F
 }
 
 // Erosion only softens the tiny cuts. The borders and principal ribs rise
 // in the mesh itself. Right and left faces share the same field and rake.
-export function arabesque(g,level,width,rake){
+export function arabesque(g,level,width,rake,water=false){
  if(!level)return
- const {size,rows,height}=stoneMotif()
+ const {size,rows,height}=stoneMotif(water)
  const n=[0,45,105,245][level],m=[0,9,21,50][level]
  const dx=width-.021,H=.341
  const W=dx/(size-1),D=H/(rows-1)
@@ -134,7 +160,7 @@ export function arabesque(g,level,width,rake){
     if(j)for(let i=1;i<=n;i++){
        const a=prior[i-1],b=prior[i],c=row[i],d=row[i-1]
        const l=Math.floor((i-1)*5/n),u=(i-1)*5/n-l
-       g.quad(a.p,b.p,c.p,d.p,0xe5d9c6,M.apron+l,[(24.5+u*208)/256,(22.5+(j-1)/m*211)/256,(24.5+(u+5/n)*208)/256,(22.5+j/m*211)/256],[a.c,b.c,c.c,d.c],[a.normal,b.normal,c.normal,d.normal])
+       g.quad(a.p,b.p,c.p,d.p,0xe5d9c6,(water?M.twin:M.apron)+l,[(24.5+u*208)/256,(22.5+(j-1)/m*211)/256,(24.5+(u+5/n)*208)/256,(22.5+j/m*211)/256],[a.c,b.c,c.c,d.c],[a.normal,b.normal,c.normal,d.normal])
     }
     prior=row
  }
@@ -144,7 +170,8 @@ export function arabesque(g,level,width,rake){
 // gutters for the slope derivatives at an oblique view. At distance only
 // the low-frequency profile remains. No additional download is needed.
 export function bridgeMaps(out){
- const {size,rows,height}=stoneMotif()
+ for(const water of [false,true]){
+ const {size,rows,height}=stoneMotif(water)
  for(let k=0;k<5;k++){
    const data=new Uint8ClampedArray(4*256*256)
    for(let j=0;j<256;j++){
@@ -162,7 +189,8 @@ export function bridgeMaps(out){
        data[u+2]=176+h*3.357-occ*36;data[u+3]=255
      }
    }
-   out[M.apron+k]=new Uint8Array(data.buffer)
+   out[(water?M.twin:M.apron)+k]=new Uint8Array(data.buffer)
+ }
  }
  out[M.karst]=new Uint8Array(4*256*256).fill(255)
 }

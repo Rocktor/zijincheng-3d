@@ -10,7 +10,7 @@
 
 [建筑核对录](survey.html)可以按地点或构件查到各处文献形制、全景可见、比例推定和未核范围。核对录是独立页面，游览时不预载全景或文献。
 
-「导览」共 61 处地点，包含中轴十二站和两翼、御花园、城垣等四十九处旁访。可沿以下路线游览。
+「导览」共 63 处地点，包含中轴十二站和两翼、御花园、城垣等五十一处旁访。可沿以下路线游览。
 
 - **匾额寻踪** 收录 56 块檐下匾额和 8 块殿内横匾。选择匾名可连续看上一匾、下一匾。详见[各张底图、作者与许可](CREDITS.html)。部分满蒙字形尚待校勘。
 - **殿内陈设** 收有八座宫殿的明间视角。**宫门瑞兽** 可切换六对铜狮及两处角兽。室内家具与动物细部为视觉推定。
@@ -218,3 +218,19 @@
 圆亭和盘龙分见 `pavilion.js`、`spring-well.js`。桥亭构架、天花与池岸分见 `bridge-pavilions.js`、`garden-well.js` 和 `garden-pool.js`。山石水法在 `garden-hill.js` 和 `garden-fountains.js`。其余园内建筑见 `garden-rooms.js`、`garden-sides.js` 和 `garden.js`。如改动彩画纹样，使用 Chromium 与 Playwright 运行 `python3 tools/pavilion-paint.py` 更新入口调色表，再执行构建。网页已带生成文件。
 
 首屏只取对应的轻量三维网格，进入漫游可以立即转动或行走。高清材质、阴影及复杂构件随后分批加载。部分远景和逆光在交接时会有细微变化，首次加载时间取决于网络和设备。
+
+## 御花园中路与两座井亭
+
+从[殿前六龙丹陛](https://rocktor.github.io/zijincheng-3d/#garden/steps)可以看到一整块斜石、三对相向的龙和两列踏步。再到[后檐正中](https://rocktor.github.io/zijincheng-3d/#garden/twins)，十五块栏板当中只有一块用双龙戏水纹。两侧有[穿花龙](https://rocktor.github.io/zijincheng-3d/#garden/floral)、[云龙](https://rocktor.github.io/zijincheng-3d/#garden/finial)和[凤鸟望柱](https://rocktor.github.io/zijincheng-3d/#garden/fengpost)。[盝顶与铜鎏金宝顶](https://rocktor.github.io/zijincheng-3d/#garden/crown)、[行龙和脊花](https://rocktor.github.io/zijincheng-3d/#garden/curb)可以从屋面另行观察。
+
+- 钦安殿下层的柱脚轴距采用[故宫博物院院刊《故宫钦安殿大木结构尺度问题探析》图一、表二](https://www.dpm.org.cn/Uploads/File/2018/06/04/u5b1521c1583e4.pdf#page=2)。东西向五间为 4.030、4.150、4.710、4.150、4.030 米，南北向三间为 1.650、7.340、1.650 米。两档模型都验证了 16 根外围柱、4 根内柱及 4 处减柱。上层柱头另用表三。檐口、抱厦及石台独立建模。
+- [《钦安殿综述》图三](https://www.dpm.org.cn/Uploads/File/2020/02/18/u5e4bb67fc7439.pdf#page=9)用于核对丹陛构图。[故宫钦安殿介绍](https://www.dpm.org.cn/explore/building/236494.html)和[摄影记录](https://k.sina.cn/article_7020834056_p1a2796d08001014nd6.html)用于比对前后石栏、挑出的螭首和抱厦。庭院以月台、三道台阶、东侧门、两座香亭、焚帛炉和夹杆石分区。切到[雨中后檐](https://rocktor.github.io/zijincheng-3d/?weather=rain#garden/5)可以看螭首出水。出水口共建模 40 处，数量和角度为按平面拟合。
+- [东井亭天窗](https://rocktor.github.io/zijincheng-3d/#dongjing/sky)与[西井亭斑竹彩画](https://rocktor.github.io/zijincheng-3d/#xijing/beam)分开建模。四柱正方形柱网边长 1.94 米，八道垂脊向敞开的井心汇拢。西亭有一只打水滑轮。参见故宫博物院[《御花园井亭》](https://www.dpm.org.cn/building/talk/223440.html)。
+- 承光门两侧的[跪象](https://rocktor.github.io/zijincheng-3d/#shunzhenmen/kneeling)和[云龙鞍鞯](https://rocktor.github.io/zijincheng-3d/#shunzhenmen/saddle)共用一份按需下载的三维雕塑。铜象的长、宽、高按[周乾的照片和记录](https://epaper.gmw.cn/gmrb/html/2019-03/16/nw.D110000gmrb_20190316_1-10.htm)取 1.6、0.8、1.1 米。重新烘焙使用 `python3 tools/garden-bronze.py`，需 NumPy、SciPy、VTK。修改后请同步更新 `garden-cast.js` 中的文件摘要。
+- 详情可见[核对录](survey.html)。上述文献和全景仅供观察。浮雕深度、望柱逐根排列、链条、饰件背面、树冠、铜器磨损和未获测量的尺寸均为推定。实景可读范围有限，匾额有补绘。此项目是三维示意沙盘，无法用于测绘或修缮。
+
+### 首屏与高清接管
+
+进入时先加载可拖动的简化几何，接着加载高精度网格、匾额和材质。高清资源有合并的传输路径和逐文件回退。瓦、针叶与石雕等不依赖书法字稿的材质会提前绘制，上传完成后释放中间像素。
+
+[加载对照试验](docs/performance/README.md)包含同一套 61 处几何上启用七项加载优化前后的原始数据、计时定义和复测方法。模拟 2 Mbps、往返 110 毫秒的 21 组冷开中，首幅模型中位数为 817 毫秒，首次触摸后看到视图变化的中位数为 986 毫秒，后者有 11 次在一秒内。另有[五轮材质预绘对照](docs/performance/texture/README.md)。这些数据只对应记录中的浏览器和构建。手机、网络和设备负载都会影响时间，高清接管另计。

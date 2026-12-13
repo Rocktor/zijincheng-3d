@@ -203,7 +203,7 @@ export class World{
           p.name==='明间天花'?(px>175?2:px>22?1:0):p.name==='蟠龙藻井'?(px>211?3:px>108?2:px>26?1:0):
           p.name==='琉璃蟠龙'?(px>209?3:px>82?2:px>27?1:0):p.guardian?(px>289?3:px>106?2:px>40?1:0):px>201?3:px>64?2:px>22?1:0
         if(partial&&!p.cache[detail])yield
-        view.push(this.mesh(p,software?Math.min(2,detail):detail))
+        view.push(this.mesh(p,software&&!((p.gardenCast&&px>415||p.finial&&px>217)&&!cam.walking)?Math.min(2,detail):detail))
       }
     }
     return view.sort((a,b)=>{
@@ -238,7 +238,7 @@ function bounds(p){
 export function raycast(cam,view,x,y){
   const {a,b,c,eye,focal,cx,cy}=cam
   const dir=c.map((v,i)=>-v+a[i]*(x-cx)/focal+b[i]*(cy-y)/focal)
-  let first=Infinity,id=-1,part=''
+  let first=Infinity,id=-1,part='',detailKey
   // Ray against mesh AABBs first, then Möller–Trumbore against candidate triangles.
   const [u,v,w]=dir,[X,Y,Z]=eye
   for(const mesh of view){
@@ -263,8 +263,8 @@ export function raycast(cam,view,x,y){
       const a=J*n-K*m,b=K*l-H*n,c=H*m-J*l,V=(u*a+v*b+w*c)/D
       if(V<0||U+V>1)continue
       const distance=(i*a+j*b+k*c)/D
-      if(distance>0.18&&distance<first){id=mesh.geo.id;first=distance;part=mesh.geo.name}
+      if(distance>0.18&&distance<first){id=mesh.geo.id;first=distance;part=mesh.geo.name;detailKey=mesh.geo.detailKey}
     }
   }
-  return {id,part,distance:first,point:dir.map((v,i)=>eye[i]+first*v)}
+  return {id,part,detailKey,distance:first,point:dir.map((v,i)=>eye[i]+first*v)}
 }

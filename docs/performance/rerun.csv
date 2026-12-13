@@ -1,0 +1,17 @@
+version,shot,count,paint_median,paint_p90,paint_slowest,touch_median,touch_p90,touch_slowest,within_1000
+after,all,21,817,1168,1192,986,1405,1711,11
+after,chengrui_ceiling,3,957,1168,1168,1149,1405,1405,1
+after,qianqiu_walk,3,907,1184,1184,1039,1414,1414,1
+after,taihe,3,724,729,729,874,880,880,3
+after,taihe_24,3,962,1070,1070,1277,1278,1278,0
+after,wanchun_well,3,745,803,803,875,955,955,3
+after,yangxin_inside,3,708,787,787,875,986,986,3
+after,yangxinmen_male,3,926,1192,1192,1161,1711,1711,0
+before,all,21,852,973,1106,1046,1296,1688,8
+before,chengrui_ceiling,3,954,1030,1030,1172,1217,1217,0
+before,qianqiu_walk,3,793,973,973,943,1688,1688,2
+before,taihe,3,797,918,918,1024,1516,1516,1
+before,taihe_24,3,969,1106,1106,1243,1296,1296,0
+before,wanchun_well,3,665,912,912,806,1054,1054,2
+before,yangxin_inside,3,679,681,681,814,864,864,3
+before,yangxinmen_male,3,905,971,971,1070,1289,1289,0
