@@ -2024,6 +2024,7 @@ export class GPU{
     const gl=this.gl,coarse=this.low||gl.getParameter(gl.MAX_TEXTURE_SIZE)<2688
     this.wallRequest=resource('./assets/'+(coarse?'jiulong-compact':'jiulong')+'.webp',r=>r.blob())
       .then(async blob=>{
+        if(this.wallAway){this.wallRequest=null;return}
         let img
         try{img=await createImageBitmap(blob,{premultiplyAlpha:'none',colorSpaceConversion:'none'})}
         catch{
@@ -2031,7 +2032,8 @@ export class GPU{
           try{await img.decode()}finally{URL.revokeObjectURL(img.src)}
         }
         try{
-          if(gl.isContextLost()||img.width>gl.getParameter(gl.MAX_TEXTURE_SIZE))return
+          if(this.wallAway){this.wallRequest=null;return}
+          if(gl.isContextLost()||img.width>gl.getParameter(gl.MAX_TEXTURE_SIZE))throw Error('Unsupported wall texture')
           gl.activeTexture(gl.TEXTURE13)
           this.wallMap=gl.createTexture()
           gl.bindTexture(gl.TEXTURE_2D,this.wallMap)
@@ -2044,23 +2046,27 @@ export class GPU{
           gl.activeTexture(gl.TEXTURE0)
           this.wallReady=true
         }finally{img.close?.()}
-      }).catch(()=>{this.wallRequest=null;this.wallFail=performance.now()})
+      }).catch(()=>{this.wallRequest=null;if(!this.wallAway)this.wallFail=performance.now()})
     return this.wallRequest
+  }
+  releaseScreen(){
+    this.wallAway=true
+    clearTimeout(this.wallRelease);this.wallRelease=0
+    if(this.wallReady){
+      this.gl.deleteTexture(this.wallMap)
+      this.wallReady=false;this.wallMap=this.wallRequest=null
+    }
   }
   trackScreen(cam,view,render){
     const near=cam.place===35||view.some(v=>v.geo.name==='琉璃蟠龙'&&v.level>1)
     if(near){
+      this.wallAway=false;this.wallPlace=cam.place
       clearTimeout(this.wallRelease);this.wallRelease=0
       if(!this.wallRequest&&!this.wallReady&&(!this.wallFail||performance.now()-this.wallFail>30000))
         this.screenTexture().then(()=>{if(this.wallReady)render()})
-    }else if(this.wallRequest&&!this.wallRelease){
-      this.wallRelease=setTimeout(()=>{
-        if(this.wallReady){
-          this.gl.deleteTexture(this.wallMap)
-          this.wallReady=false;this.wallRequest=null
-        }
-        this.wallRelease=0
-      },24000)
+    }else if(this.wallRequest&&!this.wallAway){
+      if(this.wallPlace!==cam.place)this.releaseScreen()
+      else if(!this.wallRelease)this.wallRelease=setTimeout(()=>this.releaseScreen(),24000)
     }
   }
   setRain(cam,visible,strong,time){

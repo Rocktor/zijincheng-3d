@@ -326,8 +326,88 @@ export function throne(g,l){
   }
 }
 
+// Each state room has its own UV layout. Before replacing a completed
+// atlas, keep one of its existing small mip levels on the GPU. This never
+// copies pixels to JS and adds no work or request to the first view.
+// Never cache a packed entry swatch: the two halls in region 8 place
+// different window and carpet samples in its unused corners.
+function rememberSeat(gpu){
+  const {gl,seatRegion:region,seatMap:full,seatWidth:w,seatHeight:h}=gpu
+  if(!full||gpu.seatPrimer||![1,2,3,7,8].includes(region)||!w||!h)return
+  const cards=gpu.seatCards??=new Map()
+  if(cards.has(region))return
+  let level=0
+  while((Math.max(w,h)>>level)>256)level++
+  if(!level||gl.isContextLost())return
+  const fb=gl.createFramebuffer()
+  if(!fb)return
+  // This runs before a scene pass. The scene leaves the default
+  // framebuffer and texture unit zero bound. Do not change its draw FBO.
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER,fb)
+  try{
+    gl.framebufferTexture2D(gl.READ_FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,full,level)
+    if(gl.checkFramebufferStatus(gl.READ_FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)return
+    const tex=gl.createTexture()
+    if(!tex)return
+    gl.activeTexture(gl.TEXTURE15)
+    gl.bindTexture(gl.TEXTURE_2D,tex)
+    gl.copyTexImage2D(gl.TEXTURE_2D,0,gl.RGBA,0,0,w>>level,h>>level,0)
+    textureParams(gl)
+    cards.set(region,tex)
+    // Each card including its mip chain takes at most 349,524 RGBA bytes.
+    if(cards.size>(gpu.low?2:3)){
+      const first=cards.keys().next().value
+      gl.deleteTexture(cards.get(first))
+      cards.delete(first)
+    }
+  }finally{
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER,null)
+    gl.deleteFramebuffer(fb)
+    gl.activeTexture(gl.TEXTURE0)
+  }
+}
+function textureParams(gl){
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE)
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
+  gl.generateMipmap(gl.TEXTURE_2D)
+}
+function dropSeat(gpu){
+  if(gpu.seatMap&&gpu.seatCards?.get(gpu.seatRegion)!==gpu.seatMap)gpu.gl.deleteTexture(gpu.seatMap)
+  gpu.seatMap=null
+  gpu.seatPrimer=false
+}
+function forgetCards(gpu){
+  const cards=gpu.seatCards
+  if(!cards?.size)return
+  if(cards.get(gpu.seatRegion)===gpu.seatMap)dropSeat(gpu)
+  for(const t of cards.values())gpu.gl.deleteTexture(t)
+  cards.clear()
+}
+function switchSeat(gpu,region){
+  if(gpu.seatMap&&gpu.seatRegion===region)return
+  const {gl,seatCards:cards}=gpu
+  const saved=cards?.get(region)
+  if(saved){
+    cards.delete(region)
+    cards.set(region,saved)
+  }
+  if(gpu.seatMap){
+    rememberSeat(gpu)
+    dropSeat(gpu)
+  }
+  if(!saved)return
+  gl.activeTexture(gl.TEXTURE15)
+  gl.bindTexture(gl.TEXTURE_2D,saved)
+  gl.activeTexture(gl.TEXTURE0)
+  gpu.seatMap=saved;gpu.seatRegion=region
+  gpu.seatPrimer=true;gpu.primerHall=0
+}
+
 async function load(gpu,world,region){
   const blob=await resource(region===8?'./assets/harmony-relief.webp?v=af43701092b9':region===7?'./assets/qian-screen.webp?v=359fcf16706e':region===5?'./assets/frame-yangxing.webp':region===6?'./assets/frame-yangxin.webp':region===4?'./assets/yangxinmen.webp':region===3?'./assets/yangxin.webp':region===2?'./assets/huangji.webp':'./assets/carved-seat.webp',r=>r.blob())
+  if(gpu.nextSeat!==region||gpu.gl.isContextLost())return
   let img
   try{img=await createImageBitmap(blob,{premultiplyAlpha:'none',colorSpaceConversion:'none'})}
   catch{
@@ -338,6 +418,7 @@ async function load(gpu,world,region){
 }
 function install(gpu,world,region,img,primer){
   try{
+    if(region!==gpu.nextSeat||gpu.gl.isContextLost())return
     if(region===1&&!contours){
       const canvas=document.createElement('canvas')
       canvas.width=CW;canvas.height=CH
@@ -352,19 +433,14 @@ function install(gpu,world,region,img,primer){
       }
     }
     const gl=gpu.gl
-    if(gl.isContextLost())return
-    if(region!==gpu.nextSeat)return
     if(region===5||region===6)loadBorder(gpu,world,img,region)
     gl.activeTexture(gl.TEXTURE15)
-    if(gpu.seatMap)gl.deleteTexture(gpu.seatMap)
+    dropSeat(gpu)
+    gpu.seatWidth=img.width;gpu.seatHeight=img.height
     gpu.seatRegion=region;gpu.seatMap=gl.createTexture();gpu.seatPrimer=primer
     gl.bindTexture(gl.TEXTURE_2D,gpu.seatMap)
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img)
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE)
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
-    gl.generateMipmap(gl.TEXTURE_2D)
+    textureParams(gl)
     gl.activeTexture(gl.TEXTURE0)
   }finally{img.close?.()}
 }
@@ -376,16 +452,25 @@ export function trackSeat(gpu,world,c,visible,redraw){
   const region=gpu.nextSeat=focus?plateRegion(focus.geo.tablet.i):c.lining?.id===4||c.lining?.id===5?8:c.lining?.id===7?7:c.lining?.id===19?3:c.lining?.id===21?2:c.courtInterior?1:
     !c.lining&&c.span<37&&Math.abs(c.x+109.18)<16&&Math.abs(c.z+162.93)<8.9?4:0
   if(!region||region===1&&!visible.some(m=>m.geo.name==='金漆宝座'||m.geo.name==='蟠龙藻井'||m.geo.name==='宝座前陈设'||m.geo.tablet?.inside)){
-    if(gpu.seatMap&&!gpu.seatTimer)gpu.seatTimer=setTimeout(()=>{
-      gl.deleteTexture(gpu.seatMap);gpu.seatMap=null;gpu.seatTimer=0
+    // Turning around in the same building may uncover the seat again.
+    // Jumping to another site must not pin an entire room in the garden.
+    if(c.place!==gpu.seatPlace){
+      gpu.nextSeat=0
+      if(gpu.seatTimer){clearTimeout(gpu.seatTimer);gpu.seatTimer=0}
+      forgetCards(gpu);dropSeat(gpu)
+      gpu.seatPlace=c.place
+    }else if((gpu.seatMap||gpu.seatCards?.size)&&!gpu.seatTimer)gpu.seatTimer=setTimeout(()=>{
+      forgetCards(gpu);dropSeat(gpu);gpu.seatTimer=0
     },41000)
     return
   }
+  gpu.seatPlace=c.place
   if(gpu.seatTimer){clearTimeout(gpu.seatTimer);gpu.seatTimer=0}
+  switchSeat(gpu,region)
   // Zhonghe and Baohe share one high-resolution image but the two
   // fast views pack their unused regions with different details.
-  if(gpu.seatPrimer&&region===8&&gpu.seatRegion===8&&gpu.primerHall!==c.lining?.id){
-    gl.deleteTexture(gpu.seatMap);gpu.seatMap=null;gpu.seatPrimer=false
+  if(gpu.seatPrimer&&region===8&&gpu.seatRegion===8&&gpu.primerHall&&gpu.primerHall!==c.lining?.id){
+    dropSeat(gpu)
   }
   const inlay=window.palaceArrival?.inlay
   if(!gpu.seatMap&&inlay&&inlay.id===c.lining?.id&&(region===2||region===3||region===8)){
@@ -402,6 +487,6 @@ export function trackSeat(gpu,world,c,visible,redraw){
   if(jobs.has(region)||jobs.size>=2||performance.now()<retries[region])return
   jobs.add(region)
   load(gpu,world,region).catch(()=>{retries[region]=performance.now()+30000}).finally(()=>{
-    jobs.delete(region);redraw()
+    jobs.delete(region);if(gpu.nextSeat)redraw()
   })
 }

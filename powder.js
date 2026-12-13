@@ -82,9 +82,10 @@ function upload(gpu,img){
 // A late consumer can decode its own bitmap even if the primer has
 // already closed its handle. Keep only the small compressed source.
 let study
-async function readImage(tier){
+async function readImage(tier,gpu){
   const read=()=>resource('./assets/post-'+(tier===1?'study':'relief')+'.webp',r=>r.blob())
   const blob=tier===1?await(study??=read().catch(e=>{study=null;throw e})):await read()
+  if(gpu?.postAway)return null
   let img
   try{img=await createImageBitmap(blob,{premultiplyAlpha:'none',colorSpaceConversion:'none'})}
   catch{
@@ -111,14 +112,16 @@ export function prefetchPowder(){
       if(gpu.gl&&!gpu.gl.isContextLost()){
         profile=miniMap(image)
         upload(gpu,image)
-        gpu.postTier=1
+        gpu.postPlace=3;gpu.postTier=1
       }
     }catch{}finally{image.close?.();image=null}
   }
 }
 async function load(gpu,world,tier){
-  const img=await readImage(tier)
+  const img=await readImage(tier,gpu)
+  if(!img)return
   try{
+    if(gpu.postAway||gpu.gl?.isContextLost())return
     if(!profile){
       profile=miniMap(img)
       for(const m of world.loaded)if(m.geo.name===name){
@@ -130,23 +133,28 @@ async function load(gpu,world,tier){
     gpu.postTier=tier
   }finally{img.close?.()}
 }
+function releasePost(gpu){
+  if(gpu.postRelease)clearTimeout(gpu.postRelease)
+  if(gpu.postMap)gpu.gl.deleteTexture(gpu.postMap)
+  gpu.postFields=gpu.postMap=null
+  gpu.postTier=gpu.postRelease=0
+  gpu.postAway=true
+}
 export function trackPowder(gpu,world,cam,visible,redraw){
   const [x,y,z]=cam.eye
   const near=Math.abs(x)<19&&y>7.5&&y<20.81&&z>73&&z<106&&visible.some(v=>v.geo.name===name)
   if(!near){
-    if(gpu.postTier&&!gpu.postRelease)gpu.postRelease=setTimeout(()=>{
-      if(gpu.postMap)gpu.gl.deleteTexture(gpu.postMap)
-      if(gpu.postFields)gpu.postFields=null
-      gpu.postTier=gpu.postRelease=0;gpu.postMap=null
-    },41000)
+    if(!gpu.postAway&&(gpu.postTier||gpu.postTask)&&gpu.postPlace!==cam.place)releasePost(gpu)
+    else if(gpu.postTier&&!gpu.postRelease)gpu.postRelease=setTimeout(()=>releasePost(gpu),41000)
     return
   }
+  gpu.postAway=false;gpu.postPlace=cam.place
   if(gpu.postRelease){clearTimeout(gpu.postRelease);gpu.postRelease=0}
   const gl=gpu.gl
   if(gpu.postTask||gpu.postTier===2||performance.now()<gpu.postRetry)return
   if(gpu.postTier&&(!gl||cam.span>11||navigator.connection?.saveData||gl.getParameter(gl.MAX_TEXTURE_SIZE)<4096))return
   const tier=gpu.postTier?2:1
-  gpu.postTask=load(gpu,world,tier).catch(()=>{gpu.postRetry=performance.now()+30000}).finally(()=>{
-    gpu.postTask=null;redraw()
+  gpu.postTask=load(gpu,world,tier).catch(()=>{if(!gpu.postAway)gpu.postRetry=performance.now()+30000}).finally(()=>{
+    gpu.postTask=null;if(!gpu.postAway)redraw()
   })
 }
