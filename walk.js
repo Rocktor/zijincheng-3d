@@ -14,7 +14,7 @@ export const landings=[
   [0,-151.4,1.5,0,-.138],
   [0,-243.78,2.96,0,-.277],
   [5.82,-277.65,2.96,.218,-.344],
-  [2.17,-359,0,.132,-.165],
+  [-2.765,-359.783,0,-.18,-.137],
   [0,-534.1,0,Math.PI,-.18],
   [433.15,349.08,0,1.5708,-0.17],
   [-433.014,346.51,0,-1.5708,-0.17],
@@ -48,7 +48,7 @@ export const landings=[
   [-221.69,372.621,0,0,-0.145],
   [186.49,362.196,0,0,-0.159],
   [-53.815,-408.772,0.923,0,-0.058],
-  [2.18,-362.481,0,0.16,-0.208],
+  [.094,-364.68,0,.009,-.192],
   [-0.53,-446.77,0,3.141592653589793,-0.137],
   [0,-350.625,0,3.141592653589793,-0.178],
   [-109.172,-150.408,0,0,-0.12],
@@ -93,6 +93,23 @@ class Floors extends Footing{
       if(obj.spout||obj.distant||obj.x+obj.r<X||obj.x-obj.r>R||obj.z+obj.r<Z||obj.z-obj.r>F)continue
       const mesh=this.world.mesh(obj,0),[x0,y0,z0,x1,y1,z1]=mesh.bounds
       if(x1<X||x0>R||z1<Z||z0>F||y1<-.05||y0>14)continue
+      if(obj.courtBarriers)for(const p of mesh.pieces){
+        // Modelled separately for streaming, but their footprints are
+        // solid even before the heavy bronze or its ornament is loaded.
+        const stove=p.name==='天一门青铜香炉',guard=p.name==='獬豸护栏'
+        if(!stove&&!guard&&p.name!=='天一门八方石座')continue
+        const edge=guard?[[.98,1.225],[-.98,1.225],[-.98,-1.225],[.98,-1.225]]:
+          Array.from({length:stove?16:8},(_,j)=>{
+            const a=stove?j*TAU/16:(j+.5)*TAU/8,r=stove?.708:.764
+            return [Math.sin(a)*r,Math.cos(a)*r]
+          })
+        edge.forEach(([x,z],j)=>{
+           let [u,v]=edge[(j+1)%edge.length]
+           walls.push({minX:p.x+Math.min(x,u),maxX:p.x+Math.max(x,u),
+             minZ:p.z+Math.min(z,v),maxZ:p.z+Math.max(z,v),bottom:0,top:stove?4.1:1.012,
+             line:[p.x+x,p.z+z,u-x,v-z]})
+        })
+      }
       const p=mesh.data,bytes=new Uint8Array(p.buffer,p.byteOffset,p.byteLength)
       for(let i=0;i<p.length;i+=21){
         const t=bytes[i*4+23]

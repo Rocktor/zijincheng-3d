@@ -85,7 +85,7 @@ import {rainView as defaultRain} from './shots.js'
    paths.add(f)
  }
  for(const p of [...places,city])assert.ok(paths.has('entry'+p.id+'.bin'),p.name)
- for(const id of ['3i','3d','3c','3f','21i','21h','38p','38l','2j','2k','19i','19u','19t','47j','47k','47w','47e','47v','45c','45y','45f','17b','17j','0n','11n','12n','13n'])assert.ok(paths.has('entry'+id+'.bin'),id)
+ for(const id of ['3i','3d','3c','3f','21i','21h','38p','38l','2j','2k','19i','19u','19t','47j','47k','47w','47e','47v','45c','45y','45f','17b','17j','0n','11n','12n','13n','44m','44a','44d','44x','44l','44y','44o'])assert.ok(paths.has('entry'+id+'.bin'),id)
  console.log('Verified opening scenes',packs.length,'vertices',total)
 }
 // Check what the browser actually opens, independently of the route
@@ -415,7 +415,7 @@ const closeUps={
  '3/14':'檐角走兽','3/15':'垂兽','3/16':'正脊大吻','3/17':'勾头与滴水','3/19':'套兽',
  '3/21':'云龙御路石','3/22':'云龙御路石','3/23':'金漆宝座','3/24':'沥粉贴金云龙柱',
  '3/25':'金漆宝座','3/26':'蟠龙藻井','5/5':'九龙大石雕','5/6':'九龙大石雕',
- '11/2':'故宫博物院题字','10/4':'连理柏','36/2':'垂莲柱','35/0':'琉璃蟠龙'
+ '11/2':'故宫博物院题字','10/4':'人字柏','36/2':'垂莲柱','35/0':'琉璃蟠龙'
 }
 assert.equal(exhibits.length,6)
 assert.ok(hero&&spouts.length>700)
@@ -435,6 +435,68 @@ for(const [i,p] of places.entries()){
   if(i>0&&i<12)assert.ok(route[i-1].z>p.z)
 }
 const world=build(data)
+import {pins as tianyiPins} from './tianyi.js'
+{
+ const gate=world.items.find(o=>o.name==='天一门')
+ const pine=world.items.find(o=>o.name==='门外连理柏')
+ const other=world.items.find(o=>o.name==='人字柏')
+ const wall=world.mesh(gate,2).pieces
+ const all=name=>wall.filter(p=>p.name===name)
+ const bases=all('天一门八方石座')
+ assert.deepEqual(bases.map(p=>Math.sign(p.x)),[-1,1])
+ assert.ok(bases.every(p=>p.z>other.z&&p.z<gate.z))
+ const grid=tianyiPins()
+ assert.deepEqual(grid.map(row=>row.length),[9,9,9,9,9,9,8,7,4])
+ for(const row of grid)for(const [x,y] of row){
+   assert.ok(x>.06&&x<1.9&&y>0)
+   assert.ok(y<2.368||Math.hypot(x,y-2.368)<1.898)
+ }
+ const bronze=all('铜鎏金獬豸')
+ assert.deepEqual(bronze.map(p=>p.auspice.side),[-1,1])
+ assert.equal(all('云鹤琉璃影壁').length,4) // two walls, front and back
+ assert.equal(all('天一门青铜香炉').length,1)
+ const fire=all('天一门青铜香炉')[0]
+ for(const p of bronze){
+   assert.equal(p.gardenCast,'xiezhi')
+   assert.ok(Math.abs(p.y-.667-.707568)<1e-4)
+   assert.ok(Math.abs(p.z+367.478)<.001&&Math.abs(Math.abs(p.x)-4.09)<.001)
+   assert.ok(other.z<gate.z&&gate.z<p.z&&p.z<fire.z&&fire.z<pine.z&&pine.z<places[46].z)
+ }
+ assert.ok(Math.abs(fire.z+361.72)<.001)
+ assert.ok(wall.some(p=>p.name==='绿琉璃仿木椽'))
+ assert.ok(!wall.some(p=>p.name==='飞椽与檐椽'))
+ const roll=all('天一门勾头与滴水').filter(p=>Math.abs(p.z+372.0735)<.006&&p.y>7)
+ assert.equal(roll.reduce((n,p)=>n+p.firedRun.n,0),29)
+ assert.equal(roll.reduce((n,p)=>n+p.firedRun.lips,0),30)
+ assert.ok(all('天一门仰瓦').length>30)
+ const pitch=10.574/30
+ for(const p of roll){
+   assert.ok(Math.abs(p.firedRun.gap-pitch)<.0001)
+   const runoff=world.mesh(p,2).drips
+   assert.equal(runoff.length,p.firedRun.lips)
+   for(const [x,y,z] of runoff){
+      assert.ok(z>-372.029&&z<-371.962&&y>6.71)
+      assert.ok(Math.abs(x/pitch-.5-Math.round(x/pitch-.5))<1e-4,'spout alignment')
+   }
+ }
+ const front=all('匾额 · 天一門')[0]
+ assert.ok(Math.abs(front.y-6.223)<.0001&&Math.abs(front.tablet.h-.651)<.0001)
+ const posts=all('天一门石望柱')
+ assert.equal(posts.length,18)
+ assert.equal(new Set(posts.map(p=>[p.x.toFixed(3),p.z.toFixed(3)].join('/'))).size,posts.length)
+ const bed=world.mesh(pine,2).pieces
+ assert.equal(bed.filter(p=>p.name==='树池云纹望柱').length,6)
+ assert.equal(bed.filter(p=>p.name==='树池如意净瓶').length,18)
+ const player=new Pedestrian(world)
+ for(const [x,z,near] of [[0,fire.z,.94],[4.09,bronze[0].z,1.46],[-4.09,bronze[1].z,1.46]]){
+    assert.ok(player.start(44))
+    Object.assign(player,{x,z:z+2.163,y:.092,yaw:0})
+    player.step(0,3.76)
+    assert.ok(Math.abs(player.z-z-near)<.136,'Blocked at the base '+x+' '+player.z)
+ }
+ console.log('Tianyi gate, pierced screens, clearances, flanking castings, tree beds and court sequence passed.')
+}
+
 import {bridgeLine,bridgeHeight,marker as bridgeMark} from './duanhong.js'
 import {readStone,cubs as bridgeCubs} from './bridge-lions.js'
 import {grove as ancientLocusts} from './grove.js'
@@ -597,8 +659,11 @@ import {qinanGrid as measured,qinRails,qinMouths} from './qinan-plan.js'
  console.log('Qinan structure verified at both tiers of detail: 16 perimeter + 4 inner shafts, 4 omitted. Rear panel, sloping stone, 40 outlets.')
 }
 
-import {decodeCast} from './garden-cast.js'
-for(const [key,size] of [['chengguang',[.8,1.1,1.6]]]){
+import {decodeCast,trackBronzes} from './garden-cast.js'
+const precast16=world.mesh(world.items.find(o=>o.name==='天一门'),2).pieces
+  .filter(p=>p.gardenCast==='xiezhi').flatMap(p=>[1,3].map(l=>world.mesh(p,l)))
+assert.ok(precast16.every(m=>!m.casting))
+for(const [key,size] of [['chengguang',[.8,1.1,1.6]],['xiezhi',[.69,1.35,1.3]]]){
  const z=readFileSync('assets/'+key+'.bin')
  assert.ok(z.length<1100000)
  assert.ok(get('garden-cast.js').includes(createHash('sha256').update(z).digest('hex').slice(0,12)))
@@ -621,6 +686,24 @@ for(const [key,size] of [['chengguang',[.8,1.1,1.6]]]){
    }
  }
  assert.ok(levels[1].index.length>levels[0].index.length*3)
+ // A completed decode must retire every cached approximation even
+ // when both sides of the gate and multiple levels are already built.
+ if(key==='xiezhi'){
+    const e=world.items.find(o=>o.id===44&&o.name==='天一门')
+    const objs=world.mesh(e,2).pieces.filter(p=>p.gardenCast===key)
+    assert.equal(objs.length,2)
+    assert.equal(precast16.length,4)
+    let scheduled=0
+    const cam=camera(aim(44,views(44).findIndex(v=>v[10]?.slug==='bronze'),390,844,world),390,844)
+    trackBronzes(cam,precast16,world,null,()=>scheduled++)
+    await Promise.resolve()
+    assert.equal(scheduled,1)
+    assert.ok(precast16.every(m=>!world.loaded.has(m)&&!m.geo.cache[m.level]))
+    for(const p of objs)for(let level of [1,3]){
+      const tile=world.mesh(p,level)
+      assert.ok(tile.casting===key&&tile.data.length>levels[level===3?1:0].index.length*7)
+    }
+ }
 }
 
 // Measure the actual drawn posts. Test an upward sightline through each
@@ -729,6 +812,27 @@ for(const p of [city,...places]){
     if(choices[j][10]?.kind==='plaque')assert.ok(hit.part.startsWith('匾额 · '),context+' '+hit.part)
     if([0,11,12,13,45].includes(p.id)&&j===roofIndex(p.id))assert.equal(hit.part,'檐角走兽',context)
     const spot=choices[j][10]
+    if(p.id===44){
+      const key=spot?.slug
+      const focus={
+        bronze:'铜鎏金獬豸',fire:'铜鎏金獬豸',claw:'铜鎏金獬豸',westbeast:'铜鎏金獬豸',beard:'铜鎏金獬豸',profile:'铜鎏金獬豸',
+        cypress:'门外连理柏',interlace:'门外连理柏',treebed:'树池如意净瓶',clouds:'云鹤琉璃影壁',feather:'云鹤琉璃影壁',
+        tripod:'天一门青铜香炉',smokewindow:'天一门青铜香炉',ear:'天一门青铜香炉',leg:'天一门青铜香炉',
+        chasing:'天一门青铜香炉',pedestal:'天一门青铜香炉',stonebase:'天一门八方石座',portal:'天一门',
+        rail:'天一门石望柱',voussoir:'天一门',flowerheads:'天一门',goutou:'天一门勾头与滴水',northface:'天一门'
+      }[key]
+      if(focus)assert.equal(hit.part,focus,context+' '+key)
+      if(key==='portal'){
+        // A shot starting on the edge of the pagoda roof could still
+        // see the door at the central ray, so sample the arch as well.
+        for(const x of [-1.21,0,1.21]){
+          const [u,f]=c.project(x,4.736,-373.022)
+          const a=raycast(c,v,u,f)
+          assert.ok(a.distance>c.dist*.68,context+' obstructed by '+a.part)
+        }
+      }
+    }
+
     if(p.id===10&&spot?.kind==='study'){
       const expectation={twins:'双龙戏水栏板',floral:'穿花龙栏板',finial:'龙凤望柱头',fengpost:'龙凤望柱头',steps:'六龙丹陛石',scroll:'六龙丹陛石',porch:'钦安殿前抱厦',crown:'钦安殿宝顶',curb:'行龙砖',censer:'古铜方香炉',eastwing:'东香亭',westwing:'西香亭'}[spot.slug]
       if(expectation)assert.equal(hit.part,expectation,context)
@@ -764,13 +868,14 @@ for(const p of [city,...places]){
     if(spot?.slug==='vat')assert.ok(hit.distance>c.dist*.5,context+' vessel camera clipped')
     if(p.id===20&&j===1)assert.equal(hit.part,'慈宁宫',context)
     if(spot?.kind==='study'){
-      const q={phoenix:'龙凤御路石',fire:'铜鎏金麒麟',paper:'慈宁宫',backgate:'慈宁门',stone:'云龙御路石',flower:'琉璃团花',screen:'琉璃团花',shrine:'鎏金铜亭',burner:'鎏金香炉',
+      const q={phoenix:'龙凤御路石',paper:'慈宁宫',backgate:'慈宁门',stone:'云龙御路石',flower:'琉璃团花',screen:'琉璃团花',shrine:'鎏金铜亭',burner:'鎏金香炉',
         posts:'沥粉贴金云龙柱',plinth:'沥粉贴金云龙柱',scales:'沥粉贴金云龙柱',eastgold:'沥粉贴金云龙柱',talon:'沥粉贴金云龙柱',
         crane:'仙鹤与海水山石',runner:'宝座前陈设',votive:'蓝地珐琅器与曲腿高几',chair:'金漆宝座',
         elephant:'宝象与嵌饰高几',luduan:'甪端香熏与方几',tower:'盘龙香亭',dais:'金漆宝座'}[spot.slug]
       if(q)assert.equal(hit.part,q,context)
       const north={
         19:{smoke:'云纹铜香炉',dial:'立式日晷',poem:'养心殿 · 陈设',cases:'养心殿 · 陈设',stand:'养心殿 · 陈设',lattice:'养心殿'},
+        38:{fire:'铜鎏金麒麟'},
         39:{hood:'养性殿',sash:'养性殿',dial:'养性殿日晷',pines:'东侧白皮松'},
         47:{blooms:'养心门九花',lamp:'养心门方灯'},
         48:{doors:'养性门',studs:'养性门',return:'养性门'}
@@ -869,6 +974,23 @@ for(const [id,j] of [[3,0],[3,3],[1,2],[0,0],[-1,0],[3,22],[3,24],[11,2],[5,5],[
 }
 assert.ok(stabilize({x:999,y:-1,z:999,yaw:0,pitch:-2,span:0,lens:.6}).span>=1.75)
 const walker=new Pedestrian(world)
+// A walker passes through the fork in both directions but not through
+// either bole. Both octagonal stones obstruct a direct approach.
+{
+  const M=walker.map
+  for(let x of [-.048,0,.048])for(let v of [-1,1]){
+    let h=.105
+    for(let i=0;i<=60;i++){
+      h=M.support(x,-383.39+v*(i-30)*.044,h)
+      assert.ok(h!==undefined,'arch path '+x+' '+v+' '+i)
+    }
+  }
+  for(let s of [-1,1]){
+    assert.equal(M.support(.739*s,-383.39,.114),undefined)
+    assert.equal(M.support(5.813*s,-380.111,.079),undefined)
+    assert.ok(M.support(6.405*s,-380.111,.079)!==undefined)
+  }
+}
 // The mountain sprays are fed from the two basins rather than the
 // gravity drains. Their simulated jets must fall back inside the basins.
 {

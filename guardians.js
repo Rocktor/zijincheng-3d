@@ -1,3 +1,4 @@
+import {bronzeMesh} from './garden-cast.js'
 import {smallHead,smallCollar,wovenBall} from './study-lion.js'
 import {seatFiligree} from './gate-inlay.js'
 // Palace guardians, modelled in metres. The two front paws carry quite
@@ -1081,12 +1082,16 @@ function chimera(o,k,side){
  }))
 }
 export function auspice(g,x,y,z,side,kind,s){
- const k=kind==='麒麟',base=(k?.279:.688)*s,cy=base+.994*s
+ const k=kind==='麒麟',base=(k?.279:.688)*s,cy=base+(k?.994*s:.667)
  g.piece('铜鎏金'+kind,x,y+cy,z,2.316*s,0,(m,l)=>{
    m.at(0,-cy,0,0,()=>{
      const H=talismanSeat(m,l,s,k)
-     m.at(0,H,0,0,()=>chimera(clay(m,s,l,true),k,side))
+     m.at(0,H,0,0,()=>{
+       if(!k&&bronzeMesh(m,l,'xiezhi'))return
+       chimera(clay(m,k?s:.591,k?l:0,true),k,side)
+     })
    })
  },1.642*s,1.86)
  g.pieces.at(-1).auspice={side,kind,s}
+ if(!k)g.pieces.at(-1).gardenCast='xiezhi'
 }

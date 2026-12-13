@@ -1,6 +1,6 @@
 # 紫禁城 · 中轴入画
 
-[打开三维故宫](https://rocktor.github.io/zijincheng-3d/) · [雨中三台](https://rocktor.github.io/zijincheng-3d/?weather=rain#taihe/12) · [红墙白雪](https://rocktor.github.io/zijincheng-3d/?weather=snow#qianqingmen/4) · [仙人走兽](https://rocktor.github.io/zijincheng-3d/#taihe/14) · [御路石龙](https://rocktor.github.io/zijincheng-3d/#taihe/22) · [云龙金柱](https://rocktor.github.io/zijincheng-3d/#taihe/24) · [神武门题字](https://rocktor.github.io/zijincheng-3d/#shenwu/2) · [连理柏](https://rocktor.github.io/zijincheng-3d/#garden/4) · [九龙壁](https://rocktor.github.io/zijincheng-3d/#jiulongbi) · [从午门漫游](https://rocktor.github.io/zijincheng-3d/#wumen/walk) · [查看全城](https://rocktor.github.io/zijincheng-3d/#city)
+[打开三维故宫](https://rocktor.github.io/zijincheng-3d/) · [雨中三台](https://rocktor.github.io/zijincheng-3d/?weather=rain#taihe/12) · [红墙白雪](https://rocktor.github.io/zijincheng-3d/?weather=snow#qianqingmen/4) · [仙人走兽](https://rocktor.github.io/zijincheng-3d/#taihe/14) · [御路石龙](https://rocktor.github.io/zijincheng-3d/#taihe/22) · [云龙金柱](https://rocktor.github.io/zijincheng-3d/#taihe/24) · [神武门题字](https://rocktor.github.io/zijincheng-3d/#shenwu/2) · [人字柏](https://rocktor.github.io/zijincheng-3d/#garden/4) · [九龙壁](https://rocktor.github.io/zijincheng-3d/#jiulongbi) · [从午门漫游](https://rocktor.github.io/zijincheng-3d/#wumen/walk) · [查看全城](https://rocktor.github.io/zijincheng-3d/#city)
 
 这是一座可旋转、缩放、步行游览的中文三维沙盘。网页使用原生 ES 模块和 WebGL 2。为避免浏览器拦截本地模块，请从项目根目录运行 `python3 -m http.server 8000`，通过 [本地预览](http://localhost:8000/) 打开。
 
@@ -59,7 +59,7 @@
 | #taihe/chair、#taihe/dais、#taihe/runner | 椅圈、座毯、踏跺与龙毯 |
 | #taihe/votive、#taihe/crane、#taihe/elephant、#taihe/luduan、#taihe/tower | 珐琅、仙鹤、宝象、甪端、香亭 |
 | #baohe/5、#baohe/6 | 保和殿后九龙大石雕、双龙与海水江崖 |
-| #garden/2、#garden/4 | 万春亭、连理柏 |
+| #garden/2、#garden/4 | 万春亭、人字柏 |
 | #shenwu/2 | 神武门外的「故宫博物院」石匾 |
 | #jiulongbi、#jiulongbi/6 | 九龙壁全貌、正中黄龙 |
 | #huangjimen/2 | 皇极门垂莲柱 |
@@ -88,7 +88,7 @@
 
 - 走兽的次序、形象和屋脊构件参考[太和殿殿顶上的大吻及小兽](https://www.dpm.org.cn/building/talk/223489.html)及[太和殿介绍](https://www.dpm.org.cn/show/225724.html)。骑凤仙人单列。十只走兽按龙、凤、狮子、天马、海马、狻猊、押鱼、獬豸、斗牛、行什排列。不同屋顶使用不同的队列长度。没有逐脊逐件测量。
 - 根据[太和殿建筑档案](https://www.dpm.org.cn/explore/building/236465.html)，殿内围绕宝座设六根云龙金柱，上方配置蟠龙藻井。殿前御路和[保和殿后的大石雕](https://young.dpm.org.cn/node/170)分别建模。龙身曲线、鳞纹、云海与边饰由程序绘制，近景按高度生成浮雕网格。
-- [御园赏幽](https://www.dpm.org.cn/classify_detail/253198.html)记录天一门内的连理柏。园中另有[万春亭和千秋亭](https://www.dpm.org.cn/explore/building/236521.html)。一般树木以地图点位或场景布置为基础，枝干、冠层、树种与高度均含推定。
+- [御园赏幽](https://www.dpm.org.cn/classify_detail/253198.html)也称门内这一株为连理柏。本站按《故宫学刊》与古树平台分地点标注。园中另有[万春亭和千秋亭](https://www.dpm.org.cn/explore/building/236521.html)。一般树木以地图点位或场景布置为基础，枝干、冠层、树种与高度均含推定。
 - [皇极门](https://www.dpm.org.cn/explore/building/236451.html)和门前的[九龙壁](https://www.dpm.org.cn/explore/building/236477.html)按相对方位布置。壁上九条龙的表面来自 Francesco Bini 的九张开放许可原照，按照片分段配准，估算浮雕深度并作网格细分。原片与相应改编遵循 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)，详见[署名与逐图链接](CREDITS.html#dragons)。可在两处观察点间直接切换。
 
 螭首位置与望柱共用台基分段。造型参考[博物院藏图](https://img.dpm.org.cn/Uploads/Picture/2020/03/04/s5e5f0a83254d3.jpg)及[雨中螭首](https://p0.itc.cn/images01/20220607/73eb6710df184d368f2da43142ed4de8.jpeg)，均未分发照片。三大殿共享三层台基。其他宫院的排水口依据台基、栏杆与台阶的位置配置。数量与轮廓为示意。落水根据出口初速度及重力估算，未模拟实际降水量或全城水力系统。
@@ -121,7 +121,7 @@
 | figures.js、bronze.js、exhibits.js | 脊兽雕塑、青铜陈设及其近景 |
 | dragon.js、rain.js | 各处台基排水螭首、落水轨迹、飞溅与水面折射 |
 | ceramic.js、eaves.js、chiwen.js、joinery.js | 琉璃雕塑、檐角瓦当、正脊大吻、斗栱和椽头 |
-| arbor.js、pavilion.js | 树干、枝叶群、连理柏、万春亭与千秋亭 |
+| arbor.js、tianyi-garden.js、pavilion.js | 树干、枝叶群、人字柏及连理柏、万春亭与千秋亭 |
 | relief.js、fret.js、court.js | 御路石雕、木石纹饰、明间柱网与梁架 |
 | powder.js、tools/powder.mjs | 云龙柱的高低精度浮线、金箔和柱础 |
 | seat.js、relics.js、coffers.js、domains.js、tools/chasing.mjs | 宝座与座屏、御座陈设、藻井与轩辕镜、材质分区 |
@@ -234,3 +234,19 @@
 进入时先加载可拖动的简化几何，接着加载高精度网格、匾额和材质。高清资源有合并的传输路径和逐文件回退。瓦、针叶与石雕等不依赖书法字稿的材质会提前绘制，上传完成后释放中间像素。
 
 [加载对照试验](docs/performance/README.md)包含同一套 61 处几何上启用七项加载优化前后的原始数据、计时定义和复测方法。模拟 2 Mbps、往返 110 毫秒的 21 组冷开中，首幅模型中位数为 817 毫秒，首次触摸后看到视图变化的中位数为 986 毫秒，后者有 11 次在一秒内。另有[五轮材质预绘对照](docs/performance/texture/README.md)。这些数据只对应记录中的浏览器和构建。手机、网络和设备负载都会影响时间，高清接管另计。
+
+## 天一门内外
+
+从御花园中路向北，依次看[门外连理柏](https://rocktor.github.io/zijincheng-3d/#tianyimen/cypress)、[青铜香炉](https://rocktor.github.io/zijincheng-3d/#tianyimen/tripod)、[铜镀金獬豸](https://rocktor.github.io/zijincheng-3d/#tianyimen/bronze)、[云鹤影壁](https://rocktor.github.io/zijincheng-3d/#tianyimen/clouds)和[南面券门](https://rocktor.github.io/zijincheng-3d/#tianyimen/portal)。点建筑志可对照院方全景。手机点「导览」中的「御花园」，再选「天一门内外」。
+
+- [故宫博物院的建筑档案及正背面照片](https://www.dpm.org.cn/explore/building/236541.html)用于校核券洞、门钉和两侧影壁。[天一門匾](https://rocktor.github.io/zijincheng-3d/#tianyimen/plaque)按细照重绘双栏笔画，卷云、边线和匾心各有厚度。小印只保留可见外缘，背架未核。
+- [勾头与滴水](https://rocktor.github.io/zijincheng-3d/#tianyimen/goutou)的南面圆勾头按正面照片排成 29 枚，中央对正门轴。滴水、仰瓦及钉帽按可见造型推绘。排水从各片滴水末端开始，雨量影响落水密度。正面计数属于目视校核，背面、转角、檐口深度和纹样细节均为估计。
+- [院方天一门全景](https://pano.dpm.org.cn/#/panorama?regionId=63&secondAreaId=105&vpId=3299&sphPicId=1943275791030800384)和[西南侧全景](https://pano.dpm.org.cn/#/panorama?regionId=63&secondAreaId=105&vpId=3774&sphPicId=1943291074428653568)用于判断方位、树池、炉、兽和门的先后关系。木栅、石栏内的树和御路尺度为拟合。[门外的老柏](https://www.bjgswh.com/node/11)和[门内的人字柏](https://rocktor.github.io/zijincheng-3d/#garden/4)分别建模。依[《故宫学刊》御花园考述](https://www.dpm.org.cn/Uploads/File/2024/07/22/u669dd30a7f61c.pdf#page=16)和[北京市古树平台](https://www.bjgswh.com/node/13)区分名称。[门内向北](https://pano.dpm.org.cn/#/panorama?regionId=63&secondAreaId=105&vpId=3679&sphPicId=1943343228891811840)能见到人字柏分跨石路与西侧横枝，[回望门洞](https://pano.dpm.org.cn/#/panorama?regionId=63&secondAreaId=106&vpId=3317&sphPicId=1943330470011981824)补看树结与两侧八方石座。树高、甬路与石座尺寸仍为拟合。
+- [周乾《北京档案》2018 年第 9 期](https://m.fx361.com/news/2018/1023/4391576.html)记有獬豸约长 1.30 米、宽 0.35 米、高 1.35 米。文中未标明测宽部位。模型把宽度用于躯干，四爪外展、火焰鬃、眉卷和须尾为照片拟合。两尊共用雕塑网格，局部鎏金磨损分别生成。
+- 更多记录见[天一门核对录](survey.html#tianyimen)。全景和院方照片用作观察资料。本站不提供全景影像下载。册页内各自列明实测或文献、目视、推定和待核范围。
+
+### 维护与验证
+
+`tianyi.js`、`tianyi-eaves.js`、`tianyi-frame.js`、`tianyi-ding.js` 和 `tianyi-garden.js` 分别控制门体、瓦、匾框、铜炉和树池。更新字形可按 `tools/facsimile.mjs` 的说明安装依赖，用 `QINAN_ONLY=assets/calligraphy.bin node tools/facsimile.mjs photos assets` 仅重建手绘的欽安殿和天一門两方。生成獬豸使用 `python3 tools/xiezhi.py`，依赖 NumPy、SciPy 和 VTK。改动雕塑后同步更新 `garden-cast.js` 内的文件摘要。
+
+浏览器丢失图形上下文时保留当前机位、漫游状态和天气，重建局部画布并转入兼容渲染。低配路径会简化材质与光照。压缩性能记录和重新测试说明见[入口、拖动与像素一致性对照](docs/performance/v15.md)。默认入口三次在一秒内可见拖动结果，包含深层链接的 24 次对照中为 5 次，完整高清接管另计。

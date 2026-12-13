@@ -51,7 +51,10 @@ function miniMap(img){
 function upload(gpu,img){
   const gl=gpu.gl
   if(!gl){
-    // The CPU fallback reuses the coarse height map for directional shading.
+    // Keep the full study height field in the software renderer. The
+    // close view can then relight the gilded plaster at its real aspect.
+    if(gpu.gilding&&profile){gpu.gilding({width:W,height:H,values:profile});return}
+    // The simple fallback reuses the coarse height map for directional shading.
     const pixels=new Uint8Array(256*256*4)
     for(let i=0;i<65536;i++){
       const x=i%256/256,y=(i>>8)/256
@@ -133,6 +136,7 @@ export function trackPowder(gpu,world,cam,visible,redraw){
   if(!near){
     if(gpu.postTier&&!gpu.postRelease)gpu.postRelease=setTimeout(()=>{
       if(gpu.postMap)gpu.gl.deleteTexture(gpu.postMap)
+      if(gpu.postFields)gpu.postFields=null
       gpu.postTier=gpu.postRelease=0;gpu.postMap=null
     },41000)
     return

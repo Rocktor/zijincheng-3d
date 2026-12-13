@@ -1,6 +1,6 @@
 import {clamp} from './geometry.js'
 /** Pointer Events keeps one input path for desktop, pen and touch. */
-export function installControls(canvas,api){
+export function installControls(canvas,api,shortcuts=true){
   const pos=new Map()
   const between=()=>{
     const points=[...pos.values()],a=points[0],b=points[1]||a
@@ -58,6 +58,7 @@ export function installControls(canvas,api){
     api.zoom(Math.exp(clamp(dy*(e.ctrlKey?.004:.0011),-.22,.22)),e.clientX,e.clientY,reuse)
     wheel=t;px=e.clientX;py=e.clientY
   },{passive:false})
+  if(!shortcuts)return
   document.addEventListener('keydown',e=>{
     if(e.ctrlKey||e.altKey||e.metaKey||!api.live()||document.querySelector('dialog[open]'))return
     if(e.key==='Escape'&&api.pov()){api.go(api.ui.id);return}

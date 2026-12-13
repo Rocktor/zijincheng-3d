@@ -209,9 +209,9 @@ export class Interface{
       return btn
     }))
     if(id===10&&idx===4){
-      $('name').textContent='连理柏'
+      $('name').textContent='人字柏'
       $('district').textContent='御花园  ·  天一门内'
-      $('details').setAttribute('aria-label','查看连理柏介绍')
+      $('details').setAttribute('aria-label','查看人字柏介绍')
     }
     const walkButton=()=>{
       const stroll=button('漫游',()=>this.go(id,'walk'),'stroll')
@@ -532,7 +532,7 @@ export class Interface{
     b.append(compare)
     group('飞檐 · 仰看与俯瞰',[['仙人走兽',3,3],['脊上',3,14],['垂兽',3,15],['正脊大吻',3,16],['勾头滴水',3,17],['斗栱',3,18],['套兽',3,19],['彩椽',3,20],['宝顶',4,2]])
     group('皇极门前 · 琉璃',[['九龙壁',35,0],['正龙',35,6],['垂莲柱',36,2]])
-    group('中轴沿线',[['桥拱',1,2],['铜狮',2,2],['丹陛陈设',3,4],['九龙大石雕',5,5],['红墙',6,4],['万春亭',10,2],['连理柏',10,4],['神武门额',11,2]])
+    group('中轴沿线',[['桥拱',1,2],['铜狮',2,2],['丹陛陈设',3,4],['九龙大石雕',5,5],['红墙',6,4],['万春亭',10,2],['人字柏',10,4],['神武门额',11,2]])
     const row=el('div','row')
     row.append(button('返回中轴导览',()=>this.guide(),'outline'),button('雨中寻龙',()=>this.drainage(),'outline'));b.append(row)
   }
@@ -681,7 +681,7 @@ export class Interface{
     const p=entry(id),{a,kind,slug,title}=q
     const b=this.panel(title,p.name+' · '+p.zone)
     if(kind==='plaque'){
-      const status=a.i===10?'欽安殿匾按斜侧与正面照片重绘。两列金字分别起稿，末笔、磨损与右列的细小转折仍属推定。':
+      const status=a.i===32?'按故宫博物院南面近照重绘两列金字和云头漆框。上端方印仅做轮廓，印文、金层厚度和框背尚未核实。':a.i===10?'欽安殿匾按斜侧与正面照片重绘。两列金字分别起稿，末笔、磨损与右列的细小转折仍属推定。':
         a.i>=56?'匾的位置、边框和两种文字的分布参照故宫博物院建筑照片。汉字用霞鹜文楷繁体补绘，右侧笔画只示意轮廓，尚不能据以释读。':a.i>=54?'这块匾按文华殿院内全景定位置和版式，字形用霞鹜文楷繁体补绘，尚未逐笔核定。':a.i>=51?'按承光门全景中可辨的字距和笔形补绘。右列为轮廓示意，不能据以释读。':a.i===50?'按全景中的两列与印位排布，借用養性殿、養心門实拍字形补绘。右列末字尚待核对。':
         [20,21,22,23,26,46,47,49].includes(a.i)?'满、蒙文中的部分笔画按版面推定，暂不能作为文字底本。':
         [0,2,3,5,6,7,8,11,13,18,19,27,31,33,34,35,36,37,38,39,40,41,42,43].includes(a.i)?'根据实景照片提取并整理字形轮廓。':'按照片结合书体字形补绘，细笔和边饰仍待校对。'
@@ -729,6 +729,7 @@ export class Interface{
     group('亭内仰望',[[52,'well','万春亭 · 盘龙'],[53,'ceiling','千秋亭 · 双凤'],[49,'ceiling','澄瑞亭 · 金龙'],[50,'grid','浮碧亭 · 百花']])
     group('山石与水',[[54,'jet','石狮水法'],[54,'relief','盆沿浮雕'],[50,'pool','芙蓉出水'],[49,'pool','单券石桥']])
     group('井亭与铜象',[[61,'sky','井上天窗'],[62,'beam','斑竹彩画'],[45,'kneeling','铜镀金跪象'],[45,'saddle','云龙鞍鞯']])
+    group('天一门内外',[[44,'cypress','门外连理柏'],[44,'tripod','御路铜香炉'],[44,'bronze','门前獬豸'],[44,'clouds','云鹤影壁'],[44,'plaque','天一门匾'],[44,'goutou','勾头与滴水']])
     group('钦安殿',[[10,'twins','双龙戏水'],[10,'steps','六龙丹陛'],[10,'censer','铜方炉'],[10,'crown','盝顶宝顶'],[10,'eastwing','东香亭'],[10,'vat','月台铜缸'],[10,'finial','龙纹望柱'],[10,'fengpost','凤纹望柱']])
     group('中路',[46,44,10,45])
     group('东路',[58,61,52,50,51,60,54])
@@ -804,12 +805,13 @@ export class Interface{
       b.append(row);return
     }
     if(this.id===10&&id===10&&this.idx===4){
-      const body=this.panel('连理柏','御花园  ·  天一门内')
-      body.append(el('p','','天一门与钦安殿之间，两株古柏的树枝在半空相接，隔远看，宛如一个“天”字。把视角压低，再顺着两边的树干向上看，能看出交枝的前后关系。'),
-        el('p','note','树位与交枝造型参考故宫博物院介绍及实景照片，枝干曲线、树冠和周边石栏为示意。'),
-        link('故宫博物院 · 御园赏幽','https://www.dpm.org.cn/classify_detail/253198.html','source'))
+      const body=this.panel('人字柏','御花园  ·  天一门内')
+      body.append(el('p','','朝北看，柏树从甬路两侧的土槽里长出来，在路中央上方合成一干。西侧斜伸出一根低枝，东侧旧枝的切口就在红色树牌下方。穿过两脚之间的空隙，可以望见钦安殿的丹陛。'),
+        el('p','note','故宫《御园赏幽》也称这里的树为连理柏。这里依《故宫学刊》和北京市古树记录，称门内这株为人字柏，门外香炉南边交枝的两树为连理柏。树高、树围与枝条曲线按照片估计。'),
+        link('全景故宫 · 天一门北 ↗',panoUrl('天一门北'),'source'),
+        link('北京市古树文化智慧化平台 · 故宫人字柏','https://www.bjgswh.com/node/13','source'))
       const row=el('div','row')
-      row.append(button('全园',()=>this.go(10),'outline'),button('钦安殿',()=>this.go(10,1),'action'))
+      row.append(button('看门外连理柏',()=>this.go(44,detailIndex(44,'cypress')),'outline'),button('钦安殿',()=>this.go(10,1),'action'))
       body.append(row);return
     }
     if(this.id===id&&id!==3&&rainView({place:id,framing:this.idx})){

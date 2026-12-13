@@ -3,6 +3,7 @@ import {uvAt} from './domains.js'
 import {resource} from './resource.js'
 import {carvedBorder} from './scrollframe.js'
 import {sculpt} from './ceramic.js'
+import {tianyiFrame,mark} from './tianyi-frame.js'
 
 // Indices are persistent and independent of route order. The area outside
 // Shenwumen has a separate, horizontal five-character inscription.
@@ -38,12 +39,13 @@ export function decodeLetters(buffer){
  for(const [id,paths] of found)forms.set(id,paths)
  return count
 }
-export const letterFile='./assets/calligraphy.bin?v=682aca00dfcf'
+export const letterFile='./assets/calligraphy.bin?v=2284579e7a47'
 export const letters=()=>resource(letterFile,async res=>decodeLetters(await res.arrayBuffer()))
 const pierced=i=>[19,21,22,23,34,35,49,50,59].includes(i)
 const isPanel=i=>i>=36&&i<=43&&i!==41||i===48
 const topSeal=i=>[21,22,32,34,36,39,50].includes(i)
 export function pigment(i){
+ if(i===32)return [0x123da9,0xc8a055,0x772419]
  if(i===64)return [0x55628b,0x977d4c,0x8d5641]
  if(i===59)return [0x0c3173,0xe0b35d,0x913020]
  if(i===62)return [0x1a3878,0xd0a462,0x762921]
@@ -85,6 +87,11 @@ export function paintBoard(ctx,i){
    ctx.fill('evenodd')
  }
  if(topSeal(i)&&i!==36){
+   if(i===32){
+      ctx.fillStyle='#926935';ctx.fillRect(104,5.4,48,42.4)
+      ctx.fillStyle='#4f3f33';ctx.fillRect(107,8.2,42,36.8)
+      return
+   }
    ctx.fillStyle=i===36||i===39?'#9c3223':'#d9a34f'
    const w=isPanel(i)?11:34,h=isPanel(i)?32:23
    ctx.fillRect(128-w*.5,8,w,h)
@@ -97,8 +104,8 @@ function relief(g,i,w,h,l){
  const count=forms.get(i)
  if(!count)return
  const gold=pigment(i)[1],ink=gold<0x800000,d=min(w,h)
- const z=min(.032,d*(isPanel(i)?.012:.018))
- const shade=ink?0x1a100e:0x9c5d1f,side=ink?0x372619:0xe7a449
+ const z=min(.032,d*(isPanel(i)?.012:i===32?.0123:.018))
+ const shade=ink?0x1a100e:i===32?0x624124:0x9c5d1f,side=ink?0x372619:i===32?0xae7935:0xe7a449
  const material=ink?M.ink:M.foil
  for(const {rings,xy,triangles:T} of count){
    const points=xy.map(([u,v])=>[w*(u-.5),h*(.5-v),z])
@@ -110,7 +117,7 @@ function relief(g,i,w,h,l){
      for(let j=0;j<N;j++){
        const prev=points[start+(j+N-1)%N],P=points[start+j],next=points[start+(j+1)%N]
        const [x,y]=sub(next,prev),len=hypot(x,y)||.00001,n=[-y/len,x/len,0]
-       const dist=min(d*.0036,.44*hypot(...sub(next,P)),.44*hypot(...sub(P,prev)))
+       const dist=min(d*(i===32?.00195:.0036),.44*hypot(...sub(next,P)),.44*hypot(...sub(P,prev)))
        rim.push([P[0]+dist*n[0],P[1]+dist*n[1],l===3?z-dist*1.21:-.001])
        slope.push(n)
      }
@@ -302,6 +309,7 @@ function cloudFrame(g,l,w,h,id){
 }
 
 function square(g,s,d,i,l){
+ if(i===32)return mark(g,s,d,l)
  const col=isPanel(i)?0xab3420:0xd79836,m=isPanel(i)?M.ink:M.foil
  g.box(0,-s/2,0,s,s,d,col,m,0,true)
  if(l<2)return
@@ -327,7 +335,7 @@ function panel(g,l,i,w,h){
  // Separate substrate, wood sides and gilded lip. The angle applies
  // to the whole assembly, including the lettering and the back braces.
  const rear=inside?-.066:-.136
- g.box(0,-h*.5,rear*Z,w,h,-rear*Z-.002,red,M.vermilion,0,true,.874)
+ g.box(0,-h*.5,i===32?rear*Z*.5:rear*Z,w,h,-rear*Z-.002,red,M.vermilion,0,true,.874)
  const p=(u,v)=>[w*u,h*v,0]
  g.quad(p(-.5,.5),p(.5,.5),p(.5,-.5),p(-.5,-.5),high?ground:C.white,high?M.board:layer(i),[0,0,1,1],1.034,[0,0,1])
  if(high)relief(g,i,w,h,l)
@@ -337,8 +345,8 @@ function panel(g,l,i,w,h){
    const s=w*.03644,T=h*.486,B=h*.245,D=.0041
    g.quad([-s,T,D],[s,T,D],[s,B,D],[-s,B,D],C.white,M.chased,uvAt('seal'),1,[0,0,1])
  }else if(topSeal(i)&&high){
-   const d=inside?h*.172:min(h*.115,w*.152)
-   g.at(0,h*.5-d*.641,.0006,0,()=>{
+   const d=inside?h*.172:i===32?h*.164:min(h*.115,w*.152)
+   g.at(0,h*.5-d*(i===32?.619:.641),.0006,0,()=>{
      const t=min(.007,.01*Z)
      square(g,d,t,i,l)
      if(i===34){
@@ -347,6 +355,7 @@ function panel(g,l,i,w,h){
      }
    })
  }
+ if(i===32)return tianyiFrame(g,l,w,h)
  const dark=0x742421
  if(i===43){
    // The Ren De Da Long tablet has two narrow vermilion rules on

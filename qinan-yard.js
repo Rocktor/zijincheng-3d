@@ -44,7 +44,7 @@ function yardGate(g){
 function enclose(g,v){
  const east=v>0,x=east?19.49:-21.23,front=east?-374.95:-375.47,rear=east?-407.7:-408.29
  const wall=(a,b,h=2.515)=>g.wallSegment(...a,...b,w=>partition(g,w,h,.694,{paint:0xad432e}))
- wall([9.115*v,-376.442],[x,front],2.893)
+ wall([7.543*v,-376.439],[x,front],2.893)
  wall([x,front],[x,gate+1.198])
  wall([x,gate-1.198],[x,rear])
  wall([x,rear],[12.174*v,rear])

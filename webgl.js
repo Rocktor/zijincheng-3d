@@ -1,11 +1,11 @@
-import {emulated,visibility,dimensions,idsVertex,idsFragment} from './coverage.js'
+import {emulated,cachedCoverage,visibility,dimensions,idsVertex,idsFragment} from './coverage.js'
 import {viewTest,shadowTest} from './visibility.js'
 import {resource} from './resource.js'
 import {engraving,carvingSize,styles} from './relief.js'
 import {mantle} from './weather.js'
 import {Rain} from './rain.js'
 import {SZ} from './materials.js'
-import {clamp} from './geometry.js'
+import {clamp,M} from './geometry.js'
 // Orthographic shadow coordinates. +X is east, +Z is south, up is Y.
 function smoothstepJS(a,b,x){const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
 const shared=`
@@ -463,6 +463,27 @@ void main(){
         rough=.221+.22*wear+.085*spot;
       }else base+=vec3(.185,.162,.114)*smoothstep(.912,1.,spot)*.53;
     }else base*=vec3(.947,.98,1.08);
+    if(world.y>5.958&&abs(world.x)<5.53&&abs(world.z+375.13)<3.452&&(m==67.||m==68.||m==1.||m==15.)){
+      // Uneven amber glaze, pale clay on worn edges and patches of old
+      // turquoise. Anchor distress to the mould, with antialiased pores.
+      vec2 plate=vec2(world.x+world.z*.543,world.y-world.z*.971);
+      float blind=1.-smoothstep(.003,.021,length(fwidth(plate)));
+      float flaw=noise(plate*29.2);
+      float mottling=noise(plate*15.8+flaw*.427);
+      float salt=noise(plate*124.4);
+      float scorch=noise(plate*2.23)*.59+flaw*.41;
+      float pit=smoothstep(.584,.766,.41*salt+.39*mottling+.2*flaw);
+      float dry=pit*(.196+.565*blind);
+      vec3 dust=mix(vec3(.357,.276,.22),vec3(.902,.79,.613),mottling);
+      float ochre=smoothstep(-.003,.161,tint.r-tint.g);
+      float darken=1.-smoothstep(.219,.726,scorch);
+      base*=mix(vec3(.894,.949,.927),vec3(.892,.89,.932),ochre);
+      base=mix(base,dust,.056+.183*dry+.11*scorch);
+      base*=1.-darken*(.113+.182*ochre);
+      float toe=smoothstep(.58,.68,scorch)*smoothstep(.55,.83,salt);
+      base+=vec3(.183,.137,.107)*toe*blind;
+      rough=mix(rough,.718,.286+.482*dry);
+    }
     if((m==1.||m==68.)&&tint.r<.263&&tint.b>tint.r*1.426){
       float pigment=luma(base);
       base=mix(base,vec3(.962,1.,1.051)*pigment,.781)+vec3(.037,.043,.043);
@@ -486,6 +507,35 @@ void main(){
     float closeRange=1.-smoothstep(.016,.111,length(fwidth(uv)));
     base=tint*vec3(1.066,1.108,1.155)*(.758+.197*age+.361*roughness+(.284*strands-.336*cut)*closeRange);
     base=mix(base,vec3(.449,.49,.362),lichen*.415);
+    bool fork=abs(world.x)<9.432&&abs(world.z+383.39)<1.314;
+    if((fork||abs(world.x)<2.22&&abs(world.z+356.712)<1.16)&&world.y<7.592){
+      // Old juniper. Pick out a few bleached edges and deep fissures.
+      // The longer seams follow the bark UV, weathering is fixed in metres.
+      vec2 p=vec2(world.x*12.1+world.z*9.76,world.y*4.53-world.x*3.64);
+      float burr=noise(p*.43+.471*age);
+      float ash=noise(p*2.43+1.3*burr);
+      float zone=.293*age+.347*burr+.183*ash+.177*roughness;
+      float split=smoothstep(.588,.738,cut*.279+strands*.321+zone*.4);
+      float fade=smoothstep(.387,.656,zone-.076*roughness+.057*n.y);
+      float bleach=clamp(.293+.753*fade-.347*split,.0,1.);
+      vec3 bone=vec3(.742,.678,.581)*(.852+.245*ash);
+      vec3 live=mix(vec3(.276,.204,.132),vec3(.491,.414,.337),strands);
+      base=mix(base,mix(live,bone,bleach),.533)*(.959+.145*ash-.126*cut);
+      vec2 micro=p*.736+vec2(14.*roughness,2.6*strands);
+      float hole=noise(micro*2.74);
+      base*=1.-.239*smoothstep(.672,.923,hole)*closeRange;
+      if(fork){
+        vec2 q=vec2(uv.x*37.58,uv.y*8.738);
+        float fiber=noise(q+vec2(1.84*roughness+.44*burr,5.731*h));
+        float pale=smoothstep(.599,.826,.52*ash+.28*strands+.2*hole);
+        float fissure=smoothstep(.496,.715,fiber*.779+noise(q*.37)*.221);
+        base=mix(base*vec3(.98,.874,.826),bone,pale*.417);
+        base*=1.+(.174*strands+.149*ash-.443*fissure)*closeRange;
+        n=normalMap(n,uv,vec2((fiber-.5)*.647,.059*(ash-.45)),.634*closeRange);
+      }
+      rough=.749+.16*burr;
+    }
+
     if(tint.r>.66){
       // Pale, flaking bark with soft patches of ochre and grey.
       vec2 p=vec2(world.y*7.24+world.z*3.41,world.x*9.197+world.z*6.03);
@@ -512,6 +562,19 @@ void main(){
       base*=.771+.281*edge+.175*pitting;
       vec3 oxidized=tint.g>tint.r?vec3(.361,.516,.404):vec3(.473,.318,.17);
       base=mix(base,oxidized,rust*.62);
+      if(m==12.&&abs(world.x)<.855&&abs(world.z+361.72)<.861){
+        // A conserved bronze vessel, partly worn back to brown metal.
+        // Occluded recesses and exposed raised rims weather differently.
+        float fleck=noise(world.xz*31.+world.y*vec2(15.,-7.));
+        float oxid=smoothstep(.59,.834,patches+.24*(fleck-.5)+.086*n.y);
+        vec3 copper=mix(vec3(.201,.189,.168),vec3(.389,.35,.297),edge*.7+fleck*.3);
+        vec3 tarnish=mix(vec3(.181,.212,.183),vec3(.293,.374,.324),pitting);
+        vec3 worn=mix(copper,tarnish,oxid);
+        float metal=clamp((tint.r-.31)*5.93,.0,1.);
+        base=(.316*base+.684*worn)*(.843+.209*metal+.154*patches);
+        base=mix(base,vec3(.573,.444,.288)*(.562+.317*edge),metal*.43);
+        rough=.28+.132*oxid+.058*pitting;
+      }
       if(m==12.&&abs(world.x+109.18)<6.&&abs(world.z+173.508)<1.22){
         base=mix(base,vec3(.916,1.,1.022)*luma(base),.641);rough+=.115;
       }
@@ -584,6 +647,7 @@ void main(){
   }
   bool guardian=m>=109.&&m<=115.;
   bool giltLion=m==110.||m==114.||(m==113.||m==115.)&&tint.r>tint.g*1.13;
+  bool gardenXie=m==110.&&abs(abs(world.x)-4.09)<.45&&abs(world.z+367.478)<.697;
   bool gardenElephant=m==110.&&abs(abs(world.x+.24)-7.411)<.931&&abs(world.z+415.61)<.573;
   bool ciBeast=guardian&&giltLion&&abs(abs(world.x+223.44)-3.743)<.97&&abs(world.z+56.946)<1.221;
   bool ningLion=guardian&&giltLion&&abs(abs(world.x-292.62)-3.902)<1.06&&abs(world.z+119.441)<1.22;
@@ -723,6 +787,38 @@ void main(){
     // The pair below Chengguang Gate has broad preserved gilding on
     // the flanks. The face, tips of the trunk and breast fittings show
     // much darker bronze. Keep the corrosion fixed on the sculpture.
+    if(gardenXie){
+      // Dark bronze shows through the fragile gold layer on the muzzle,
+      // chest and tips. Intact patches follow the high relief, not UVs.
+      vec3 q=vec3(abs(world.x)-4.09,world.y-.707,world.z+367.478);
+      float s=sign(world.x);
+      vec2 a=vec2(q.x+s*.827*q.z,q.y-.451*q.z), b=vec2(q.z-.47*q.x,q.y+.155*q.x);
+      float small=1.-smoothstep(.001,.008,length(fwidth(a)));
+      float plane=.327*noise(a*6.252)+.338*noise(b*8.73)+.217*noise(a*24.451)+.118*noise(b*62.51);
+      float dust=mix(.5,.702*noise(a*149.1)+.298*noise(b*353.7),small);
+      float run=noise(b*vec2(59.373,6.59));
+      float throat=(1.-smoothstep(.105,.184,abs(q.x)))*smoothstep(.211,.356,q.z)*(1.-smoothstep(.724,.84,q.y));
+      float lips=smoothstep(.497,.577,q.z)*(1.-smoothstep(.844,.909,q.y));
+      float mane=smoothstep(.989,1.241,q.y)*(1.-smoothstep(.071,.312,q.z));
+      float eye=(1.-smoothstep(.021,.043,length(vec2(abs(q.x)-.077,q.y-.96))))*smoothstep(.435,.506,q.z);
+      float brow=(1.-smoothstep(.021,.047,abs(q.y-1.015)))*smoothstep(.47,.527,q.z);
+      float goldLip=(1.-smoothstep(.007,.026,abs(q.y-.782+.012*pow(abs(q.x)*10.,1.56))))*smoothstep(.559,.603,q.z);
+      float temple=smoothstep(.106,.194,abs(q.x))*smoothstep(.788,.953,q.y)*(1.-smoothstep(.265,.435,q.z));
+      float toes=smoothstep(.141,.197,abs(q.x))*(1.-smoothstep(.067,.186,q.y));
+      float flank=smoothstep(.153,.246,abs(q.x))*smoothstep(.265,.6,q.y);
+      float polish=.153*max(0.,n.y)+.064*abs(n.x)+.072*flank+.047*abs(n.z);
+      float mixGold=.697*plane+.143+.163*(run-.5)+.19*(dust-.5)+polish;
+      mixGold-=.412*throat+.231*lips+.244*mane+.171*eye+.077*toes+.167*temple;
+      mixGold+=.183*brow+.282*goldLip+.041*smoothstep(.68,.88,ao);
+      float foil=smoothstep(.299,.697,mixGold+.255*(ao-1.));
+      vec3 oxide=mix(vec3(.102,.085,.074),vec3(.289,.237,.19),plane);
+      oxide=mix(oxide,vec3(.218,.267,.237),smoothstep(.635,.879,plane+.173*run)*.642);
+      vec3 gold=mix(vec3(.476,.312,.131),vec3(.963,.78,.411),clamp(.017+plane*.779+.329*dust+.143*n.y,0.,1.));
+      base=mix(oxide,gold,foil)*(.853+.221*dust)*clamp(.232+.866*ao,.425,1.);
+      float hairline=smoothstep(.837,.935,noise(a*vec2(500.,10.2)))*small;
+      base*=1.-.214*hairline;
+      rough=.398-.21*foil+.068*dust;
+    }
     if(gardenElephant){
       float s=sign(world.x+.24);
       vec3 q=vec3(s*(world.z+415.61),world.y-.659,7.411-abs(world.x+.24));
@@ -793,6 +889,39 @@ void main(){
     }else{
       rough=m==132.?.535:.611;
       if(m!=131.)base+=vec3(.021,.025,.031)*p;
+    }
+    if(abs(world.x)<.721&&abs(world.y-6.223)<.779&&abs(world.z+372.19)<.327){
+      // Tianyi. The coherent lacquer breaks at different scales on the
+      // panel, on the weather side of the rim and on the lettering.
+      // Fade the thin lines at their screen-space limit.
+      vec2 planeUV=vec2(world.x,world.y+.006*world.z);
+      vec2 cell=planeUV*vec2(12.439,15.161);
+      float distanceToEye=1.-smoothstep(.049,.243,length(fwidth(cell)));
+      float r=noise(cell*.781);
+      float worn=noise(cell*2.179+4.8*r)+.096*noise(cell*9.089);
+      float dust=noise(cell*5.43+worn*2.42);
+      float skim=smoothstep(.423,.697,worn*.57+r*.43+dust*.038);
+      float s=0.;
+      if(distanceToEye>.001){
+        vec2 a=cell+vec2(.169*noise(cell*2.569),.127*noise(cell*4.97));
+        float net=noise(a)+.152*noise(a*3.821)+.093*noise(a*6.785);
+        float cracking=abs(net-.609);
+        s=(1.-smoothstep(.0024,.032,cracking))*distanceToEye;
+        s*=.24+.76*smoothstep(.18,.88,r*.29+dust*.71);
+      }
+      if(m==130.){
+        brass=.389+.112*worn;
+        rough=.48+.139*skim;
+        base*=.935+.13*dust-.238*skim-.28*s;
+        base=mix(base,vec3(.298,.191,.104),.693*distanceToEye*smoothstep(.752,.857,.687*dust+.313*worn));
+      }else if(m==129.||m==132.||signMip){
+        float ground=m==129.?1.:0.;
+        float lift=smoothstep(.639,.824,.518*worn+.208*r+.274*dust);
+        base*=.873+.247*r+.082*dust-.52*s;
+        base=mix(base,mix(vec3(.39,.172,.132),vec3(.318,.416,.583),ground),lift*distanceToEye*.524);
+        base+=vec3(.143,.114,.096)*s*skim;
+        rough=.537+.086*dust;
+      }
     }
   }
   if(m==153.||m>=156.&&m<=163.||m==181.||m==182.||m==193.){
@@ -1116,12 +1245,12 @@ void main(){
     vec3 metal=giltLion?vec3(1.,.713,.335):vec3(.75,.789,.78);
     float lum=smoothstep(.071,.367,tint.r);
     if(mindLion)c+=base*base*(.127+.08*max(0.,n.y));
-    if(gardenElephant||ningLion||ciBeast||mindLion){metal=mix(vec3(.689,.727,.76),vec3(1.,.851,.564),smoothstep(.353,.745,base.r));lum*=.81+.234*base.r;}
+    if(gardenElephant||gardenXie||ningLion||ciBeast||mindLion){metal=mix(vec3(.689,.727,.76),vec3(1.,.851,.564),smoothstep(.353,.745,base.r));lum*=.81+.234*base.r;}
     c+=lum*metal*((.009+F*.052)*sky+(.282*warm+.024*max(0.,d.y))*pow(1.-rough,1.4));
     c+=lum*metal*.012*max(0.,n.y);
     c+=lum*metal*max(0.,d.y)*smoothstep(.18,.33,d.y)*.026*pow(1.-rough,2.);
     c+=base*base*.165*(1.-light)+lum*metal*.16*pow(1.-rough,1.9)*pow(max(0.,dot(d,normalize(vec3(.23,.72,.65)))),13.);
-    if(gardenElephant){
+    if(gardenElephant||gardenXie){
       float polish=smoothstep(.238,.862,base.r);
       float shoulder=1.-smoothstep(.014,.215,abs(d.y-.262));
       vec3 sky=skyShade(d);
@@ -1145,6 +1274,18 @@ void main(){
   if(brass>.5){
     c+=vec3(.037,.038,.024)*pow(1.-view,3.);
     c+=solar*.121*light*pow(spec,48.);
+    if(m==12.&&abs(world.x)<.855&&abs(world.z+361.72)<.861){
+      // Stone paving fills the shadow under the ash pan. Narrow vertical
+      // gaps in the surrounding cypress canopy reflect on the raised lip.
+      vec3 d=reflect(-V,n);
+      float q=pow(max(0.,dot(d,normalize(vec3(.234,.743,.729)))),11.);
+      float u=pow(max(0.,dot(d,normalize(vec3(-.71,.049,.55)))),6.);
+      float fres=.27+.73*pow(1.-view,2.);
+      vec3 cool=mix(vec3(.157,.146,.104),vec3(.204,.248,.295),smoothstep(-.209,.517,d.y));
+      float lift=(.17+.14*n.y+q*.17+u*.079)*(1.-.421*light);
+      c+=base*base*(.177+lift)+cool*fres*(.139+q*.53+u*.42)*(.661+.22*ao);
+      c+=vec3(.044,.039,.032)*u*(.908-rough);
+    }
   }
   if(m==20.||((m>=65.&&m<=66.)||m==194.))c+=base*vec3(.041,.073,.013)*pow(max(0.,dot(-V,L)),3.);
   if(m==14.){
@@ -1495,6 +1636,24 @@ function specialize(source,materials){
     .replace(/\bm(==|!=|>=|<=|<|>)(\d+)\.(?!\d)/g,(s,op,k)=>
       fold(s,m=>op==='=='?m===+k:op==='!='?m!==+k:op==='>='?m>=+k:op==='<='?m<=+k:op==='>'?m>+k:m<+k))
 }
+// Split only the submissions, never the source mesh or its level.
+// Non-indexed gl_VertexID includes the first vertex of drawArrays, so
+// the coverage pass keeps the original triangle IDs and winding order.
+const sectionWords=96*21
+function sections(d){
+  const out=[]
+  for(let j=0;j<d.length;j+=sectionWords){
+    let x=Infinity,y=x,z=x,X=-x,Y=X,Z=X
+    const end=Math.min(j+sectionWords,d.length)
+    for(let i=j;i<end;i+=7){
+      x=Math.min(x,d[i]);y=Math.min(y,d[i+1]);z=Math.min(z,d[i+2])
+      X=Math.max(X,d[i]);Y=Math.max(Y,d[i+1]);Z=Math.max(Z,d[i+2])
+    }
+    // The tiled rolls can be displaced downward by 13 cm.
+    out.push([x,y-.13,z,X,Y,Z])
+  }
+  return out
+}
 export class GPU{
   constructor(canvas,gl,assets,images){
     this.canvas=canvas;this.gl=gl
@@ -1607,7 +1766,7 @@ export class GPU{
     if(old)gl.deleteTexture(old)
     gl.activeTexture(gl.TEXTURE0)
   }
-  draw(mesh,depthOnly=false){
+  draw(mesh,depthOnly=false,clip){
     const gl=this.gl
     if(!mesh.buffer){
       mesh.buffer=gl.createBuffer()
@@ -1619,7 +1778,22 @@ export class GPU{
       gl.vertexAttribPointer(3,4,gl.UNSIGNED_BYTE,false,28,24)
       for(let i=0;i<4;i++)gl.enableVertexAttribArray(i)
     }else gl.bindVertexArray(mesh.vao)
-    gl.drawArrays(gl.TRIANGLES,0,mesh.data.length/7)
+    const count=mesh.data.length/7
+    if(!clip||mesh.data.length<sectionWords*2||!this.occlude){
+      gl.drawArrays(gl.TRIANGLES,0,count)
+      return
+    }
+    const boxes=mesh.ranges??=sections(mesh.data)
+    let start=-1
+    for(let i=0;i<boxes.length;i++){
+      if(clip(boxes[i])){
+        if(start<0)start=i*(sectionWords/7)
+      }else if(start>=0){
+        gl.drawArrays(gl.TRIANGLES,start,i*(sectionWords/7)-start)
+        start=-1
+      }
+    }
+    if(start>=0)gl.drawArrays(gl.TRIANGLES,start,count-start)
   }
   uniforms(shader,cam,invert){
     const {p,u}=shader,gl=this.gl
@@ -1857,11 +2031,11 @@ export class GPU{
       gl.useProgram(this.depth.p);gl.uniform3fv(this.depth.u.rect,rect);gl.uniform3fv(this.depth.u.skyDir,sun)
       gl.uniform1f(this.depth.u.rollFade,this.rollFade)
       gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.08,1.)
-      for(const m of casters)if(!m.geo.leaves)this.draw(m,true)
+      for(const m of casters)if(!m.geo.leaves)this.draw(m,true,projects)
       const p=this.leafDepth
       gl.useProgram(p.p);gl.uniform3fv(p.u.rect,rect);gl.uniform3fv(p.u.skyDir,sun)
       gl.uniform1i(p.u.diffuse,0)
-      for(const m of casters)if(m.geo.leaves)this.draw(m,true)
+      for(const m of casters)if(m.geo.leaves)this.draw(m,true,projects)
       gl.disable(gl.POLYGON_OFFSET_FILL);gl.bindFramebuffer(gl.FRAMEBUFFER,null)
     }
     if(this.wet||this.snow)this.shelter(cam,visible,this.dusk+' '+this.rollFade+' '+visible.filter(t=>t.geo.cast&&!t.geo.leaves).map(t=>t.geo.key*4+t.level).sort((a,b)=>a-b).join(','))
@@ -1875,7 +2049,12 @@ export class GPU{
     this.mirrorLevel=floor?8.48:garden?.095:river>0?-1.04:0
     const underSky=cam.pitch+.54/cam.lens>0||cam.eye[1]<1
     const mirror=cam.courtInterior?(floor?1:0):garden?(underSky?1:0):river>0?river:puddles
-    const ref=mirror?this.target('reflection',Math.max(1,Math.round(W*.422)),Math.max(1,Math.round(H*.422)),4):null
+    // With the river plane at -1.04, only material 14 can sample the
+    // reflection. The floor and puddle branches use different planes.
+    // Main-pass coverage already accounts for cutouts and occlusion.
+    const dryRiver=mirror&&this.mirrorLevel===-1.04&&this.occlude&&
+      cachedCoverage(this,cam,visible,W,H)?.materials?.[M.water]===0
+    const ref=mirror&&!dryRiver?this.target('reflection',Math.max(1,Math.round(W*.422)),Math.max(1,Math.round(H*.422)),4):null
     if(ref)this.pass(cam,visible,ref,true,0)
     const target=this.target('output',W,H,6)
     this.pass(cam,visible,target||{w:W,h:H,fb:null},false,ref?mirror:0)

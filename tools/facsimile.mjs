@@ -47,7 +47,6 @@ const panels=[
  [21,'c22-16',1920,rect(958,414,1009,485),'hue',-1,1.34,0.017,55],
  [27,'c27-0',1920,[633,610,1461,600,1465,1777,622,1788],'light',164,1.3,0.035,55],
  [31,'c31-152',1920,[970,565,1032,577,1018,685,952,676],'light',180,1.68,0.018,25],
- [32,'c31-134',1920,[619,878,1057,889,1046,1392,607,1382],'light',89,1.57,0.023,38],
  [33,'c20-3',1920,[698,590,1275,590,1293,1503,675,1503],'light',181,.94,.008,7],
  [35,'c31-132',1920,[543,315,1445,308,1470,632,550,643],'light',174,1.21,.016],
  [36,'c36-12',1920,[280,550,1652,553,1645,991,278,990],'inverse',125,1.12,.031],
@@ -207,7 +206,7 @@ function iso(arr,w,h){
 // an open photograph. These are identified in the on-site catalogue.
 const glyphs=new Map()
 const availableFont=process.env.WENKAI||join(input,'LXGWWenKaiTC-Regular.ttf')
-const wen=opentype.loadSync(availableFont)
+const wen=process.env.QINAN_ONLY?null:opentype.loadSync(availableFont)
 function move(paths,l,t,w,h){
  return paths.map(({count,xy,caps})=>({count,caps,xy:xy.map((v,i)=>round(clamp((i%2?t:l)*65535+v*(i%2?h:w),0,65535)))}))
 }
@@ -406,8 +405,7 @@ const gong=[
 // terminals from a pen drawing, keeping the breaks between the three
 // sections of the right column. Registration is against c31-149. Drawn
 // boundaries are interpretive, including the thickness of the gold leaf.
-function qinanBrush(){
- const W=921,H=1161
+function penSurface(W,H,L,T,K){
  const field=new Float32Array(W*H).fill(-1)
  // Straight brush cuts can meet rounded turns without dropping a serif
  // from the contour. Combine overlapping strokes before triangulation.
@@ -422,7 +420,7 @@ function qinanBrush(){
          P.push([X*u*u+2*x*t*u+a*t*t,Y*u*u+2*y*t*u+b*t*t])
        }
     }
-    const path=P.map(([x,y])=>[(x-30)*2,(y-27)*2])
+    const path=P.map(([x,y])=>[(x-L)*K,(y-T)*K])
     for(let y=2;y<H-2;y++){
       const xs=[]
       for(let j=0;j<path.length;j++){
@@ -435,6 +433,47 @@ function qinanBrush(){
       }
     }
  }
+ return {field,nib}
+}
+
+// Tianyimen. Hand-set profiles of both columns, registered against the
+// south elevation detail at https://www.dpm.org.cn/explore/building/236541.html .
+// The mark at the crest is a separate physical inset. No image is embedded.
+// Co-ordinates preserve the different strokes and off-centre terminals.
+function tianyiBrush(){
+ const W=1551,H=1746
+ const {field,nib}=penSurface(W,H,344,599,5)
+ // 天. Long lower crossbar turns into the sweeping left leg. The upper
+ // stroke has an ascending right tip, with a small nick at the join.
+ nib([[378.8,643.2],[395.8,640.8,412.6,640.3],[418.2,636.9],[424.3,642.3,425.5,649.2],[422.8,653.1,416.5,653.2],[403.6,652.2,396.8,655.7],[386.3,658.4]])
+ nib([[389,654.8],[399.9,655.9,409.8,664.6],[406.7,672],[410,682.4,404.1,696.1],[398.7,705.4,384.3,715.7],[371,726.7,354.3,723.6],[374.3,714.4,383.6,701.2],[396.8,680,389,654.8]])
+ nib([[374.5,669.6],[386.6,666.5,414.1,664.2],[420.1,663.2],[427.1,668.4,427.3,674],[426.1,679.4],[409.2,678.1,391.4,683.1],[383.9,683.6],[380,681.7]])
+ nib([[398.1,689.7],[407.3,684.2],[412.2,694.4,426.1,704.2],[444.8,719.5,454.3,724.8],[440.6,728.1,429.3,729.9],[422.7,728,413,715.2],[406.8,707.7,398.1,694.8]])
+ // 一. Broad swell, then a tapered return at the thumb of the brush.
+ nib([[364.8,780.7],[383.7,777.5,405,775.9],[423.8,773.6,435.7,772.8],[442.1,773.4,447.5,784.7],[446,792,437.6,790.9],[422.1,787.2,402.4,788.1],[384,789.5,374,795]])
+ // 門. Independently set stiles and four open counters.
+ nib([[368.8,844.6],[384.1,841.6,392.2,837.6],[399.8,840.4,403,845.5],[401.3,860.1,401,875.5],[389.5,877.2,382.9,881.5],[378.7,903.2,376.2,925.1],[374.4,930.8,371.6,928.6],[365.5,926.1,362.3,920.4],[367.5,904.4,369.5,885.3],[371.4,862.1,368.8,844.6]])
+ nib([[380,854.9],[388.1,852.3],[387.2,857.9],[381.2,861.2]],true)
+ nib([[381.1,869.1],[388.5,865.4],[388.2,870.4],[381.8,875.2]],true)
+ nib([[410.5,842.1],[429.2,838.3,438,834.7],[442.7,836.4,445.7,842.1],[444.4,870.7,446.6,909.7],[448.1,929.5,446.3,934.5],[441.5,940.8,431.2,931.6],[432.5,903,431.9,873.7],[419.4,875.7,413.2,875.3],[411.4,866.3]])
+ nib([[423.6,847.5],[431.3,846.5],[431.2,852.6],[424.3,853.6]],true)
+ nib([[424.1,861.6],[431.9,860.9],[431.8,867.4],[424.4,867.3]],true)
+ // Right column. Front contours only. No invented translation or
+ // missing seal-script strokes are inferred from compressed pixels.
+ nib([[549.7,664.4],[565.8,656.5],[562.2,642.3,574.6,632.3],[585.9,627.1],[595.7,636,599.9,649.7],[602.1,660.1,588.6,663.2],[576.4,665.3],[580,672.6,576.3,680.5],[580.4,693.2,578.4,695.4],[581.1,700,580.3,743.9],[565.8,740.6],[567,720.3,566.5,706.2],[556.8,716.3,549,719.9],[542.5,724.3,536.5,717.3],[533.9,711.3,536.8,699.8],[541.7,708,546,707.6],[550.6,708.1,565.9,694],[565.1,682.5],[554.6,696.8],[541.2,689.9],[545,684.1,563.5,671.5]])
+ nib([[577,652.4],[575.4,644.7,583.9,641.9],[589.4,647.4,586.5,651],[582,652.3,577,652.4]],true)
+ nib([[552.8,733.8],[566.8,725.2],[575.3,741.9],[602,749.6,626,757.3],[642.3,762.3,654,764.2],[637.7,775.3],[622.5,771.3,610,766],[578.6,755.2,554.4,753.1],[563.6,739.8]])
+ nib([[578.8,765.4],[590.2,766.1,593.3,776.3],[593.1,784.3,581.3,789.8],[587.3,793.3,585.9,797.1],[599.6,796.4,602.9,810.7],[602.8,820,593,829.4],[578.4,842.4,565.9,834],[582,830.6,589.2,815.7],[591.4,808.6,583.9,808.6],[575,808.1,574.6,822.4],[570.4,819.9],[566.2,822.6],[551.7,816.2],[565,805.6,575,802.7],[568.7,798.6],[555.4,794.7],[572.9,782.6,578.2,774.1],[580.2,771.6,578.8,765.4]])
+ nib([[547.2,884.7],[559.5,873,566.7,864.8],[569,857,564.1,852.6],[575.4,852.6,581.1,858.6],[594.5,846.6,604.3,855.4],[611.1,861.2,610.7,879.3],[611.1,892.4,616.3,896.7],[604.7,897.4,600.7,893.9],[596.5,889,596.2,873.2],[595.7,861.3,588.6,865.7],[581.2,870.1,574.9,877.3],[582.3,885.5,575.6,888.5],[583,897.6,580.3,905.1],[633.8,910.2,653.2,912.7],[638.7,926.2],[597.1,920.3,550.8,918.9],[563.5,903.2],[548.6,899.8],[559.2,888.6]])
+ nib([[582.7,889.2],[584.7,880.6,592,881.2],[597.6,886.9,595.2,894.7],[587.4,901.1,583.9,894.2]])
+ nib([[587.2,890.3],[588.6,885.9,591.8,889.1],[592.7,893.2,588.7,893.3]],true)
+ return cast(iso(soften(field,W,H,1.27),W,H),W,H,21,32)
+}
+
+// Qin'an. Both tablets use the same quadratic pen and winding test.
+function qinanBrush(){
+ const W=921,H=1161
+ const {field,nib}=penSurface(W,H,30,27,2)
  // 欽. The left component is narrower and set slightly lower.
  nib([[63,159],[105,101,118,65],[144,73,146,91],[161,97],[160,117],[131,105],[90,150,63,159]])
  nib([[94,129],[120,113,134,114],[155,119,142,135],[117,140,107,147]])
@@ -519,7 +558,7 @@ function finalize(){
    sample(9,0,0,.48,.325,.085,.055,.355,.269),character('寧',.075,.369,.351,.285),narrow(.079,.691,.33,.258),
    sample(9,.53,0,.47,.68,.56,.052,.392,.584),
    sample(6,.555,.689,.445,.311,.701,.725,.271,.222))
- set(32,character('天',.062,.082,.285,.246),character('一',.07,.485,.278,.046),narrow(.063,.691,.272,.274),sub(32,.502,.051,.478,.922))
+ set(32,tianyiBrush())
  set(44,character('武',.356,.079,.298,.224),character('英',.377,.405,.264,.245),gate(.38,.721,.247,.247))
  set(46,row('澄瑞亭',[[.044,.032,.471,.247],[.073,.346,.367,.248],[.075,.662,.365,.291]]),trace(chengrui,.513,.037,.429,.931))
  set(47,row('浮碧亭',[[.113,.043,.376,.271],[.104,.355,.353,.265],[.112,.662,.346,.285]]),trace(fubi,.513,.038,.418,.94))
@@ -754,7 +793,7 @@ async function proof(list){
  await sharp(Buffer.from(svg)).jpeg({quality:93}).toFile(process.env.PROOF)
 }
 mkdirSync(dest,{recursive:true})
-// Rebuild just the Qin'an tablet against an existing, already validated
+// Rebuild only the Qin'an and Tianyimen tablets against an existing, already validated
 // book. This permits a standalone adjustment without the large photo archive.
 if(process.env.QINAN_ONLY){
  const b=readFileSync(process.env.QINAN_ONLY)
@@ -773,6 +812,7 @@ if(process.env.QINAN_ONLY){
  }
  if(z!==b.length||!glyphs.has(10))throw Error('incomplete book')
  glyphs.set(10,qinanBrush())
+ glyphs.set(32,tianyiBrush())
 }else for(const entry of panels){
  const {field,W,H}=await extract(entry),id=entry[0]
  const data=cast(iso(field,W,H),W,H,entry[8],id)

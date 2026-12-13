@@ -84,12 +84,21 @@ export class World{
   }
   mesh(obj,level){
     if(!obj.cache[level]){
-      const m=new Mesh(Math.min(level,2))
+      // A tray of small roof ornaments otherwise allocates a 252kB
+      // scratch array for each piece. A builder borrows the staging
+      // array exclusively. Clear the slot before any nested build.
+      const scratch=this.staging
+      this.staging=null
+      const m=new Mesh(Math.min(level,2),384,scratch)
       m.macro=level===3
       m.roomOnly=level===4
       obj.make(m,m.level)
       const data=m.finish()
-      const mesh={data,level,blocks:m.blocks,drips:m.drips,markers:m.markers,geo:obj,stamp:this.frame,bounds:bounds(data),buffer:null}
+      // finish() returned a private, exact-size copy. Any retained
+      // closure captures the completed mesh, never the next writer.
+      this.staging=m.data.byteLength<=2097152?m.data:scratch
+      m.data=data;m.words=new Uint32Array(data.buffer);m.bytes=new Uint8Array(data.buffer)
+      const mesh={data,level,casting:m.casting,blocks:m.blocks,drips:m.drips,markers:m.markers,geo:obj,stamp:this.frame,bounds:bounds(data),buffer:null}
       mesh.pieces=m.pieces.map(p=>({...p,id:p.owner??obj.id,cast:obj.cast,cache:[],key:this.serial++,host:mesh}))
       this.loaded.add(mesh)
       obj.cache[level]=mesh;this.bytes+=data.byteLength

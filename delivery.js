@@ -153,6 +153,7 @@ export function launch(packetPath,folioPath,workerPath,sha){
     function attach(){
       if(attached)return
       attached=true
+      $('interface').inert=true
       document.body.classList.add('ready')
       const next=document.createElement('script')
       next.id=runtime.id;next.type='module';next.src=runtime.dataset.src

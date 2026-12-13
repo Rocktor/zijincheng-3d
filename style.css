@@ -87,6 +87,10 @@ footer a{font:12px/18px Arial,sans-serif;letter-spacing:.015em;text-decoration:n
 #notice{position:absolute;left:50%;top:15%;transform:translateX(-50%);font-size:14px;text-align:center;color:var(--cream);background:#141a19d9;border-radius:10px;padding:9px 18px;max-width:min(92%,560px);pointer-events:none}
 #loading{display:flex;justify-content:center;align-items:center;background:radial-gradient(ellipse at center,#394845,#172121 70%);opacity:1;transition:opacity .42s;pointer-events:none}
 #loading.gone{opacity:0}
+body.recovering #loading{z-index:303;transition:none;pointer-events:auto}
+body.recovering .hud{visibility:hidden}
+.loader span{max-width:92vw}
+#retry{min-height:44px}
 .loader{display:grid;justify-items:center;text-align:center;color:var(--gilt);gap:17px}
 .loader svg{width:154px}
 .loader div{font:46px/1 Brush,var(--serif);letter-spacing:.12em;text-indent:.12em;color:var(--cream)}

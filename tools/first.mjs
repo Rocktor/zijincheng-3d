@@ -562,6 +562,36 @@ function clip(A,B,C,near){
   }
   return points
 }
+// Optional numerical accelerator for the exact depth scanline below.
+// Keep the JavaScript implementation when Wasm is blocked, unavailable,
+// or memory cannot be reserved. No work is scheduled on the GPU path.
+let rasterCode
+function nativeLines(base,detail,data){
+  try{
+    rasterCode??=new WebAssembly.Module(Uint8Array.from('__CPU_RASTER__'.match(/../g),v=>parseInt(v,16)))
+    const state={}
+    const {m,r,p}=new WebAssembly.Instance(rasterCode,{e:{c:i=>state.clip(i)}}).exports
+    const levels=detail?[base,detail]:[base]
+    let bytes=4194368+data.byteLength
+    for(const list of levels)for(let k=1;k<list.length;k++)bytes+=list[k].data.byteLength
+    m.grow(Math.ceil(bytes/65536))
+    const raw=new Uint8Array(m.buffer)
+    const tiles=new Uint32Array(m.buffer,4194304,16)
+    let at=4194368,j=0
+    // Retain only one copy of the texture pyramid and positions.
+    // The near-plane clipper and the plain JS fallback share these views.
+    for(const list of levels)for(let k=1;k<list.length;k++){
+      const image=list[k],end=at+image.data.byteLength
+      tiles[j++]=at;tiles[j++]=image.width
+      raw.set(image.data,at)
+      list[k]={address:at,width:image.width,data:raw.subarray(at,end)}
+      at=end
+    }
+    raw.set(data,at)
+    return Object.assign(state,{r,p,start:at,end:at+data.byteLength,vertices:raw.subarray(at,at+data.byteLength),
+      colour:new Uint8ClampedArray(m.buffer,0,2097152),z:new Float32Array(m.buffer,2097152,524288)})
+  }catch{}
+}
 // A CPU raster path for machines whose "WebGL" is itself an emulation.
 // Use the same triangles, near-plane clipping, perspective and depth buffer.
 // The handover to the full scene does not change the selected renderer there.
@@ -595,7 +625,9 @@ function raster({data,size,pos:origin,scale,card,picture},sheet,horizon){
     horizon=sky
   }
   const ctx=el.getContext('2d',{alpha:false,willReadFrequently:true})
-  const points=new Int16Array(data.buffer)
+  const kernel=nativeLines(base,detail,data)
+  if(kernel)data=kernel.vertices
+  const points=new Int16Array(data.buffer,data.byteOffset,data.byteLength/2)
   let depth
   box.classList.add('cpu')
   sheet.close();picture?.close()
@@ -603,7 +635,9 @@ function raster({data,size,pos:origin,scale,card,picture},sheet,horizon){
     const factor=min(1.21,devicePixelRatio||1,Math.sqrt(423000/(el.clientWidth*el.clientHeight)))
     const w=max(1,round(el.clientWidth*factor)),h=max(1,round(el.clientHeight*factor))
     if(w!==el.width||h!==el.height){el.width=w;el.height=h}
-    if(!depth||depth.length!==w*h)depth=new Float32Array(w*h)
+    const fast=w*h<=524288&&kernel
+    if(fast){depth=fast.z;depth.fill(0,0,w*h)}
+    else if(!depth||depth.length!==w*h)depth=new Float32Array(w*h)
     else depth.fill(0)
     const dist=span*lens,f=h*lens,cx=w*.5,cy=h*vp,near=max(.05,dist*.0017)
     const co=cos(yaw),si=sin(yaw),U=cos(pitch),V=sin(pitch)
@@ -622,6 +656,7 @@ function raster({data,size,pos:origin,scale,card,picture},sheet,horizon){
       ctx.restore()
     }
     const img=ctx.getImageData(0,0,w,h),rgb=img.data
+    if(fast)fast.colour.set(rgb)
     const A=[],B1=[],C=[]
     let R,G,B,surface,tileX,tileY,material
     function project(q,i){
@@ -657,6 +692,8 @@ function raster({data,size,pos:origin,scale,card,picture},sheet,horizon){
       const filtered=tile===detail&&mip<2
       const lit=material===0&&p[5]>0&&!snow&&!wet&&q[5]!=null&&r[5]!=null
       const left=lit?q[5]/p[5]-1:0,right=lit?r[5]/p[5]-1:0
+      if(fast)return fast.r(minX,maxX,minY,maxY,w,atlas.address+offset,stride,size,mask,+filtered,
+        X,Y,u,v,U,V,det,ds,dj,a,b,k,l,o,t,Z,w0,w1,left,right,R,G,B,dist>800?.05:.76)
       // A projected thin facet can cover a large bounding rectangle. Clamp
       // each scanline to its three half-planes before the depth test.
       // Slopes equal to zero reject a whole row or impose no bound.
@@ -698,9 +735,9 @@ function raster({data,size,pos:origin,scale,card,picture},sheet,horizon){
         }
       }
     }
-    for(let i=0;i<size*8;i+=24){
+    function triangle(i){
       project(A,i);project(B1,i+8);project(C,i+16)
-      if(max(A[2],B1[2],C[2])<near)continue
+      if(max(A[2],B1[2],C[2])<near)return
       const j=i*2+10,m=data[j+3],ny=data[j+4]/255
       const k=wet||snow?.76+ny*.11:data[j+5]/224
       R=data[j]/255*k;G=data[j+1]/255*k;B=data[j+2]/255*(k+.021)
@@ -717,6 +754,14 @@ function raster({data,size,pos:origin,scale,card,picture},sheet,horizon){
         for(let j=2;j<a.length;j++)tri(a[0],a[j-1],a[j])
       }
     }
+    if(fast){
+      fast.clip=triangle
+      try{
+        fast.p(w,h,fast.start,fast.end,base[0],detail?.[0]||0,card,+wet,+snow,+dusk,
+          eyeX,eyeY,eyeZ,co,si,U,V,f/scale,scale,near,cx,cy,dist>800?.05:.76)
+      }finally{fast.clip=null}
+      rgb.set(fast.colour.subarray(0,rgb.length))
+    }else for(let i=0;i<size*8;i+=24)triangle(i)
     ctx.putImageData(img,0,0)
     const shade=ctx.createLinearGradient(0,0,0,h)
     shade.addColorStop(0,'#070f165f');shade.addColorStop(.21,'transparent')
@@ -911,6 +956,7 @@ async function prepare(){
     get revision(){return revision},
     get exact(){return exact||!!landing},
     finish,
+    recovering(){status.textContent='正在恢复高清视角'},
     failed(){status.textContent='高清资源加载中断';$('resume').hidden=false;$('resume').onclick=()=>location.reload()}
   }
   performance.mark('entry-drawn')

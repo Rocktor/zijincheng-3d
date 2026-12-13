@@ -1,5 +1,4 @@
 import {C,M,norm,add,mul,sub,cross,sides,TAU,clamp,mix,rng,lerp} from './geometry.js'
-import {rail} from './stone.js'
 const soil=0x684d39
 const bark=[0x75604c,0x665140,0x665546,0x745849,0x5c4e41,0x766455,0x6f6554]
 const needle=[0x305343,0x325a46,0x40654a,0x405b3d,0x3d6239,0x526f43,0x627e47,0x798d55]
@@ -92,20 +91,20 @@ export function spray(g,p,w,h,a,tone,pine,l){
     fan(g,add(p,rad(a-1.413,w*.593,-h*.116)),w*.471,h*.487,a+1.88,.894,c,pine,1.04)
   }
 }
-export function roots(g,r,a,c,n=7,old=false){
+export function roots(g,r,a,c,n=7,old=false,limit=Infinity){
   for(let i=0;i<n;i++){
     const A=a+i*TAU/n,d=.693+.258*Math.sin(A*5.77)
-    const root=(l,h,w,b=0)=>[...rad(A+b,l*r*d,h*r),r*w]
+    const root=(l,h,w,b=0)=>[...rad(A+b,Math.min(l*r*d,limit),h*r),r*w]
     const path=[root(.36,2.91,.475,-.41),root(.847,1.02,.46,-.218),root(1.47,.503,.352),root(2.26,.149,.213,.15),root(3.52,.058,.091,.03),root(4.11,-.006,.004,.215)]
     if(old)bole(g,path,c,9,3,a,.161)
     else for(let j=1;j<=4;j++)g.rod(path[j-1],path[j],path[j-1][3],c,M.bark,5,path[j][3])
   }
 }
-export function detail(g,path,color,s,a,l,old){
+export function detail(g,path,color,s,a,l,old,bed){
   const r=path[0][3]
   // Buttress roots and long raised veins of bark, following the same
   // centreline as the parent mesh at every level of detail.
-  if(l>0)roots(g,r,a,color,old?9:6,old)
+  if(l>0)roots(g,r,a,color,old?9:6,old,bed?.limit)
   const n=old?15:8
   for(let i=0;i<n;i++){
     const A=a+i*TAU/n
@@ -120,19 +119,20 @@ export function detail(g,path,color,s,a,l,old){
 }
 // The same seed always defines the trunk and canopy. Surface detail can
 // increase without replacing an old tree by a different silhouette.
-export function tree(g,x,z,r,seed,garden=false){
+export function tree(g,x,z,r,seed,garden=false,bed=null){
   const l=g.level,R=rng(seed*959+877),kind=seed%11
   const cypress=kind<4||garden&&kind%2===0,pine=cypress||kind<8||garden
   const a=R()*TAU,c=bark[seed%bark.length]
   const H=r*(cypress?2.875+.76*R():pine?1.989+.809*R():1.993+.46*R())
-  const W=r*(garden==='square'?.079:garden?.12:.086)*(1+.34*R()),age=garden?.34:.203
+  const W=r*(garden==='square'?.079:garden?.12:.086)*(1+.34*R())*(bed?.stem??1),age=garden?.34:.203
   const dx=r*(R()-.5)*.666,dz=r*(R()-.5)*.521
   const y0=garden?.215:.01
   const trunk=[ [0,-.129,0,W*1.42] ]
   for(let j=1;j<=7;j++){
     const t=j/7,A=a+j*1.338
     const off=rad(A,r*age*(.21+.47*t),H*t*.979)
-    trunk.push([dx*t+off[0],off[1],dz*t+off[2],W*(1.097-.99*t)])
+    const anchor=bed&&j<3?.272*j:1
+    trunk.push([(dx*t+off[0])*anchor,off[1],(dz*t+off[2])*anchor,W*(1.097-.99*t)])
   }
   g.at(x,y0,z,0,()=>{
     if(garden&&garden!=='square'){
@@ -141,20 +141,25 @@ export function tree(g,x,z,r,seed,garden=false){
     }
     if(l){
       bole(g,trunk,c,l===1?6:11,l===1?1:2,a,age*.539)
-      g.piece('古树根干',0,H*.36,0,H*.662,0,(m,d)=>m.at(0,-H*.36,0,0,()=>detail(m,trunk,c,seed,a,d,garden)),W*1.419,23)
+      g.piece('古树根干',0,H*.36,0,H*.662,0,(m,d)=>m.at(0,-H*.36,0,0,()=>detail(m,trunk,c,seed,a,d,garden,bed)),W*1.419,23)
     }else{
       g.rod(trunk[0],trunk[3],W,c,M.bark,3,W*.58)
     }
     const count=cypress?10:8
     for(let j=0;j<count;j++){
       const t=j/count,A=a+2.394*j+.46*(R()-.5)
-      const radius=r*(cypress?.87-.654*t:pine?1.008-.517*t:1.137-.601*t)*(.71+R()*.306)
+      // Where low lateral branches meet the walled court, preserve
+      // height while shortening only the inward-growing sprays.
+      const narrow=bed?.inner??0
+      const inward=Math.max(0,-Math.sign(x)*Math.cos(A))
+      const spread=1-narrow*Math.min(1,.234+inward*1.125)
+      const radius=r*(cypress?.87-.654*t:pine?1.008-.517*t:1.137-.601*t)*(.71+R()*.306)*spread
       const u=.273+t*.654
       const j0=clamp(Math.floor(7*u),1,6)
       const p=lerp(trunk[j0],trunk[j0+1],u*7-j0)
       const Y=H*(.09+.044*R())+(cypress?.644:pine?.206:.524)*radius
       const q=add(p,rad(A,radius,Y)),b=add(p,rad(A-.237,.486*radius,Y*.334))
-      const size=r*(pine?.7:.875)*(1.-t*(cypress?.429:.239))*(.866+.335*R())
+      const size=r*(pine?.7:.875)*(1.-t*(cypress?.429:.239))*(.866+.335*R())*spread
       const h=size*(cypress?.931:pine?.544:.902)
       const tint=clamp(Math.floor(1.366+2.68*t+2.869*R()),1,6)
       const w=W*(.529-.228*t)
@@ -178,97 +183,6 @@ export function tree(g,x,z,r,seed,garden=false){
     }
     spray(g,trunk[7],r*.478,r*(cypress?.671:.381),a,6,pine,l)
   })
-}
-
-// Two ancient cypresses inside Tianyi Gate form the distinctive joined crown.
-// The trunks are asymmetric. The branch rising from the west passes in front
-// of the one from the east before meeting the neighbouring upright.
-export function joinedCypress(g){
-  const l=g.level,ultra=g.macro
-  const B=0x7b6c56,W=0xbba47b
-  for(const v of sides){
-    const R=rng(v===1?2019:821)
-    const curl=v<0?.138:-.22
-    const path=(...a)=>a.map(([x,y,z,r])=>[x*v,y,z,r])
-    const trunk=path([1.48,.076,.038,.589],[1.325,.563,.053,.471],
-      [1.23,1.375,.074,.433],[1.133,2.062,.032,.418],[1.039,2.604,-.071,.425],
-      [.996,3.252,-.194,.33],[1.078+curl,4.225,-.215,.321],[1.12+curl,5.19,-.345,.296],
-      [1.33+curl,6.39,-.517,.264],[1.577+curl,7.326,-.364,.226],[1.508,8.48,-.241,.228],
-      [1.694,9.362,-.226,.169],[1.89,10.736,-.114,.108],[1.684,11.462,.328,.04])
-    const bridge=path([1.141,2.047,.064,.323],[.885,2.669,.111-.072*v,.291],[.554,3.036,.044-.172*v,.244],
-      [.03,3.446-.163*v,-.108-.168*v,.216],[-.354,3.825-.218*v,-.155-.149*v,.184],
-      [-.736,4.23-.206*v,-.196,.155],[-1.087,4.666-.302*v,-.253,.108],[-1.143,5.38,-.369,.048])
-    bole(g,trunk,B,[7,14,32][l],ultra?7:l?3:1,2.119*v,.184)
-    bole(g,bridge,0x816c55,l===2?22:8,ultra?6:l?3:1,.923*v,.185)
-    if(l){
-      g.at(v*1.48,.176,.061,0,()=>roots(g,.477,v*2.137,B,8,true))
-      // Light weathered ridges, hollows and winding seams on the deadwood.
-      for(const [stem,count,phase] of [[trunk,ultra?27:14,2.113*v],[bridge,ultra?12:7,1.452*v]]){
-        for(let j=0;j<count;j++){
-          const u=j*TAU/count
-          const vein=stem.map(([x,y,z,r],k)=>{
-            const t=u+phase+.29*k+.196*Math.sin(.95*k+u*2.8)
-            const P=add([x,y,z],rad(t,r*(.907+.096*Math.sin(t*5))))
-            return [...P,r*(.14+.077*Math.sin(k*.761+u)+.044*R())]
-          })
-          bole(g,vein,j%4===0?W:j%4===1?0x504232:bark[(j+11)%7],ultra?8:5,ultra?6:3,u,.114)
-        }
-      }
-      for(let j=0;j<8;j++){
-        const i=1+j%6,p=trunk[i],[x,y,z,w]=p
-        const n=path([v*x,y,z+w*.74,w*.396],[v*x+.109,y+.191,z+w*.87,w*.271],[v*x+.168,y+.301,z+w*.829,w*.166])
-        if(j===1||j===4)bole(g,n,0x6b5a41,8,3,.253*j,.132)
-        if(j%3)continue
-        g.oval(x-.069*v,y+.103,z+w*.95,w*.188,w*.457,w*.077,0x433522,M.bark,11)
-      }
-      const hollow=path([1.147,1.43,.415,.017],[1.261,1.568,.447,.061],[1.198,1.823,.461,.082],[1.141,1.946,.413,.006])
-      bole(g,hollow,0x382918,7,4)
-      const snag=path([1.037,2.72,-.037,.154],[1.242,3.166,.134,.183],[1.452,3.409,.237,.141],[1.531,3.588,.242,.053])
-      bole(g,snag,0x948066,11,4,1.47,.226)
-    }
-    // Broad fans, some sparse lower branches and a high, loosely layered crown.
-    for(let j=0;j<18;j++){
-      const a=.357*v+j*2.397+.27*R(),k=6+Math.floor(j*.309)
-      // The tree stands just beyond the flight. Its asymmetric crown
-      // spreads across the yard, keeping the central stones clear.
-      const t=j/18,p=trunk[k],L=Math.min((1.895+2.428*R())*(1.-t*.548),(.96+p[2])/Math.max(.057,-Math.sin(a)))
-      const A=add(p,rad(a,L*.274,.333+.224*R()))
-      const D=add(p,rad(a+.297*v,L*.67,.723+.213*R()))
-      const E=add(p,rad(a,L,1.439+.995*R()))
-      const b=.126*(1.-t*.619)
-      const pts=[[...p.slice(0,3),b],[...A,b*.762],[...D,b*.44],[...E,.008]]
-      if(l)bole(g,pts,0x5b4935,l===2?8:5,2,a)
-      const w=(.967+.652*R())*(1.-t*.327),h=w*(.65+.379*R())
-      const tint=clamp(3+Math.round(2.568*R()+t),2,7)
-      spray(g,E,w,h,a,tint,true,l)
-      if(!l)continue
-      for(let q=0;q<5;q++){
-        const theta=a+(q-2)*.913
-        const Q=add(lerp(A,E,.374+.139*q),rad(theta,.724+R()*.477,.947*R()-.576))
-        Q[2]=Math.max(-1.305,Q[2])
-        g.rod(D,Q,.029,B,M.bark,5,.009)
-        spray(g,Q,w*.503,h*.657,theta,clamp(tint+(q%3)-1,1,7),true,l-1)
-        if(l>1)for(let m=0;m<4;m++){
-          const u=theta+m*2.3,F=add(Q,rad(u,.42+.25*R(),.097-R()*.617))
-          g.rod(Q,F,.012,B,M.bark,4,.003)
-          fan(g,F,.329,.471,u,.626+R(),needle[q+1],true,.954)
-        }
-      }
-    }
-  }
-  // Low marble fence, two beds and the paving through the fork.
-  for(let v of sides){
-    const x=v*1.54
-    g.box(x,.031,0,1.633,.197,2.28,0xb7ac9b,M.marble)
-    g.box(x,.204,0,1.544,.049,2.143,0x634b37,M.grass,1.3)
-    for(let q of sides){
-      g.box(x,.213,q*1.087,1.636,.117,.116,0xf2e5cd,M.marble)
-      g.box(x+q*.782,.213,0,.131,.119,2.13,0xe8dccb,M.marble)
-    }
-    rail(g,[-2.592,.102,v*1.344],[2.592,.102,v*1.344],{s:.674,gap:2.5})
-    rail(g,[v*2.592,.102,-1.344],[v*2.592,.102,1.344],{s:.674,gap:2.312,skip:1})
-  }
-  g.box(0,.076,0,1.435,.131,2.386,0xd6c9b2,M.pebble,.86)
 }
 
 // Two individually traced branching habits in Yangxingdian forecourt.

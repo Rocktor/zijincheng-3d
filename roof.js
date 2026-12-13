@@ -14,7 +14,7 @@ export function finial(g,y,s=1){
 }
 // A separate rectangular apron is used for lower eaves, so its surface cannot
 // poke through the upper roof. Hip, gable, pyramidal and flat crowns share the same loft.
-export function roof(g,{w,d,y,h,kind='hip',topW,topD=0,beasts=0,ornament=0,scale=1,colour=C.tile,lift,flourish=1,small=false,edging=0,tipTop=finial,checker=false}){
+export function roof(g,{w,d,y,h,kind='hip',topW,topD=0,beasts=0,ornament=0,scale=1,colour=C.tile,lift,flourish=1,small=false,edging=0,tipTop=finial,checker=false,ceramicBay=null,pottery=null}){
   const lod=g.level, detail=small?0:lod
   const trim=colour===0x418d66
   const border=edging||C.tile
@@ -53,8 +53,10 @@ export function roof(g,{w,d,y,h,kind='hip',topW,topD=0,beasts=0,ornament=0,scale
     }
     const columns=detail===2?24:detail?12:small?2:6
     const len=Math.hypot(h,side?runX:runZ),part=side&&gable
-    const tileScale=1/(2.02*clamp(s,.7,1.15))
-    const uv=(t,u)=>[widths(t)[side]*u*tileScale,(1-t)*len*tileScale]
+    // The fired runs share a pitch with the raised rolls and caps. One
+    // centered half-channel beyond each terminal leaves a drip at each end.
+    const tileScale=pottery?(pottery.count[side]+1)/(16*half):1/(2.02*clamp(s,.7,1.15))
+    const uv=(t,u)=>[widths(t)[side]*u*tileScale+(pottery?.01725:0),(1-t)*len*(pottery?.546:tileScale)]
     for(let i=0;i<columns;i++){
       const u=i*2/columns-1,v=(i+1)*2/columns-1
       const a=pointAt(face,0,u),b=pointAt(face,0,v),out=[[0,0,1],[1,0,0],[0,0,-1],[-1,0,0]][face]
@@ -62,15 +64,16 @@ export function roof(g,{w,d,y,h,kind='hip',topW,topD=0,beasts=0,ornament=0,scale
         const c=add(b,[0,-.25*s,0]),e=add(a,[0,-.25*s,0])
         g.quad(a,b,c,e,edging||(trim?C.tile:colour),M.ridge,[u*half,0,v*half,1],.93,out)
         const A=add(e,[0,-.24*s,0]),B=add(c,[0,-.24*s,0])
-        g.quad(e,c,B,A,detail===2?0xa13a26:C.white,detail===2?M.wood:M.rim,[u*half/2,0,v*half/2,1],.91,out)
+        g.quad(e,c,B,A,ceramicBay?0x336342:detail===2?0xa13a26:C.white,ceramicBay?M.enamel:detail===2?M.wood:M.rim,[u*half/2,0,v*half/2,1],.91,out)
         const m=pointAt(face,lower?.68:.27,u),n=pointAt(face,lower?.68:.27,v)
         // Join the soffit tightly at the four hips; flat soffits can protrude through the eave.
         for(let j of [0,2]){m[j]=a[j]*Math.max(.54,1-3.7*s/(j===0?w/2:d/2));n[j]=b[j]*Math.max(.54,1-3.7*s/(j===0?w/2:d/2))}
         m[1]=y-.77*s;n[1]=y-.77*s
-        g.quad(A,B,n,m,detail===2?0x852b20:C.white,detail===2?M.wood:M.caisson,[u*half/1.8,0,v*half/1.8,1.4],.74,[0,-1,0])
+        g.quad(A,B,n,m,ceramicBay?0x275343:detail===2?0x852b20:C.white,ceramicBay?M.enamel:detail===2?M.wood:M.caisson,[u*half/1.8,0,v*half/1.8,1.4],.74,[0,-1,0])
         if(detail===2){
           const counts=Math.max(1,Math.round((v-u)*half/(.312*s)))
-          rafterBay(g,A,B,m,n,-face*Math.PI/2,s,counts)
+          const bay=ceramicBay||rafterBay
+          bay(g,A,B,m,n,-face*Math.PI/2,s,counts)
         }
       }
       for(let j=1;j<intervals.length;j++){
@@ -98,23 +101,23 @@ export function roof(g,{w,d,y,h,kind='hip',topW,topD=0,beasts=0,ornament=0,scale
     }
     // Rolled tile relief and individual circular eave-end tiles.
     if(detail===2){
-      const gap=1/(tileScale*8),limit=part?join:1,tips=[]
+      const gap=1/(tileScale*8),shell=pottery?gap*2.617:s,limit=part?join:1,tips=[]
       for(let i=Math.ceil(-half/gap);i<=Math.floor(half/gap);i++){
-        const f=(i+.18)*gap
-        if(Math.abs(f)+.079*s>=half)continue
+        const f=(i+(pottery?0:.18))*gap
+        if(Math.abs(f)+.079*shell>=half)continue
         const a=pointAt(face,0,f/half)
         const pt=(t,l=0)=>pointAt(face,t,(f+l)/Math.max(widths(t)[side],.001))
         let end=limit
         // On a xieshan roof the main slope hits the gable at the break,
         // not at the upper ridge. End each roll inside its actual hip.
-        const edge=half-Math.abs(f)-.072*s
+        const edge=half-Math.abs(f)-.072*shell
         if(edge<half-widths(limit)[side])end=edge/(half-widths(limit)[side])*(gable&&!part?join:limit)
         const n=Math.ceil(end*(lower?4:10))
         for(let j=0;j<n;j++){
           const t=j/(lower?4:10),T=Math.min(end,(j+1)/(lower?4:10))
-          const U=add(pt(T),[0,.073*s,0]),V=add(pt(t),[0,.073*s,0])
+          const U=add(pt(T),[0,.073*shell,0]),V=add(pt(t),[0,.073*shell,0])
           for(let a of sides){
-            const l=pt(T,.071*s*a),m=pt(t,.071*s*a)
+            const l=pt(T,.071*shell*a),m=pt(t,.071*shell*a)
             let N=norm(cross(sub(V,U),sub(m,V)))
             if(N[1]<0)N=N.map(x=>-x)
             const top=norm([N[0]*.49,N[1]+.64,N[2]*.49])
@@ -123,16 +126,21 @@ export function roof(g,{w,d,y,h,kind='hip',topW,topD=0,beasts=0,ornament=0,scale
             const outside=N.slice();outside[axis]=dir*.91
             const Nt=norm(top),No=norm(outside)
             // Two bevels round off each half of the cylinder.
-            const k=add(lerp(U,l,.655),[0,.03*s,0]),q=add(lerp(V,m,.655),[0,.03*s,0]),Nc=norm(add(Nt,No))
+            const k=add(lerp(U,l,.655),[0,.03*shell,0]),q=add(lerp(V,m,.655),[0,.03*shell,0]),Nc=norm(add(Nt,No))
             const edgeTile=edgeMat(t,f/Math.max(.0001,widths(t)[side]))
             g.quad(U,k,q,V,edgeTile,M.roll,[0,T*len/4.62,.55,t*len/4.62],1,[Nt,Nc,Nc,Nt])
             g.quad(k,l,m,q,edgeTile,M.roll,[.55,T*len/4.62,1,t*len/4.62],.94,[Nc,No,No,Nc])
           }
         }
-        if(Math.abs(f+gap*.47)<half-.03*s)tips.push(a)
+        if(pottery||Math.abs(f+gap*.47)<half-.03*shell)tips.push(a)
       }
-      bank(g,tips,-face*Math.PI/2,s,gap)
-      for(let i=0;i<tips.length;i+=7)eaveRun(g,tips.slice(i,i+7),-face*Math.PI/2,s,gap)
+      bank(g,tips,-face*Math.PI/2,pottery?gap*2.617:s,gap)
+      if(pottery){
+         pottery.cast(g,tips,-face*Math.PI/2,s,gap)
+         if(pottery.pans)pottery.pans(g,half,gap,limit,
+           (t,x)=>pointAt(face,t,x/Math.max(.001,widths(t)[side])),t=>widths(t)[side],len)
+      }
+      else for(let i=0;i<tips.length;i+=7)eaveRun(g,tips.slice(i,i+7),-face*Math.PI/2,s,gap)
     }
     // Diagonal hip ridges, corner figures and upturned eave caps.
     if(!straight&&!small){

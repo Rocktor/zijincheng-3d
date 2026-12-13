@@ -1,4 +1,4 @@
-import {trackBronzes} from './garden-cast.js'
+import {trackBronzes,warmBronze} from './garden-cast.js'
 import {trackStone} from './bridge-lions.js'
 import {trackSeat} from './seat.js'
 import {trackPowder,prefetchPowder} from './powder.js'
@@ -76,7 +76,7 @@ function animateWater(){
 }
 if(page)document.addEventListener('visibilitychange',animateWater)
 quiet.addEventListener?.('change',()=>{if(quiet.matches&&playing){toggleWater();ui?.conditions()}})
-let late=false,walker,resetWalk
+let late=false,walker,resetWalk,lost=false
 const size=()=>[$('stage').clientWidth||innerWidth,$('stage').clientHeight||innerHeight]
 const ready=()=>!!state&&!offline
 function reference(){
@@ -158,14 +158,25 @@ function frame(){
     fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
     gl.flush();late=performance.now()
   }
+  // A downloaded file may still have a decode and a GPU fence ahead
+  // of it. Report the high-detail cast only once its mesh was submitted.
+  if(ui.id===44||ui.id===45){
+    const name=ui.id===44?'xiezhi':'chengguang'
+    const cast=visible.find(m=>m.casting===name)
+    const label=cast?name+'-'+cast.level:''
+    if(canvas.dataset.casting!==label)canvas.dataset.casting=label
+  }else if(canvas.dataset.casting)delete canvas.dataset.casting
   canvas.setAttribute('aria-busy','false')
   const detail=subject(ui.id,ui.idx)
-  const label=(detail?.kind==='plaque'&&detail.a.i>=51?detail.title:entry(ui.id).name)+' · '+(walker.active?'地面漫游。拖动环顾四周，推摇杆或按 WASD 行走。':views(ui.id)[ui.idx][0]+'。拖动旋转，双指或滚轮缩放，点建筑看介绍。')
+  const headline=$('name').textContent.trim()
+  const place=entry(ui.id).name,framing=views(ui.id)[ui.idx][0]
+  const prefix=headline&&headline!==place&&!framing.includes(headline)?place+' · '+headline:place
+  const label=prefix+' · '+(walker.active?'地面漫游。拖动环顾四周，推摇杆或按 WASD 行走。':views(ui.id)[ui.idx][0]+'。拖动旋转，双指或滚轮缩放，点建筑看介绍。')
   if(canvas.getAttribute('aria-label')!==label)canvas.setAttribute('aria-label',label)
 }
 function queue(){
   if(!pending)pending=requestAnimationFrame(()=>{
-    try{frame()}catch(e){failure(e)}
+    try{frame()}catch(e){if(!gpu?.gl?.isContextLost())failure(e)}
   })
 }
 // A navigation action commits one camera. There is no second pass after release.
@@ -184,6 +195,7 @@ function labelOnFrame(id,idx){
 function go(id,idx=0){
   if(!gpu||offline)return
   if(idx==='walk')return enterWalk(id)
+  warmBronze(id,subject(id,idx)?.slug)
   resetWalk?.();walker.active=false
   const to=aim(id,idx,...size(),world)
   free=false
@@ -269,7 +281,7 @@ function footprint(x,z){
   })
 }
 function pick(x,y,detail){
-  if(!cam||!visible||labelQueued)return
+  if(offline||!cam||!visible||labelQueued)return
   const hit=raycast(cam,visible,x,y)
   if(!Number.isFinite(hit.distance)||hit.part==='远景树带')return
   if(!detail&&ui.pointToFigure(cam,x,y))return
@@ -291,6 +303,16 @@ function pick(x,y,detail){
       hit.id===10&&title==='古铜方香炉'?'censer':
       hit.id===10&&title==='龙凤望柱头'?hit.detailKey||'finial':
       hit.id===10&&title.endsWith('香亭')?(title.startsWith('东')?'eastwing':'westwing'):
+      hit.id===44&&Math.abs(hit.point[0])<2.11&&Math.abs(hit.point[2]+356.712)<1.43&&/门外连理柏|树池/.test(title)?
+        (hit.point[1]<1.14?'treebed':ui.id===44&&subject(44,ui.idx)?.slug==='cypress'?'interlace':'cypress'):
+      hit.id===44&&title==='天一门青铜香炉'?(ui.id===44&&subject(44,ui.idx)?.slug==='tripod'?(hit.point[1]<1.089?'pedestal':hit.point[1]<1.744?'leg':Math.abs(hit.point[0])>.496&&hit.point[1]<2.673?'ear':hit.point[1]<2.142?'chasing':'smokewindow'):'tripod'):
+      hit.id===44&&title==='云鹤琉璃影壁'?(ui.id===44&&subject(44,ui.idx)?.slug==='clouds'?'feather':'clouds'):
+      hit.id===44&&title==='天一门勾头与滴水'?'goutou':
+      hit.id===44&&title==='天一门八方石座'?'stonebase':
+      hit.id===44&&/天一门(石望柱|如意瓶栏)/.test(title)?'rail':
+      hit.id===44&&(title==='天一门'||title==='天一门琉璃斗栱'||title==='绿琉璃仿木椽')&&hit.point[1]>5.97&&hit.point[1]<6.838?'flowerheads':
+      hit.id===44&&title==='天一门'&&hit.point[1]>2.554&&hit.point[1]<5.868&&Math.abs(hit.point[0])<2.394?'voussoir':
+      hit.id===44&&title.includes('獬豸')?(hit.point[0]<0?'westbeast':hit.point[1]<1.133?'claw':hit.point[1]>1.644?'fire':'bronze'):
       hit.id===45&&/铜镀金跪象|卧象树池|如意瓶栏|花瓣望柱/.test(title)?(hit.point[0]>0?'kneeling':'westcast'):
       hit.id===45&&title.startsWith('承光门')?(hit.point[2]<-417.2?'passage':'southgate'):
       hit.id===61||hit.id===62?({'净瓶与荷叶':'pierced','云龙望柱':'cloud','合角吻':'kiss','檐角走兽':'kiss','井亭垂兽':'kiss'})[title]|| (hit.point[1]>2.98?'slope':hit.point[1]>2.394?'beam':hit.id===62&&hit.point[1]>1.88&&Math.hypot(hit.point[0]+37.13,hit.point[2]+371.9)<.245?'wheel':hit.point[1]>.681?'cap':'pierced'):
@@ -317,7 +339,7 @@ function pick(x,y,detail){
     if(focus&&(ui.id!==3||ui.idx!==focus)&&!(focus===22&&hit.point[2]<145))return go(3,focus)
   }
   if(hit.part==='九龙大石雕'&&!walker.active&&!(ui.id===5&&ui.idx>=5))return go(5,5)
-  if(hit.part==='连理柏'&&!walker.active&&!(ui.id===10&&ui.idx===4))return go(10,4)
+  if(hit.part==='人字柏'&&!walker.active&&!(ui.id===10&&ui.idx===4))return go(10,4)
   if(hit.part==='故宫博物院题字'&&!walker.active&&!(ui.id===11&&ui.idx===2))return go(11,2)
   if(hit.part==='排水螭首'&&!rainView(cam)){
     const j=rainStopIndex(hit.id)
@@ -390,6 +412,7 @@ async function start(){
   const launch=window.palaceStartup
   const planReq=launch?.plan||resource('./plan.json',r=>r.json())
   const [firstId,firstView]=reference()
+  if(firstView!=='walk')warmBronze(firstId,subject(firstId,firstView)?.slug)
   const materialReq=initialArt(import.meta.url,firstId)
   const gl=location.search.includes('compat=1')?null:canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:true,powerPreference:'high-performance'})
   let primary=true
@@ -405,7 +428,7 @@ async function start(){
   plan=footprints
   world=build(plan)
   performance.mark('high-maps')
-  if(gl&&imgs){
+  if(gl&&imgs&&!gl.isContextLost()){
     try{gpu=new GPU(canvas,gl,assets,imgs)}catch(e){console.warn(e)}
   }
   if(!gpu){
@@ -457,47 +480,7 @@ async function start(){
     if(!cam||cam.w!==w||cam.h!==h)resized()
   })
   window.addEventListener('hashchange',()=>{if(window.palaceArrival)return;const next=reference();initialWeather(...next);go(...next)})
-  canvas.addEventListener('webglcontextlost',e=>{
-    e.preventDefault();offline=true
-    // Never loop through reloads on a device with an unstable graphics context.
-    resetWalk?.()
-    $('loading').hidden=false;$('loading').classList.remove('gone')
-    $('progress').textContent='图形显示已暂停，可手动切换至兼容模式。'
-    $('retry').hidden=false;$('retry').textContent='进入兼容模式'
-    $('retry').onclick=()=>{
-      const url=new URL(location.href)
-      url.searchParams.set('compat','1');location.replace(url.href)
-    }
-  })
-  installControls(canvas,api)
-  resetWalk=installWalking($('walkPad'),api)
-  const next=()=>new Promise(r=>requestAnimationFrame(r))
-  await next()
-  const visibleEntry=window.palaceArrival
-  if(visibleEntry){
-    followEntry()
-    const view=camera({...state,...visibleEntry.camera(id)},...size())
-    view.snow=gpu.snow&&gpu.strong
-    await world.prewarm(view,!!gpu.software)
-    performance.mark('high-shapes')
-    if(gpu.occlude&&!visibleEntry.busy)await gpu.prepareCoverage(view,world.visible(view))
-  }
-  if(gpu.gl&&fullMaps){
-    gpu.installMaps(fullMaps)
-    performance.mark('palace-surfaces')
-    primary=false
-  }
-  let revision
-  do{
-    // A late gesture needs another high-resolution submission. While the
-    // previous one is in flight, frame() normally just schedules a retry.
-    // Keep the interactive preview until a new camera can actually be sent.
-    while(visibleEntry&&!offline&&(visibleEntry.busy||fence&&gl&&
-      performance.now()-late<=5500&&gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED))await next()
-    if(offline)return
-    if(visibleEntry)followEntry()
-    visibleEntry?.sealKeys?.()
-    revision=visibleEntry?.revision
+  function adoptEntry(visibleEntry){
     const first=visibleEntry?.camera(id)
     if(first?.walking&&walker.active&&walker.id===id){
       // Never move the visitor to a second landing while upgrading a view.
@@ -515,32 +498,134 @@ async function start(){
       Object.assign(state,first,{dof:0})
       stabilize(state);free=true
     }
+  }
+  // A lost graphics driver must not restart this trip or reconstruct the
+  // camera from just the URL. Keep the walking surface, gesture and weather.
+  async function recover(event){
+    event?.preventDefault()
+    if(lost||!gpu.gl)return
+    lost=true;offline=true
+    if(pending)cancelAnimationFrame(pending)
+    pending=0;fence=null;awaitExterior=trackMaps=null
+    resetWalk?.();cancelAnimationFrame(waterID)
+    performance.mark('palace-interrupted')
+    const early=window.palaceArrival
+    if(early)early.recovering?.()
+    else{
+      ui.close()
+      document.body.classList.add('recovering')
+      $('interface').inert=true
+      $('loading').hidden=false;$('loading').classList.remove('gone')
+      $('progress').textContent='正在用兼容模式恢复当前视角'
+    }
+    // The texture arrays used by the old GPU were released at start-up.
+    // Rebuild only here. Requests use the same local, cacheable sources.
+    const [{Raster},art]=await Promise.all([import('./raster.js'),initialArt(import.meta.url,ui.id)])
+    const fresh=canvas.cloneNode(false),old=canvas
+    const next=new Raster(fresh,art.maps)
+    clearTimeout(gpu.postRelease)
+    for(const m of world.loaded){m.buffer=null;m.vao=null}
+    gpu=next
+    canvas=fresh
+    installControls(canvas,api,false)
+    trackMaps=upgrade(gpu,world,art,queue)
+    try{
+      const url=new URL(location.href)
+      url.searchParams.set('compat','1')
+      history.replaceState(history.state,'',url.href)
+      const recorded=new URL(activeHref)
+      recorded.searchParams.set('compat','1')
+      activeHref=recorded.href
+    }catch{}
+    await showAfterRecovery()
+    async function showAfterRecovery(){
+      // Wait for any in-progress pointer on the small renderer to finish.
+      while(early?.busy)await new Promise(r=>requestAnimationFrame(r))
+      offline=false
+      if(early){followEntry();early.sealKeys?.();adoptEntry(early)}
+      setWeather(weather,false)
+      if(walker.active)state=walker.state(...size())
+      if(pending)cancelAnimationFrame(pending)
+      frame()
+      old.replaceWith(fresh)
+      // frame() updates the canvas element, not its predecessor.
+      ui.conditions()
+      $('retry').hidden=true
+      $('loading').hidden=true;$('loading').classList.add('gone')
+      document.body.classList.remove('loading','recovering')
+      $('interface').inert=false
+      early?.finish()
+      if(early)resetWalk.adopt(early.held,early.stick)
+      performance.mark('palace-recovered')
+      if(!performance.getEntriesByName('palace-shown').length)performance.mark('palace-shown')
+      notice('已用兼容模式恢复视角，材质与光照有所简化',4900)
+    }
+  }
+  const onLoss=e=>recover(e).catch(failure)
+  if(gpu.gl)canvas.addEventListener('webglcontextlost',onLoss,{once:true})
+  installControls(canvas,api)
+  resetWalk=installWalking($('walkPad'),api)
+  if(gpu.gl?.isContextLost())return onLoss()
+  const next=()=>new Promise(r=>requestAnimationFrame(r))
+  await next()
+  if(lost)return
+  const visibleEntry=window.palaceArrival
+  if(visibleEntry){
+    followEntry()
+    const view=camera({...state,...visibleEntry.camera(id)},...size())
+    view.snow=gpu.snow&&gpu.strong
+    await world.prewarm(view,!!gpu.software)
+    performance.mark('high-shapes')
+    if(!lost&&gpu.occlude&&!visibleEntry.busy)await gpu.prepareCoverage(view,world.visible(view))
+    if(lost)return
+    if(gpu.gl?.isContextLost())return onLoss()
+  }
+  if(gpu.gl&&fullMaps){
+    gpu.installMaps(fullMaps)
+    performance.mark('palace-surfaces')
+    primary=false
+  }
+  let revision
+  do{
+    // A late gesture needs another high-resolution submission. While the
+    // previous one is in flight, frame() normally just schedules a retry.
+    // Keep the interactive preview until a new camera can actually be sent.
+    while(visibleEntry&&!offline&&!lost&&(visibleEntry.busy||fence&&gl&&
+      performance.now()-late<=5500&&gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED))await next()
+    if(offline||lost)return
+    if(visibleEntry)followEntry()
+    visibleEntry?.sealKeys?.()
+    revision=visibleEntry?.revision
+    adoptEntry(visibleEntry)
     if(pending)cancelAnimationFrame(pending)
     performance.mark("high-render")
     frame()
     performance.mark("high-upload")
+    if(gpu.gl?.isContextLost())return onLoss()
     if(visibleEntry){
       const stamp=performance.now(),firstFence=fence
       while(!offline&&firstFence&&firstFence===fence&&performance.now()-stamp<128&&
         gl.clientWaitSync(firstFence,0,0)===gl.TIMEOUT_EXPIRED)await next()
       await next()
-      if(offline)return
+      if(offline||lost)return
+      if(gpu.gl?.isContextLost())return onLoss()
     }
   }while(visibleEntry&&(visibleEntry.busy||visibleEntry.revision!==revision))
   if(visibleEntry)$('loading').hidden=true
   $('loading').classList.add('gone')
   document.body.classList.remove('loading')
+  $('interface').inert=false
   visibleEntry?.finish()
   resetWalk.adopt(visibleEntry?.held,visibleEntry?.stick)
   performance.mark('palace-shown')
   function installExterior(images){
-    if(!images||offline||gpu.gl.isContextLost())return
+    if(!images||offline||lost||!gpu.gl||gpu.gl.isContextLost())return
     gpu.installMaps(images)
     performance.mark('palace-surfaces')
     queue()
   }
   if(gpu.gl&&primary&&fullReq)fullReq.then(installExterior).catch(()=>{})
-  setTimeout(()=>$('loading').hidden=true,460)
+  setTimeout(()=>{if(!offline)$('loading').hidden=true},460)
   if(gpu.software)notice('当前使用兼容模式，已简化材质与光照',4500)
 }
 if(page)start().catch(failure)

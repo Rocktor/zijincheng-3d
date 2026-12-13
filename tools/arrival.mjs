@@ -2,7 +2,7 @@
 // remains the source of truth. There is no separate set of column schedules.
 import {readFileSync as read,writeFileSync as write,existsSync as exists} from 'node:fs'
 import {createHash} from 'node:crypto'
-import {gzipSync} from 'node:zlib'
+import {gzipSync,gunzipSync} from 'node:zlib'
 import {execFileSync as run} from 'node:child_process'
 import {fileURLToPath,pathToFileURL} from 'node:url'
 
@@ -11,6 +11,14 @@ if(exists('dist/app.js'))process.chdir('dist')
 const source=f=>import(pathToFileURL(process.cwd()+'/'+f))
 const {build}=await source('model.js'),{views,rainView}=await source('shots.js'),{places,city}=await source('atlas.js')
 const {Mesh,M,C}=await source('geometry.js'),{layer}=await source('tablet.js')
+// Make sculpture details from the same signed-distance cast used in the
+// full view. Decode here at build time. Only the compressed silhouette is
+// in an opening packet and neither full model is a start-up dependency.
+const {decodeCast}=await source('garden-cast.js')
+for(const key of ['xiezhi','chengguang']){
+  const bytes=gunzipSync(read('assets/'+key+'.bin'))
+  decodeCast(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),key)
+}
 const plan=JSON.parse(read('plan.json')),world=build(plan),paint=JSON.parse(read(home+'swatches.json'))
 const {abs,sin,cos,hypot,round,min,max,PI}=Math
 const roundAll=(a,n=10000)=>JSON.parse(JSON.stringify(a,(_,v)=>typeof v==='number'?round(v*n)/n:v))
@@ -40,7 +48,7 @@ function silhouette(o,detail,showStuds=false){
   // Distant profiles retain their stepped and scalloped outlines. Bound
   // circumferential tessellation, especially for the repeated bronze pieces.
   // A single bronze tripod fills the foreground at the garden threshold.
-  const tripod=o.name==='天一门'
+  const tripod=o.name==='天一门'||o.name==='天一门青铜香炉'
   g.lathe=(x,y,z,profile,col,mat,count,ratio,k)=>Mesh.prototype.lathe.call(g,x,y,z,profile,col,mat,
     tripod&&mat===M.bronze?22:min(6,count||6),ratio,k)
   g.oval=(x,y,z,a,b,c,col,mat,count,...rest)=>Mesh.prototype.oval.call(g,x,y,z,a,b,c,col,mat,min(5,count||5),...rest)
@@ -383,8 +391,8 @@ function cropSetting(data,focus,radius){
 // the target, use larger cells. Compact vertex streams are critical to
 // retaining the eyes, mane, and split hooves in the small entry meshes.
 function casting(part,near){
-  const origin=[part.x,part.y,part.z],s=(part.auspice||part.guardian).s
-  const src=silhouette(part,near||part.guardian?1:0).data
+  const origin=[part.x,part.y,part.z],s=(part.auspice||part.guardian)?.s||1
+  const src=silhouette(part,near||part.guardian||part.gardenCast?1:0).data
   const raw=new Uint8Array(src.buffer),out=new Float32Array(src.length),dst=new Uint8Array(out.buffer)
   const grid=new Map(),points=[]
   for(let j=0;j<src.length;j+=7){
@@ -393,8 +401,8 @@ function casting(part,near){
     // than the large curled haunches and terraced base. Split only
     // the initial proxy. Preserve the original geometry after arrival.
     const study=near&&part.guardian?.style==='mind'
-    const h=study?(q>.654?.051:.084):near?q>.654?.034:.057:.11
-    const k=round(p/h)+256*round(q/h)+65536*round(r/h)+(near&&q>.654?1<<25:0)
+    const h=part.gardenCast?(near?(part.auspice?(q>-.113?.036:.054):(q>.046?.04:.052)):.135):study?(q>.654?.051:.084):near?q>.654?.034:.057:.11
+    const k=round(p/h)+256*round(q/h)+65536*round(r/h)+(near&&q>(part.gardenCast?(part.auspice?-.113:.046):.654)?1<<25:0)
     let cell=grid.get(k)
     if(!cell)grid.set(k,cell=[0,0,0,0,k])
     cell[0]+=src[j];cell[1]+=src[j+1];cell[2]+=src[j+2];cell[3]++
@@ -424,7 +432,7 @@ function casting(part,near){
   return out.subarray(0,n)
 }
 function statues(id,rows,members,ids,known){
-  const scopes=[['j',['lion','face','cub']],['k',['male','ball']],['l',['bronze','fire']]]
+  const scopes=[['j',['lion','face','cub']],['k',['male','ball']],['l',['bronze','fire','claw','profile','beard']],['y',['westbeast']],['o',['kneeling','trunk']],['g',['westcast','saddle']]]
   for(const [suffix,names] of scopes){
     if(!ids[names[0]])continue
     const focus=rows[ids[names[0]]].slice(1,4),ambient=[]
@@ -432,11 +440,12 @@ function statues(id,rows,members,ids,known){
     for(const o of members){
       const g=meshes(o)
       for(const p of g.pieces){
-        if(!p.guardian&&!p.auspice)continue
+        if(!p.guardian&&!p.auspice&&!p.gardenCast)continue
         const d=hypot(p.x-focus[0],p.z-focus[2])
         if(d<reach){hero=p;reach=d}
       }
-      ambient.push(nearCenter(g.data,focus,id===47?5.4:13.5))
+      if(id===45&&o.leaves)continue
+      ambient.push(nearCenter(g.data,focus,id===47?5.4:id===45?6.45:id===44?6.5:13.5))
     }
     if(!hero||reach>2.65)throw Error('Incomplete entry casting '+id+' '+names[0])
     const g=new Mesh()
@@ -509,6 +518,29 @@ function springCeiling(id,rows,ids,known){
 }
 function subjects(id,rows,members,ids){
   const known={}
+  if(id===44&&ids.cypress){
+    const focus=rows[ids.cypress].slice(1,4)
+    const pine=towers.find(o=>o.annexWood)
+    const p=meshes(pine),yard=world.items.find(o=>o.name==='天一门御路')
+    const gate=towers.find(o=>o.id===44&&o.name==='天一门'),entry=meshes(gate)
+    if(ids.goutou){
+      // Shoot the actual row, cropping away the detail outside the
+      // initial view. Preserve the raised caps even on the first paint.
+      const upper=world.mesh(gate,2),center=rows[ids.goutou].slice(1,4)
+      const tiles=[]
+      tiles.push(pavilionLayer(upper.data,(m,x,y,z)=>y>6.272&&abs(x)<1.654&&z>-374.13))
+      for(const p of upper.pieces){
+        if(p.tablet?.i===32){tiles.push(world.mesh(p,0).data);continue}
+        if(abs(p.x)<1.286&&p.z>-372.757&&(p.firedRun||p.name==='绿琉璃仿木椽'))tiles.push(world.mesh(p,p.firedRun?1:0).data)
+      }
+      save(id+'o',encode(tiles,center,false,layer(32),false,1536))
+      known[ids.goutou]='o'
+    }
+    const sets=[p.data,nearCenter(meshes(yard).data,focus,9.214)]
+    for(const a of entry.pieces)if(a.name==='天一门青铜香炉')sets.push(silhouette(a,0).data)
+    save(id+'d',encode(sets,focus,false,0,false,384))
+    for(const key of ['cypress','treebed','interlace'])known[ids[key]]='d'
+  }
   if((id===49||id===50)&&ids.ceiling)pavilion(id,rows,ids,known)
   if((id===52||id===53)&&ids.ceiling)springCeiling(id,rows,ids,known)
   if(id===34){
@@ -571,6 +603,9 @@ function subjects(id,rows,members,ids){
   if(id===47&&ids.fold)known[ids.fold]=known[ids.male]
   if(id===3)Object.assign(known,{24:'d',[ids.eastgold]:'d',[ids.scales]:'c',[ids.talon]:'c',[ids.plinth]:'f'})
   const variants=[
+    ['a',['tripod','smokewindow','leg','ear','pedestal','chasing'],/^天一门青铜香炉$/],
+    ['m',['clouds','feather'],/^云鹤琉璃影壁$/],
+    ['x',['stonebase'],/^天一门八方石座$/],
     ['v',['vat','bail','rim'],/^(鎏金)?(铜缸|铁缸)$/],
     ['w',['blooms'],/养心门九花/],
     ['e',['lamp'],/^(养心门)?方灯$/],
@@ -593,9 +628,9 @@ function subjects(id,rows,members,ids){
     if(id===5)hosts.push(...towers.filter(o=>o.name==='丹陛陈设'))
     const candidates=[],ambient=[]
     for(const o of hosts){
-      const active=/影壁|内廷连台|丹陛陈设|台阶|前阶|铜狮/.test(o.name)
+      const active=/天一门|影壁|内廷连台|丹陛陈设|台阶|前阶|铜狮/.test(o.name)
       const g=active?world.mesh(o,1):meshes(o)
-      if(o.name!=='丹陛陈设')ambient.push(nearCenter(g.data,focus,active?9:14))
+      if(o.name!=='丹陛陈设')ambient.push(nearCenter(id===44?meshes(o).data:g.data,focus,id===44?5.53:active?9:14))
       for(const a of g.pieces){
         if(pattern.test(a.name))candidates.push(a)
         else if(dist(a)<6&&/围栏|白石栏|白石矮栏|团花|铁缸|铜缸|铜亭|香炉|御路石|养心门九花|养心门花鸟|养心门方灯/.test(a.name))
@@ -624,12 +659,12 @@ for(const p of landmarks){
   const [x,y,z]=f
   const pieces=[]
   // From the bridge the real Taihe Gate frames the entire view.
-  const members=towers.filter(o=>o.id===id&&(id!==28||hypot(x-o.x,z-o.z)<175)||id===1&&o.id===2
+  const members=towers.filter(o=>!o.annexWood&&o.id===id&&(id!==28||hypot(x-o.x,z-o.z)<175)||id===1&&o.id===2
     ||(id===4||id===5)&&o.name==='三台'||(id===8||id===9)&&o.name==='内廷连台')
   for(const o of members){
     if(id===34&&o.z<339)continue
     const detail=o.name==='丹陛陈设'||o.name==='天一门'||o.name==='三台'&&id===3
-    const mesh=detail||id===10?silhouette(o,detail):meshes(o)
+    const mesh=detail||id===10?silhouette(o,detail&&id!==44,id===44):meshes(o)
     if(o.name==='三台'&&id===3){
       // The south approach keeps the real stair count and balusters.
       // Retain the complete, lighter northern plinth for orbiting.
@@ -641,8 +676,8 @@ for(const p of landmarks){
     for(const part of mesh.pieces){
       if(part.tablet&&!part.tablet.inside&&(part.tablet.i<51||part.tablet.i>=56))card=layer(part.tablet.i)
       if(part.name==='双凤天花与蟠龙')continue
-      if(part.auspice){pieces.push(casting(part,false));continue}
-      if(part.tablet||part.guardian||part.vessel||/门钉与包叶|铜门钹|题字|养心门九花|养心门花鸟|养心门方灯|云纹铜香炉|立式日晷|养性殿日晷|琉璃蟠龙|透雕栏板|团花|鎏金香炉|鎏金铜亭|矮栏|八方白石栏|铜缸铁围栏/.test(part.name)||mesh.pieces.length<8&&!/御路|石雕/.test(part.name))
+      if(part.auspice||part.gardenCast){pieces.push(casting(part,false));continue}
+      if(part.tablet||part.guardian||part.vessel||/天一门青铜香炉|獬豸护栏|门钉与包叶|铜门钹|题字|养心门九花|养心门花鸟|养心门方灯|云纹铜香炉|立式日晷|养性殿日晷|琉璃蟠龙|透雕栏板|团花|鎏金香炉|鎏金铜亭|矮栏|八方白石栏|铜缸铁围栏/.test(part.name)||mesh.pieces.length<8&&!/御路|石雕/.test(part.name))
         pieces.push(meshes(part).data)
     }
   }
@@ -656,6 +691,7 @@ for(const p of landmarks){
   }
   pieces.push(g.finish())
   surroundings(id,x,z,pieces)
+  if(id===44)pieces.push(nearCenter(meshes(world.items.find(o=>o.name==='天一门御路')).data,f,16.29))
   if(id===35)card='wall'
   save(id,encode(pieces,f,id===-1||[0,1,11,12,13,28,24,25,26,27].includes(id),id===47?M.powder:card,false,0,id===47?'gate':null))
   for(const [i,v] of list.entries()){
@@ -665,7 +701,7 @@ for(const p of landmarks){
       indoorViews.push(i);inside ||= v
     }
     if(slug||id===35||
-       id===3&&[1,2,4,21,22,23,24,25,26].includes(i)||[0,1,2,4,5,7,8,9,11].includes(id)&&i===1||slug==='lion'){
+       id===3&&[1,2,4,21,22,23,24,25,26].includes(i)||[0,1,2,4,5,7,8,9,11].includes(id)&&i===1||id===44&&i===1||slug==='lion'){
       keys[i]=row(v)
       if(slug)ids[slug]=i
     }
@@ -769,7 +805,8 @@ for(const {id,slug} of places)if(hasLanding(id)){
 if(!Object.keys(ground).length)throw Error('No supported walking entrances')
 for(const [pack,part] of Object.entries(pending))publish(pack,part,routes[pack])
 const loader=read(home+'begin.mjs','utf8').replace('__ROUTING__',JSON.stringify({routes:picks,hashes,separate,skin:sha(skin)}))
-const script=read(home+'first.mjs','utf8').replace('__LANDINGS__',JSON.stringify(ground)).replace('__PRELUDE__',sha(read('assets/prelude.bin'))).replace('__FOLIO__',sha(read('assets/folio.bin'))).replace('__PAINT__',sha(read('assets/paint.js'))).replace('__WORKER_SHA__',createHash('sha256').update(read('assets/paint.js')).digest('hex'))
+const {rasterKernel}=await import('./raster-kernel.mjs')
+const script=read(home+'first.mjs','utf8').replace('__CPU_RASTER__',rasterKernel()).replace('__LANDINGS__',JSON.stringify(ground)).replace('__PRELUDE__',sha(read('assets/prelude.bin'))).replace('__FOLIO__',sha(read('assets/folio.bin'))).replace('__PAINT__',sha(read('assets/paint.js'))).replace('__WORKER_SHA__',createHash('sha256').update(read('assets/paint.js')).digest('hex'))
 const args=['--yes','esbuild@0.25.12','--format=iife','--target=es2020','--minify','--charset=utf8','--log-level=warning']
 const packed=run(process.platform==='win32'?'npx.cmd':'npx',[...args,'--bundle'],{input:script,encoding:'utf8',maxBuffer:2048000})
 const early=run(process.platform==='win32'?'npx.cmd':'npx',args,{input:loader,encoding:'utf8'}).trim()

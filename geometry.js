@@ -23,9 +23,19 @@ export const C={wall:0xc84932,red:0xb52e1c,rouge:0xe04b2b,post:0xb52e21,deep:0x7
   marble:0xfff9ea,jade:0x267871,green:0x175754,indigo:0x173458,bronze:0x52796d,white:0xffffff,
   dark:0x45271f,earth:0xb6ab98,brick:0x938c82,slate:0x637179}
 const standard=[0,0,1,1],full=[1,1,1,1]
+// Keep the same orientation and double precision as
+// norm(cross(sub(b,a),sub(c,a))) while avoiding three temporary arrays.
+function faceNormal(a,b,c){
+  const u=b[0]-a[0],v=b[1]-a[1],w=b[2]-a[2]
+  const i=c[0]-a[0],j=c[1]-a[1],k=c[2]-a[2]
+  const x=v*k-w*j,y=w*i-u*k,z=u*j-v*i
+  const scale=1/(Math.hypot(x,y,z)||1)
+  return [x*scale,y*scale,z*scale]
+}
 export class Mesh{
-  constructor(level=0,cap=3000){
-    this.level=level;this.markers=[];this.pieces=[];this.data=new Float32Array(cap*21);this.n=0
+  constructor(level=0,cap=3000,staging=null){
+    this.level=level;this.markers=[];this.pieces=[];this.data=staging??new Float32Array(cap*21);this.n=0
+    this.words=new Uint32Array(this.data.buffer)
     this.bytes=new Uint8Array(this.data.buffer)
     this.tr=[0,0,0,1,0]
   }
@@ -50,7 +60,7 @@ export class Mesh{
     if(this.n+42<=this.data.length)return
     const next=new Float32Array(this.data.length*2)
     new Uint8Array(next.buffer).set(this.bytes)
-    this.data=next;this.bytes=new Uint8Array(next.buffer)
+    this.data=next;this.bytes=new Uint8Array(next.buffer);this.words=new Uint32Array(next.buffer)
   }
   finish(){
     // Copy bytes, not numbers: a packed colour may share the bit pattern of a NaN.
@@ -69,16 +79,22 @@ export class Mesh{
   }
   quad(a,b,c,d,col,mat=0,uv=standard,ao=full,normal=null){
     this.ensure()
-    const n=normal||norm(cross(sub(d,a),sub(b,a)))
-    const N=Array.isArray(n[0]),K=typeof ao==='number'
-    const u=uv[0],v=uv[1],U=uv[2],V=uv[3],custom=uv.length===8
-    const push=(p,i,s,t)=>this.append(p,custom?uv[i*2]:s,custom?uv[i*2+1]:t,col,mat,N?n[i]:n,K?ao:ao[i])
-    push(a,0,u,v);push(b,1,U,v);push(c,2,U,V)
-    push(c,2,U,V);push(d,3,u,V);push(a,0,u,v)
+    const n=normal||faceNormal(a,d,b)
+    const N=Array.isArray(n[0]),K=typeof ao==='number',custom=uv.length===8
+    this.append(a,uv[0],uv[1],col,mat,N?n[0]:n,K?ao:ao[0])
+    this.append(b,uv[2],custom?uv[3]:uv[1],col,mat,N?n[1]:n,K?ao:ao[1])
+    this.append(c,custom?uv[4]:uv[2],custom?uv[5]:uv[3],col,mat,N?n[2]:n,K?ao:ao[2])
+    // (a,b,c),(c,d,a). Copy the two identical packed corners verbatim,
+    // including possible NaN bit patterns in the tint and material bytes.
+    const w=this.words,t=this.n
+    for(let j=0;j<7;j++){w[t+j]=w[t-7+j];w[t+14+j]=w[t-21+j]}
+    this.n+=7
+    this.append(d,custom?uv[6]:uv[0],custom?uv[7]:uv[3],col,mat,N?n[3]:n,K?ao:ao[3])
+    this.n+=7
   }
   tri(a,b,c,col,mat=0,uv=[0,0,1,0,0,1],k=1,normal=null){
     this.ensure()
-    const n=normal||norm(cross(sub(c,a),sub(b,a)))
+    const n=normal||faceNormal(a,c,b)
     const vertex=Array.isArray(n[0])
     this.append(a,uv[0],uv[1],col,mat,vertex?n[0]:n,k)
     this.append(b,uv[2],uv[3],col,mat,vertex?n[1]:n,k)

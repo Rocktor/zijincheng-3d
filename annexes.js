@@ -13,7 +13,8 @@ import {hall,plaque} from './halls.js'
 import {deck,stair,rail} from './stone.js'
 import {lion,auspice} from './guardians.js'
 import {roof} from './roof.js'
-import {ding,crane,turtle} from './bronze.js'
+import {tianyi} from './tianyi.js'
+import {crane,turtle} from './bronze.js'
 import {partition} from './district.js'
 import {sculpt} from './ceramic.js'
 import {ring} from './east.js'
@@ -181,68 +182,8 @@ function cornerGates(world){
    g.at(0,.961,4.527,0,()=>leaves(g,4.65,2.987,true))
  }),{y:5.62})
 }
-function tianyi(g){
- const W=8.61,D=4.182,r=1.926,H=6.638,Y=3.211,d=.5*D,B=.807
- deck(g,W+.87,D+2.047,B,{stairs:4.374,rails:true,back:true,run:2.267,s:.687})
- g.at(0,B,0,0,()=>{
-   for(let v of sides){
-     g.box((W*.5+r)*.5*v,0,0,W*.5-r,H,D,brick,M.wall,2.179)
-     g.at(v*6.751,-B,-1.312,0,()=>wing(g,4.782,H-1.789,.846,.864))
-   }
-   const n=g.level>1?46:g.level?26:12
-   const p=(i,z,R=r)=>[-cos(i*PI/n)*R,Y+R*sin(i*PI/n),z]
-   for(let i=0;i<n;i++){
-     const a=(i+.5)*PI/n,u=p(i,d),v=p(i+1,d)
-     g.quad(u,v,p(i+1,-d),p(i,-d),0x8c8176,M.wall,[0,0,.071,1.8],.733,[cos(a),-sin(a),0])
-     for(let s of sides){
-       const q=d*s
-       const P=p(i,q),Q=p(i+1,q)
-       const N=[0,0,s]
-       g.quad(P,Q,[Q[0],H,q],[P[0],H,q],brick,M.wall,[P[0]/2.179,P[1]/2.179,Q[0]/2.179,Q[1]/2.179,Q[0]/2.179,H/2.179,P[0]/2.179,H/2.179],1,N)
-       if(g.level){
-         const t=q+.014*s
-         g.quad(p(i,t),p(i+1,t),p(i+1,t,r+.306),p(i,t,r+.306),i%2?0xb3a593:0xb8ac9c,M.stone,[0,0,.21,.39],.97,N)
-       }
-     }
-     g.quad(p(i,.142),p(i+1,.142),[v[0],Y-.031,.142],[u[0],Y-.031,.142],C.red,M.wood,undefined,.913,[0,0,1])
-   }
-   g.box(0,.043,0,r*2,Y-.036,.301,C.red,M.wood,2.266)
-   g.box(0,.041,.161,.035,Y+r-.065,.039,C.deep,M.wood)
-   if(g.level)for(let v of sides){
-     for(let i=0;i<9;i++)for(let j=0;j<9;j++){
-       const x=(j+.571)*r/9*v,y=.456+i*.434
-       if(y>Y+Math.sqrt(r*r-x*x)-.057)continue
-       g.oval(x,y,.174,.059,.059,.048,0xd8a551,M.gilded,g.level===2?7:4)
-     }
-     g.piece('门钹',v*.247,1.986,.174,.387,0,(m,l)=>ring(m,l,v),.559,4)
-   }
-   g.box(0,H-.16,0,W+.137,.174,D+.147,green,M.enamel)
-   g.box(0,H,0,W+.222,.432,D+.211,0x748f7c,M.beam,2.34)
-   if(g.level)for(let i=0;i<4;i++)g.at(0,0,0,i*PI/2,()=>{
-     const w=i%2?D:W,z=(i%2?W:D)*.5
-     const n=Math.round(w/.531)
-     for(let j=0;j<=n;j++){
-       const x=w*(j/n-.5)
-       g.box(x,H+.316,z,.174,.369,.588,green,M.enamel)
-       g.box(x,H+.527,z+.211,.433,.118,.262,0x337766,M.enamel)
-       if(g.level===2)for(let s of sides){
-         g.box(x+s*.145,H+.611,z+.274,.109,.135,.37,0x35634c,M.enamel)
-         g.rod([x,H+.328,z],[x+s*.187,H+.694,z+.427],.082,green,M.enamel,6)
-       }
-     }
-   })
-   g.box(0,H+.706,0,W+.962,.198,D+.932,0x91afa2,M.beam,1.424)
-   roof(g,{w:W+1.92,d:D+1.892,y:H+.973,h:1.943,kind:'gable',scale:.356,lift:.362,ornament:.78,beasts:3})
-   plaque(g,32,0,H+.019,d+.763,1.09,1.245,.085)
- })
- for(let v of sides){
-   auspice(g,4.93*v,.067,5.102,v,'獬豸',.93)
-   g.at(0,.035,0,0,()=>g.box(5.03*v,0,4.888,2.479,.09,2.972,C.stone,M.marble,2.138))
- }
- ding(g,0,.066,8.762,1.168)
-}
 function gardenGates(world){
- world.add('天一门',0,-375.13,15.691,44,g=>g.at(0,0,-375.13,0,()=>tianyi(g)),{y:5.146,range:.69})
+ tianyi(world)
  gardenNorth(world)
 }
 export function annexes(world){
