@@ -1,3 +1,5 @@
+import {layoutText} from './layout-packet.js'
+import {packLayout} from './tools/layout-pack.mjs'
 import {decodeLetters} from './tablet.js'
 import {dragonView,positions as wallDragons,WX,WZ,wallAngle} from './screen.js'
 import {fall,streams} from './rain.js'
@@ -44,12 +46,18 @@ import {rainView as defaultRain} from './shots.js'
  const expected=createHash('sha256').update(readFileSync('assets/paint.js')).digest('hex')
  assert.ok(html.includes(expected),'Stale painting worker signature')
  const src=gunzipSync(z)
- assert.equal(src.toString('ascii',0,4),'PZ02')
+ assert.equal(src.toString('ascii',0,4),'PZ03')
+ for(const input of ['["御花园", 0.00,-0.0,200.1,6000000000,1.2300,1e-4,16778896,-321,0.2321]', '{"1":123.4,"庄[-4.39]":"1234"}']){
+   assert.equal(layoutText(packLayout(input)),input)
+ }
+ assert.throws(()=>layoutText(packLayout('[29.1,111]').subarray(0,14)))
  let pos=4+list.length*4
  for(const [i,f] of list.entries()){
    const n=src.readUInt32LE(4+i*4)
    assert.ok(n>0&&n<=4e6&&pos+n<=src.length,'Bad size '+f)
-   assert.ok(src.subarray(pos,pos+n).equals(readFileSync(''+f)),'Launch payload changed '+f)
+   const stream=src.subarray(pos,pos+n)
+   const actual=f==='plan.json'?Buffer.from(layoutText(stream)):stream
+   assert.ok(actual.equals(readFileSync(f)),'Launch payload changed '+f)
    pos+=n
  }
  assert.equal(pos,src.length,'Unexpected trailing launch data')
@@ -283,7 +291,7 @@ const book=readFileSync('assets/calligraphy.bin')
 {
  const payload=gunzipSync(readFileSync('assets/folio.bin'))
  const raw=decodeFolio(Uint8Array.from(payload).buffer)
- for(const [k,source] of [['book',book],['font',readFileSync('kai.ttf')],['distance',readFileSync('assets/distance.webp')]]){
+ for(const [k,source] of [['book',book],['font',readFileSync('assets/scene-type.woff2')],['distance',readFileSync('assets/distance.webp')]]){
    assert.ok(source.equals(Buffer.from(raw[k])),'Lossless inscription package '+k)
  }
  const small=readFileSync('assets/zhonghe-sign.bin')
@@ -293,13 +301,17 @@ const book=readFileSync('assets/calligraphy.bin')
  console.log('Verified exact inscriptions, counter shapes and triangle order, including the Zhonghe motto, inscription and seal.')
 }
 assert.equal(decodeLetters(book.buffer.slice(book.byteOffset,book.byteOffset+book.byteLength)),signs.filter(Boolean).length)
-// A detached ink download cannot be a prerequisite to seeing these two
-// complete leaves. Check this before any optional volume is installed.
-const unbound=gunzipSync(readFileSync('assets/zhonghe-ink.bin'))
-const standalone=readForms(Uint8Array.from(unbound).buffer)
-assert.deepEqual([...standalone.keys()],[309,310,311])
-for(const [k,shapes] of standalone)assert.deepEqual(brushPaths(k),shapes,'Zhonghe book '+k)
-assert.equal(await warmInk(4),true)
+// Exercise a room change without warming a secondary ink volume. Reject
+// incomplete books, including a set that has both leaves but no seal.
+{
+ const p=readForms(Uint8Array.from(book).buffer,true)
+ for(let k=300;k<315;k++)assert.equal(typeof p.get(k),'function','Unexpected eager contour '+k)
+ const truncated=Uint8Array.from(book)
+ assert.throws(()=>decodeLetters(truncated.buffer.slice(0,truncated.length-7)))
+ const short=gunzipSync(readFileSync('assets/zhonghe-ink.bin'))
+ assert.throws(()=>decodeLetters(Uint8Array.from(short).buffer))
+ assert.equal(readFileSync('assets/scene-type.woff2').toString('ascii',0,4),'wOF2')
+}
 const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1])
 assert.equal(ids.length,new Set(ids).size,'Duplicate ids')
 for(const a of [...get('interface.js').matchAll(/\$\('([^']+)'\)/g),...get('app.js').matchAll(/\$\('([^']+)'\)/g)])assert.ok(ids.includes(a[1]),a[1])
@@ -498,14 +510,18 @@ import {roomBays} from './rooms.js'
 // Compare two depths and both sides from the actual combined views.
 // Cover the four corners and a 5 x 13 grid on each plate. A central
 // ornament or throne must not take a click meant for one of the leaves.
-import {installInk,brushPaths,readForms,warmInk} from './brush.js'
+import {brushPaths,readForms} from './brush.js'
 import {detailIndex as plateIndex,qianPick,leafPick} from './shots.js'
 {
  let probes=0,viewsChecked=0
  for(const [id,name,first,count] of [[3,'taihe',306,3],[4,'zhonghe',309,3],[5,'baohe',312,3],[7,'qianqing',300,6]]){
    const volume=readFileSync('assets/'+name+'-ink.bin')
-   assert.ok(get('brush.js').includes(createHash('sha256').update(volume).digest('hex').slice(0,12)))
-   assert.equal(installInk(id,new Uint8Array(gunzipSync(volume)).buffer),true)
+   const original=readForms(Uint8Array.from(gunzipSync(volume)).buffer)
+   assert.equal(original.size,count)
+   for(let k=first;k<first+count;k++){
+     assert.deepEqual(brushPaths(k),original.get(k),name+' stored facsimile '+k)
+     assert.equal(brushPaths(k),brushPaths(k),'Contour cache '+k)
+   }
    for(let j=first;j<first+count;j++){
      const paths=brushPaths(j)
      assert.ok(paths.length>0&&paths.every(p=>p.triangles.length>=3),'Ink paths '+j)

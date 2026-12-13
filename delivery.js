@@ -30,7 +30,7 @@ async function packed(file,send,program){
         if(at===dst.length){
           if(index===-1){
             const head=new DataView(dst.buffer)
-            if(head.getUint32(0)!==0x505a3032)throw Error('启动包格式异常')
+            if(head.getUint32(0)!==0x505a3033)throw Error('启动包格式异常')
             for(let i=0;i<7;i++){
               const size=head.getUint32(4+i*4,true)
               if(!size||size>4e6)throw Error('启动包长度异常')
@@ -47,10 +47,10 @@ async function packed(file,send,program){
     }
     if(dst)throw Error('启动包下载不全')
     const [script,book,layout,style,...other]=part,text=new TextDecoder()
-    const plan=JSON.parse(text.decode(layout)),css=text.decode(style)
-    if(!plan.halls||!css.includes('#stage'))return null
+    const css=text.decode(style)
+    if(!css.includes('#stage'))return null
     performance.mark('opening-packet')
-    return {css,plan,maps:other.map(b=>new Blob([b],{type:'image/webp'}))}
+    return {css,plan:layout,maps:other.map(b=>new Blob([b],{type:'image/webp'}))}
   }catch{return null}finally{clearTimeout(timer)}
 }
 

@@ -1,6 +1,6 @@
 # 紫禁城 · 中轴入画
 
-[打开三维故宫](https://rocktor.github.io/zijincheng-3d/) · [御花园](https://rocktor.github.io/zijincheng-3d/#garden) · [乾清宫楹联](https://rocktor.github.io/zijincheng-3d/#qianqing/couplets) · [三台四门](https://rocktor.github.io/zijincheng-3d/#taihe/flanks) · [雨中三台](https://rocktor.github.io/zijincheng-3d/?weather=rain#taihe/12) · [红墙白雪](https://rocktor.github.io/zijincheng-3d/?weather=snow#qianqingmen/4) · [仙人走兽](https://rocktor.github.io/zijincheng-3d/#taihe/14) · [御路石龙](https://rocktor.github.io/zijincheng-3d/#taihe/22) · [云龙金柱](https://rocktor.github.io/zijincheng-3d/#taihe/24) · [神武门题字](https://rocktor.github.io/zijincheng-3d/#shenwu/2) · [人字柏](https://rocktor.github.io/zijincheng-3d/#garden/4) · [九龙壁](https://rocktor.github.io/zijincheng-3d/#jiulongbi) · [从午门漫游](https://rocktor.github.io/zijincheng-3d/#wumen/walk) · [查看全城](https://rocktor.github.io/zijincheng-3d/#city)
+[打开三维故宫](https://rocktor.github.io/zijincheng-3d/) · [御花园](https://rocktor.github.io/zijincheng-3d/#garden) · [中和殿楹联](https://rocktor.github.io/zijincheng-3d/#zhonghe/couplets) · [乾清宫楹联](https://rocktor.github.io/zijincheng-3d/#qianqing/couplets) · [三台四门](https://rocktor.github.io/zijincheng-3d/#taihe/flanks) · [雨中三台](https://rocktor.github.io/zijincheng-3d/?weather=rain#taihe/12) · [红墙白雪](https://rocktor.github.io/zijincheng-3d/?weather=snow#qianqingmen/4) · [仙人走兽](https://rocktor.github.io/zijincheng-3d/#taihe/14) · [御路石龙](https://rocktor.github.io/zijincheng-3d/#taihe/22) · [云龙金柱](https://rocktor.github.io/zijincheng-3d/#taihe/24) · [神武门题字](https://rocktor.github.io/zijincheng-3d/#shenwu/2) · [人字柏](https://rocktor.github.io/zijincheng-3d/#garden/4) · [九龙壁](https://rocktor.github.io/zijincheng-3d/#jiulongbi) · [从午门漫游](https://rocktor.github.io/zijincheng-3d/#wumen/walk) · [查看全城](https://rocktor.github.io/zijincheng-3d/#city)
 
 这是一座可旋转、缩放、步行游览的中文三维沙盘。网页使用原生 ES 模块和 WebGL 2。为避免浏览器拦截本地模块，请从项目根目录运行 `python3 -m http.server 8000`，通过 [本地预览](http://localhost:8000/) 打开。
 
@@ -8,7 +8,7 @@
 
 - [御花园](https://rocktor.github.io/zijincheng-3d/#garden)可以直接到[钦安殿](https://rocktor.github.io/zijincheng-3d/#garden/1)、[人字柏](https://rocktor.github.io/zijincheng-3d/#garden/4)、[天一门](https://rocktor.github.io/zijincheng-3d/#tianyimen)或[地面漫游](https://rocktor.github.io/zijincheng-3d/#garden/walk)。在室外可用右键看向两旁。走路时，按住 WASD 移动，左右方向键连续转身。
 - [乾清宫两副楹联](https://rocktor.github.io/zijincheng-3d/#qianqing/couplets)分挂在前后两对柱位。面朝宝座，先右后左。点某一幅可以细看，或在下方选择前联与后联。还可以从[匾下五龙](https://rocktor.github.io/zijincheng-3d/#qianqing/band)看到[五扇座屏](https://rocktor.github.io/zijincheng-3d/#qianqing/screens)。
-- [太和殿](https://rocktor.github.io/zijincheng-3d/#taihe/couplets)、[中和殿](https://rocktor.github.io/zijincheng-3d/#zhonghe/couplets)、[保和殿](https://rocktor.github.io/zijincheng-3d/#baohe/couplets)各有一副。五副共十幅书迹，按故宫[匾联展](https://www.dpm.org.cn/Uploads/wenhua/E44/E44b-1.html)各幅单独取笔形，保留可辨行款。小印、笔画细节和材质有近似处理。中和殿将两幅墨迹和横匾一同装入字帖，其他各殿仍按需载入。
+- [太和殿](https://rocktor.github.io/zijincheng-3d/#taihe/couplets)、[中和殿](https://rocktor.github.io/zijincheng-3d/#zhonghe/couplets)、[保和殿](https://rocktor.github.io/zijincheng-3d/#baohe/couplets)各有一副。五副共十幅书迹，按故宫[匾联展](https://www.dpm.org.cn/Uploads/wenhua/E44/E44b-1.html)各幅单独取笔形，保留可辨行款。小印、笔画细节和材质有近似处理。四座殿宇共用一份字帖。进殿时才展开当地书迹的轮廓，网络中断不会再让已经显现的楹联变成空白金板。
 - 门窗、明间和内檐分开绘制。中和殿三面槛窗和明间门、保和殿前檐减柱和封闭山面依据各殿柱网定位。灯具、座屏、织物和香具参照不同时期照片按比例制作，细部不等同于实测。见[书迹出处和装饰图样许可](CREDITS.html#brushwork)。
 
 ### 中和殿明间
@@ -19,6 +19,15 @@
 - 金雕座屏的中冠、两侧挑头和木座靠背按正面照片刻出轮廓、开孔和起伏。陈设位置、雕刻厚度、槛窗配色和毯纹为拟合或示意。照片来源及衍生数据许可见[制作说明](https://rocktor.github.io/zijincheng-3d/CREDITS.html#state-seats)。
 - `tools/zhonghe-sign.mjs`、`tools/zhonghe-cast.mjs` 记录照片校正和提取步骤。已有生成数据可直接构建。修改墨迹时，先执行 `npm run build` 更新字帖，运行 `python3 tools/swatches.py --zhonghe` 刷新首屏，再执行 `npm run build` 和 `npm test`。如首屏材料编号改变，运行 `node tools/palettes.mjs --zhonghe` 只刷新中和殿色板，然后再构建一次。
 - `python3 tools/check-zhonghe.py --phone --blocked --more` 通过本地服务测试首屏、高清接续、触摸选联与返回。需要 Node、Pillow 和 Playwright Chromium。加 `--compat` 可检查软件渲染，`--no-gzip` 可模拟不支持浏览器原生解压的环境。
+
+### 如何检查四处楹联
+
+在中和殿、太和殿、保和殿、乾清宫，点任一幅楹联可单看整幅，点「看全联」返回。乾清宫还可切换前后两副。各处原迹的来源见[五副楹联的笔迹与位置](https://rocktor.github.io/zijincheng-3d/CREDITS.html#brushwork)。
+
+- `npm test` 将四套来源数据和构建后的笔画轮廓、空心、印记、金龙横饰及三角面逐一比对，检查三个屏幕尺寸下的取景与点击遮挡。
+- `python3 tools/check-zhonghe.py --phone --blocked --all-halls` 从中和殿出发，逐幅点读并返回。脚本按每行纸面投影检查深色墨迹和金底，同时确认没有独立请求分殿字迹。可加 `--hall qianqing` 从乾清宫前后两副起步。移除 `--phone` 使用桌面鼠标。字形和题句仍需对照原件图版。
+- 153 份首屏模型沿用中和殿修订版的文件。中和殿室内首屏为 65,610 字节。加入其余八幅楹联后，后续高清启动包从 489,879 增至 520,368 字节，原先各殿单读的 29,941、36,413 和 127,637 字节不再重复下载。以上是静态文件大小，实际等待时间还取决于网络和设备。
+- 完整构建使用现有资源即可。若要修改其余装饰文字，按 `tools/scene-type.py` 说明更新绘制程序所用的字体子集，再执行 `npm run build`。楹联一直使用各自整幅原迹的轮廓。底图保留公开的 `plan.json`，构建和测试都会逐字节核对解包结果。
 
 ### 移动与加载
 

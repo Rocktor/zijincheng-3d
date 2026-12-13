@@ -3,7 +3,7 @@ import {readFileSync,writeFileSync} from 'node:fs'
 import {gzipSync,gunzipSync} from 'node:zlib'
 import {pathToFileURL} from 'node:url'
 const {unpack}=await import(pathToFileURL(process.cwd()+'/folio.js'))
-const book=readFileSync('assets/calligraphy.bin'),font=readFileSync('kai.ttf'),distance=readFileSync('assets/distance.webp')
+const book=readFileSync('assets/calligraphy.bin'),font=readFileSync('assets/scene-type.woff2'),distance=readFileSync('assets/distance.webp')
 const h=[],x=[],y=[],A=[],B=[],C=[]
 let pos=0
 const word=()=>{const n=book.readUInt16LE(pos);pos+=2;return n}
@@ -31,14 +31,21 @@ for(let a=0;a<count;a++){
    for(let i=0;i<f;i+=3){
      const a=word(),b=word(),c=word()
      if(Math.max(a,b,c)>=next.length)throw Error('Bad inscription index')
-     A.push(a-p);B.push(b-next[a]);C.push(c-next[b])
+     // Follow the contour left by the previous ear. Skipping removed
+     // vertices makes this a short count even on finely traced curves.
+     // Absolute escapes cover bridges, restarts and disconnected rings.
+     let node=p,steps=0
+     while(node!==a&&steps<24){node=next[node];steps++}
+     const code=steps<24?steps:24+a
+     if(code>65535)throw Error('Oversized calligraphy shape')
+     A.push(code);B.push(b-next[a]);C.push(c-next[b])
      p=next[a]=c
    }
  }
 }
 if(pos!==book.length)throw Error('Invalid calligraphy package')
 const out=Buffer.alloc(20+book.length)
-out.writeUInt32LE(0x324b4e49);out.writeUInt32LE(h.length,4)
+out.writeUInt32LE(0x334b4e49);out.writeUInt32LE(h.length,4)
 out.writeUInt32LE(x.length,8);out.writeUInt32LE(A.length*3,12);out.writeUInt32LE(font.length,16)
 let cursor=20
 for(const n of h){out.writeUInt16LE(n,cursor);cursor+=2}
@@ -46,7 +53,8 @@ for(const xs of [x,y,A,B,C]){
  let p=0
  for(let j=0;j<xs.length;j++){
    const d=(xs[j]-(xs===x||xs===y?p:0))<<16>>16,v=(d<<1)^(d>>31)
-   out[cursor+j]=v;out[cursor+j+xs.length]=v>>>8;p=xs[j]
+   const packed=xs===A?xs[j]:v
+   out[cursor+j]=packed;out[cursor+j+xs.length]=packed>>>8;p=xs[j]
  }
  cursor+=xs.length*2
 }

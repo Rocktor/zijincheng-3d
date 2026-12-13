@@ -2,6 +2,7 @@
 
     pip install pillow playwright
     playwright install chromium
+    python3 tools/check-zhonghe.py --blocked --phone --all-halls
     python3 tools/check-zhonghe.py --blocked --phone --output /tmp/zhonghe
 
 CHROME can point at an installed Chromium. This uses the actual drawing code,
@@ -38,26 +39,44 @@ class Site(http.server.SimpleHTTPRequestHandler):
         pass
 
 
-def targets(width, height):
-    # Measure the same points in the full resolution and fast render.
-    # The central 79 percent of the paper excludes the painted rim.
+def targets(width, height, hall):
+    # Project the paper inside each rim. Preserve the perspective of the
+    # front and rear leaves in Qianqing, and the oblique Baohe closeups.
     code = """
     import {aim,views,detailIndex} from './shots.js'
     import {camera} from './scene.js'
-    const [w,h]=process.argv.slice(1).map(Number),cols={}
-    for(const slug of ['couplets','rightleaf','leftleaf']){
-      const c=camera(aim(4,detailIndex(4,slug),w,h),w,h)
+    import {anchors} from './anchors.js'
+    import {qianField} from './qianqing.js'
+    import {couplets} from './words.js'
+    import {motto} from './court.js'
+    const [W,H,hall]=process.argv.slice(1),w=+W,h=+H,cols={}
+    const id={zhonghe:4,taihe:3,baohe:5,qianqing:7}[hall]
+    const leaves=id===7?['frontright','frontleft','rearright','rearleft']:['rightleaf','leftleaf']
+    const room=anchors.find(a=>a.kind==='hall'&&a.id===id)
+    for(const slug of ['couplets',...leaves]){
+      const c=camera(aim(id,detailIndex(id,slug),w,h),w,h)
       cols[slug]={}
-      for(const side of ['rightleaf','leftleaf']){
+      for(const side of leaves){
         if(slug!=='couplets'&&slug!==side)continue
-        const [,x,,z]=views(4)[detailIndex(4,side)]
-        const project=(dx,f)=>c.project(x+dx,12.689+(0.5-f)*5.38,z).slice(0,2)
-        cols[slug][side]=Array.from({length:12},(_,j)=>[project(-.188,j/11),project(.188,j/11)])
+        const [,x,,z]=views(id)[detailIndex(id,side)]
+        let y,dy,dx,n
+        if(id===7){
+          const j=+side.startsWith('rear'),[,bottom,,width,height]=qianField[j]
+          y=room.y+(bottom+height/2-3.793)*room.S
+          dx=.39*(width*(j?.754:.776)+.013)*room.S
+          dy=(height-width*(j?.246:.224)+.014)*room.S
+          n=couplets[2+j][0].length
+        }else{
+          [y,dy,dx]=id===3?[12.856,7.274,.28]:id===4?[12.689,5.38,.188]:[12.111,4.196,.148]
+          n=(id===3?motto[1]:couplets[id-4][0]).length
+        }
+        const project=(d,f)=>c.project(x+d,y+(0.5-f)*dy,z).slice(0,2)
+        cols[slug][side]=Array.from({length:n+1},(_,j)=>[project(-dx,j/n),project(dx,j/n)])
       }
     }
     console.log(JSON.stringify(cols))
     """
-    return json.loads(subprocess.check_output(["node", "--input-type=module", "-e", code, str(width), str(height)], cwd=ROOT))
+    return json.loads(subprocess.check_output(["node", "--input-type=module", "-e", code, str(width), str(height), hall], cwd=ROOT))
 
 
 def check_ink(picture, slat):
@@ -83,7 +102,8 @@ def check_ink(picture, slat):
 
 def scenario(p, opts):
     w, h = (390, 844) if opts.phone else (1016, 864)
-    marks = targets(w, h)
+    hall = opts.hall
+    marks = targets(w, h, hall)
     browser = p.chromium.launch(executable_path=os.environ.get("CHROME"), headless=True,
                                 args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage"])
     page = browser.new_page(viewport={"width": w, "height": h}, device_scale_factor=1, reduced_motion="reduce",
@@ -106,9 +126,12 @@ def scenario(p, opts):
     if opts.blocked:
         page.route("**/*-ink.bin*", lambda r: r.abort())
         page.route("**/harmony-relief.webp*", lambda r: r.abort())
-    page.goto(opts.origin+"?compat="+str(int(opts.compat))+"#zhonghe/couplets", wait_until="commit")
+    page.goto(opts.origin+"?compat="+str(int(opts.compat))+"#"+hall+"/couplets", wait_until="commit")
+
+    failures = []
 
     def capture(tag, slug):
+        tag = hall+"-"+tag
         data = page.screenshot(timeout=120000)
         if opts.output:
             opts.output.mkdir(exist_ok=True, parents=True)
@@ -118,8 +141,9 @@ def scenario(p, opts):
         for side, strips in marks.get(slug, {}).items():
             readings = check_ink(picture, strips)
             valid = sum(b > .019 and t > .16 for b, t in readings)
-            print(tag, side, valid, "of 11 rows have ink and paper", flush=True)
-            assert valid == 11, (tag, side, readings)
+            print(tag, side, valid, "of", len(readings), "rows have ink and paper", flush=True)
+            if valid != len(readings):
+                failures.append((tag, side, [(i+1, x) for i, x in enumerate(readings) if x[0] <= .019 or x[1] <= .16]))
 
     if not opts.no_gzip:
         page.wait_for_function("()=>!!performance.getEntriesByName('entry-visible').length")
@@ -130,36 +154,53 @@ def scenario(p, opts):
         assert page.evaluate("!!document.querySelector('#view').getContext('webgl2')")
 
     def settled(slug, tag):
-        page.wait_for_function("""slug=>location.hash==='#zhonghe/'+slug &&
-             document.querySelector('#view').getAttribute('aria-busy')!=='true'""", arg=slug)
+        page.wait_for_function("""path=>location.hash==='#'+path &&
+             document.querySelector('#view').getAttribute('aria-busy')!=='true'""", arg=hall+"/"+slug)
         page.evaluate("""async()=>{for(let i=0;i<5;i++)await new Promise(r=>requestAnimationFrame(r))}""")
         capture(tag, slug)
 
-    settled("couplets", "both")
-    for hand in ["rightleaf", "leftleaf"]:
-        a, b = marks["couplets"][hand][5]
-        x, y = (a[0]+b[0])/2, a[1]+6
-        if opts.phone:
-            page.touchscreen.tap(x, y)
+    def go(slug):
+        page.evaluate("path=>{location.hash=path}", hall+"/"+slug)
+        settled(slug, "revisit-"+slug)
+
+    itinerary = [hall]
+    if opts.all_halls:
+        itinerary.extend(v for v in ["zhonghe", "baohe", "taihe", "qianqing"] if v != hall)
+    for i, hall in enumerate(itinerary):
+        if i:
+            marks = targets(w, h, hall)
+            go("couplets")
         else:
-            page.mouse.click(x, y)
-        settled(hand, hand)
-        page.get_by_text("看全联", exact=True).filter(visible=True).first.click()
-        settled("couplets", "return-"+hand)
-    if opts.more:
-        for slug in ["inside", "motto", "couplets"]:
-            page.evaluate("slug=>{location.hash='zhonghe/'+slug}", slug)
-            settled(slug, "revisit-"+slug)
+            settled("couplets", "both")
+        for hand, strips in marks["couplets"].items():
+            a, b = strips[len(strips)//2]
+            x, y = (a[0]+b[0])/2, a[1]+2
+            if opts.phone:
+                page.touchscreen.tap(x, y)
+            else:
+                page.mouse.click(x, y)
+            settled(hand, hand)
+            page.get_by_text("看全联", exact=True).filter(visible=True).first.click()
+            settled("couplets", "return-"+hand)
+        if opts.more:
+            for slug in ["inside", "motto", "couplets"]:
+                go(slug)
+    if opts.all_halls:
+        hall = opts.hall
+        marks = targets(w, h, hall)
+        go("couplets")
     assert not errors, errors
-    assert not any(path.endswith("/zhonghe-ink.bin") for path in requests)
-    print("No separate Zhonghe ink request. No page errors.", flush=True)
+    assert not any(path.endswith("-ink.bin") for path in requests), requests
+    assert not failures, failures
+    print("No separate ink requests. No page errors.", flush=True)
     browser.close()
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    for flag in ["phone", "blocked", "compat", "no-gzip", "save-data", "more"]:
+    for flag in ["phone", "blocked", "compat", "no-gzip", "save-data", "more", "all-halls"]:
         parser.add_argument("--"+flag, action="store_true")
+    parser.add_argument("--hall", choices=["zhonghe", "taihe", "baohe", "qianqing"], default="zhonghe")
     parser.add_argument("--output", type=Path)
     opts = parser.parse_args()
     site = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Site, directory=str(ROOT)))

@@ -1,84 +1,61 @@
-// The four Qianqing leaves and the paired tablets in the outer court
-// keep the brushwork in the same coordinates at every scale. Zhonghe's
-// two leaves and two seals are bound into the required tablet book. The
-// remaining volumes are loaded by hall. No external photograph is used.
-import {resource} from './resource.js'
+// Five pairs of inscriptions, all from the published historic leaves.
+// Keep interior-only contours in one buffer until the first visit to the
+// corresponding room. The exterior view and material worker never turn
+// those points into JS arrays or allocate triangle buffers.
 import {M,C} from './geometry.js'
-// Binary contour reader shared by plaques and hanging inscriptions.
-export function readForms(buffer){
- const data=new DataView(buffer)
- let n=0
+
+function form(data,at,skip){
+ let n=at
  const word=()=>{const v=data.getUint16(n,true);n+=2;return v}
- if(word()!==0x4a5a||word()!==1)throw Error('无法识别题字数据')
- const count=word(),found=new Map()
- for(let j=0;j<count;j++){
-   const id=word(),N=word(),shapes=[]
-   for(let k=0;k<N;k++){
-     const r=word(),f=word()
-     const rings=Array.from({length:r},word),V=rings.reduce((n,a)=>n+a,0)
+ const N=word(),shapes=[]
+ if(!N)throw Error('空白题字')
+ for(let k=0;k<N;k++){
+   const r=word(),f=word()
+   if(!r||f<3||f%3)throw Error('题字网格有误')
+   const rings=Array.from({length:r},word),V=rings.reduce((n,a)=>n+a,0)
+   if(skip){
+     n+=V*4+f*2
+     if(n>data.byteLength)throw Error('题字轮廓缺失')
+   }else{
      const xy=Array.from({length:V},()=>[word()/65535,word()/65535])
      const triangles=Uint16Array.from({length:f},word)
-     if(f%3||triangles.some(index=>index>=V))throw Error('题字网格有误')
+     if(triangles.some(i=>i>=V))throw Error('题字索引越界')
      shapes.push({rings,xy,triangles})
    }
-   found.set(id,shapes)
+ }
+ return [n,shapes]
+}
+export function readForms(buffer,delayMounts=false){
+ const data=new DataView(buffer)
+ if(data.getUint32(0,true)!==0x14a5a)throw Error('无法识别题字数据')
+ const count=data.getUint16(4,true),found=new Map()
+ let n=6
+ for(let j=0;j<count;j++){
+   const id=data.getUint16(n,true),at=n+2
+   const lazy=delayMounts&&id>=300&&id<315
+   const [end,paths]=form(data,at,lazy)
+   found.set(id,lazy?()=>form(data,at,false)[1]:paths)
+   n=end
  }
  if(n!==data.byteLength||found.size!==count)throw Error('题字数据不全')
  return found
 }
-const pages=new Map(),active=new Map(),notifying=new Set()
-const volumes={
-  3:['taihe-ink','d7130fcc6c7f',306,3],
-  4:['zhonghe-ink','05bc045025e1',309,3],
-  5:['baohe-ink','12a23500811e',312,3],
-  7:['qianqing-ink','768d4ec8481d',300,6]
+const pages=new Map()
+export function installInk(book){
+ // Validate the entire mounted set before replacing any existing strokes.
+ for(let i=300;i<315;i++)if(!book.has(i))throw Error('缺少整幅墨迹 '+i)
+ for(let i=300;i<315;i++){
+   pages.set(i,book.get(i))
+   book.delete(i)
+ }
 }
-export function installInk(id,bytes){
-  const found=bytes instanceof Map?bytes:readForms(bytes)
-  const [,,start,count]=volumes[id]
-  if(found.size!==count)throw Error('楹联数量不符')
-  for(let i=start;i<start+count;i++)if(!found.get(i)?.length)throw Error('缺少整幅墨迹')
-  for(const [key,paths] of found)pages.set(key,paths)
-  return true
+export function brushPaths(key){
+ const p=pages.get(key)
+ if(typeof p!=='function')return p
+ const paths=p()
+ pages.set(key,paths)
+ return paths
 }
-export function warmInk(id){
-  if(!volumes[id])return
-  const [file,digest,start]=volumes[id]
-  if(pages.has(start))return Promise.resolve(true)
-  if(active.has(id))return active.get(id)
-  const next=resource('./assets/'+file+'.bin?v='+digest,async response=>{
-    let bytes=await response.arrayBuffer()
-    if(new DataView(bytes).getUint16(0)===0x1f8b)
-      bytes=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
-    return installInk(id,bytes)
-  }).then(()=>{active.delete(id);return true},()=>{
-    setTimeout(()=>active.delete(id),15000)
-    return false
-  })
-  active.set(id,next)
-  return next
-}
-// Doorway and exterior views never wait for this. An interior can be
-// opened by panning, by deep link or from a still-loading map.
-export function watchInk(cam,visible,world,gl,queue){
-  const id=cam.lining?.id||(cam.courtInterior?3:0)
-  if(!volumes[id]||notifying.has(id)||!visible.some(m=>m.geo.inkVolume===id&&!m.inkReady))return
-  notifying.add(id)
-  warmInk(id).then(ok=>{
-    notifying.delete(id)
-    if(!ok)return
-    for(const old of world.loaded){
-      if(old.geo.inkVolume!==id||old.inkReady)continue
-      world.releaseBuffers(old,gl)
-      world.bytes-=old.data.byteLength+(old.index?.byteLength||0)
-      old.geo.cache[old.level]=null
-      old.geo.key=world.serial++
-      world.loaded.delete(old)
-    }
-    queue()
-  })
-}
-export function brushPaths(key){return pages.get(key)}
 
 // Project the whole run in a single plane without resampling glyphs onto
 // square cells. The same field and seal positions are used at every LOD.
@@ -87,7 +64,7 @@ const marks=[
   [],[[.176,.442,.174,.021,.109],[.176,.556,.173,.02,.086]],[],
 ]
 export function plateInk(ctx,key,x,y,w,h){
-  const paths=pages.get(key)
+  const paths=brushPaths(key)
   if(!paths)throw Error('Ink volume not loaded '+key)
   const winter=key<304
   const ground=ctx.createLinearGradient(0,y,0,y+h)
@@ -112,7 +89,7 @@ export function plateInk(ctx,key,x,y,w,h){
   }
   if(key>=306&&key%3===0){
     ctx.fillStyle='#864020'
-    for(const {rings,xy} of pages.get(key+2)){
+    for(const {rings,xy} of brushPaths(key+2)){
       let i=0
       ctx.beginPath()
       for(const n of rings){
@@ -134,9 +111,10 @@ export function plateInk(ctx,key,x,y,w,h){
 }
 export function inkFace(g,key,mat,x,y,z,w,h){
  const l=x-w/2,r=x+w/2,t=y+h,front=[0,0,1]
- const shapes=pages.get(key)
  g.quad([l,t,z],[r,t,z],[r,y,z],[l,y,z],C.white,mat,[0,0,1,1],.974,front)
- if(!shapes||g.openingInk)return
+ if(g.openingInk)return
+ const shapes=brushPaths(key)
+ if(!shapes)return
  g.inkReady=true
  const d=z+.0035
  for(const {xy,triangles:T} of shapes){
@@ -144,7 +122,7 @@ export function inkFace(g,key,mat,x,y,z,w,h){
     for(let j=0;j<T.length;j+=3)g.tri(P[T[j]],P[T[j+1]],P[T[j+2]],key<304?0x382d27:0x261911,M.ink,undefined,1.077,front)
  }
  if(key>=306&&key%3===0){
-    for(const {xy,triangles:T} of pages.get(key+2)){
+    for(const {xy,triangles:T} of brushPaths(key+2)){
       const P=xy.map(([u,v])=>[l+u*w,t-v*h,d])
       for(let j=0;j<T.length;j+=3)g.tri(P[T[j]],P[T[j+1]],P[T[j+2]],0x944321,M.ink,undefined,1.039,front)
     }
@@ -161,7 +139,8 @@ export function inkFace(g,key,mat,x,y,z,w,h){
 // Use a shared surface for each trace. UVs remain in inscription space
 // across triangulation edges. No repeated metallic noise per triangle.
 export function bandGold(g,key,x,y,z,w,h,col,l){
- const shapes=pages.get(key)
+ if(g.openingInk)return
+ const shapes=brushPaths(key)
  if(!shapes)return
  g.inkReady=true
  const X=x-w/2,Y=y+h,N=[0,0,1]

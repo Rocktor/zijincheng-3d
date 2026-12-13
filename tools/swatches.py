@@ -76,8 +76,7 @@ with sync_playwright() as p:
       const sky=await createImageBitmap(await(await fetch('./assets/sky.webp')).blob(),{resizeWidth:512,resizeHeight:256,resizeQuality:'high'})
       const upper=canvas(512,128);upper.drawImage(sky,0,0)
       cards.wall=picture(wall,.72)
-      const {warmInk,plateInk}=await import('./brush.js')
-      if(!await warmInk(7))throw Error('Qianqing contours missing')
+      const {plateInk}=await import('./brush.js')
       const qian=canvas(512,512)
       qian.fillStyle='#40291a';qian.fillRect(0,0,512,512)
       paintBoard(ctx,37)
@@ -91,7 +90,6 @@ with sync_playwright() as p:
       qImage.close()
       const halls={qian:{image:picture(qian,.87)}}
       for(const [id,name,key,tablet] of [[3,'taihe',306,36],[4,'zhonghe',309,38],[5,'baohe',312,39]]){
-        if(!await warmInk(id))throw Error('Missing ink book '+id)
         const leaf=canvas(512,512)
         leaf.fillStyle='#795334'
         leaf.fillRect(0,0,512,512)

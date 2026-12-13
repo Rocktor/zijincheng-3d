@@ -1,7 +1,6 @@
-// The interior tablet and its two original inscription leaves travel in
-// the same required brush book. The small preview uses its own atlas.
-// Repack byte-for-byte (including counter winding, triangles and seals)
-// even when rebuilding from an already bound book on GitHub Pages.
+// Bind the four complete facsimile sets before publication. A route change
+// never depends on a later decoration request. Keep the original contours,
+// counters, triangulation and seals, also when rebuilding a bound book.
 import {readFileSync,writeFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 function records(buf){
@@ -25,14 +24,22 @@ function records(buf){
 }
 const file='assets/calligraphy.bin'
 const old=readFileSync(file),parts=records(old)
-const pair=records(gunzipSync(readFileSync('assets/zhonghe-ink.bin')))
-if(!parts.has(38)||[...pair.keys()].join(',')!=='309,310,311')throw Error('Zhonghe tablet, both leaves and seals required')
+if(!parts.has(38))throw Error('Missing Zhonghe tablet')
+const names=[['qianqing',300,6],['taihe',306,3],['zhonghe',309,3],['baohe',312,3]]
+for(const [name,start,count] of names){
+ const set=records(gunzipSync(readFileSync('assets/'+name+'-ink.bin')))
+ if(set.size!==count)throw Error('Invalid inscription set '+name)
+ for(let i=start;i<start+count;i++){
+   if(!set.has(i))throw Error('Missing original '+name+' '+i)
+   parts.set(i,set.get(i))
+ }
+}
 const sign=records(readFileSync('assets/zhonghe-sign.bin'))
 if([...sign.keys()].join(',')!=='38,315,316')throw Error('Incomplete Zhonghe motto and marginal inscriptions')
-for(const [key,v] of [...pair,...sign])parts.set(key,v)
-const data=Buffer.concat([old.subarray(0,6),...parts.values()])
+for(const [key,v] of sign)parts.set(key,v)
+const data=Buffer.concat([old.subarray(0,6),...[...parts].sort(([a],[b])=>a-b).map(([,v])=>v)])
 data.writeUInt16LE(parts.size,4)
 if(!data.equals(old)){
- if(process.argv.includes('--check'))throw Error('Zhonghe leaves changed. Run npm run build.')
+ if(process.argv.includes('--check'))throw Error('Inscription sources changed. Run npm run build.')
  writeFileSync(file,data)
 }

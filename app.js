@@ -1,9 +1,9 @@
+import {layoutText} from './layout-packet.js'
 import {closeTurn} from './turn-cache.js'
 import {FrameQueue,mayOverlap} from './present.js'
 import {diagnostics} from './meter.js'
 import {trackBronzes,warmBronze} from './garden-cast.js'
 import {qianPick,leafPick} from './shots.js'
-import {watchInk,warmInk} from './brush.js'
 import {trackStone} from './bridge-lions.js'
 import {trackSeat} from './seat.js'
 import {trackPowder,prefetchPowder} from './powder.js'
@@ -156,7 +156,6 @@ function frame(){
   visible=world.visible(cam,false,!!gpu.software)
   trackStone(cam,visible,world,gl,queue)
   trackBronzes(cam,visible,world,gl,queue)
-  watchInk(cam,visible,world,gl,queue)
   gpu.trackScreen?.(cam,visible,queue)
   trackMaps?.(cam,visible)
   trackPowder(gpu,world,cam,visible,queue)
@@ -218,7 +217,6 @@ function go(id,idx=0){
   warmBronze(id,subject(id,idx)?.slug)
   resetWalk?.();walker.active=false
   const to=aim(id,idx,...size(),world)
-  if(roomID(to))warmInk(id)
   free=false
   ui.close()
   if(ui.immersed)ui.immerse(false)
@@ -461,9 +459,13 @@ function failure(e){
 }
 async function start(){
   const launch=window.palaceStartup
-  const planReq=launch?.plan||resource('./plan.json',r=>r.json())
+  let planReq
+  if(launch?.plan)try{
+    const p=launch.plan instanceof Uint8Array?JSON.parse(layoutText(launch.plan)):launch.plan
+    if(Array.isArray(p?.halls))planReq=p
+  }catch{} // Corrupt starter or a stale mirror. Read the original below.
+  planReq??=resource('./plan.json',r=>r.json())
   const [firstId,firstView]=reference()
-  const scrollJob=firstId!==4&&firstView!=='walk'&&roomID({place:firstId,framing:firstView})?warmInk(firstId):null
   if(firstView!=='walk')warmBronze(firstId,subject(firstId,firstView)?.slug)
   const materialReq=initialArt(import.meta.url,firstId)
   const gl=location.search.includes('compat=1')?null:canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:true,powerPreference:'high-performance'})
@@ -495,7 +497,6 @@ async function start(){
     assets.length=0
   }
   if(post)await post(gpu)
-  if(scrollJob)await Promise.race([scrollJob,new Promise(resolve=>setTimeout(resolve,490))])
   performance.mark("high-shader")
   walker=new Pedestrian(world)
   const api={go,queue,pan,rotate,zoom,grab:drag,panFirst:()=>panDefault,setPanFirst,pov:()=>walker.active,walkStep,live:()=>ready()&&!window.palaceArrival&&!$('panel').open,pick,north,focus,pause,footprint,capture,setWeather,mode,

@@ -18,20 +18,16 @@ const gilt=0xffd069,amber=0xc58338,rose=0xb72921,midnight=0x13234b
 const forms=new Map()
 export const layer=i=>i>=65?M.courtGate+i-65:i>=56?M.parkText+i-56:i>=54?M.readingRoom+i-54:i>=51?M.innerGate+i-51:i===50?M.natureText:i===49?M.sign+1:i<=32?M.sign+i:i>45?M.gardenText+i-46:M.extra+i-33
 export function decodeLetters(buffer){
- const found=readForms(buffer)
- // In the worker and on the main thread, bind the exact same outlines
- // before the first interior is constructed. Never draw empty gold.
- const mounted=new Map()
- for(const k of [309,310,311]){mounted.set(k,found.get(k));found.delete(k)}
- installInk(4,mounted)
+ const found=readForms(buffer,true)
  if(!found.get(315)?.length||!found.get(316)?.length)throw Error('中和殿御笔款或钤印缺失')
- const count=found.size-2
  if(signs.some((v,i)=>v&&!found.get(i)?.length))throw Error('题字数据不全')
+ installInk(found)
+ const count=found.size-2
  forms.clear()
  for(const [id,paths] of found)forms.set(id,paths)
  return count
 }
-export const letterFile='./assets/calligraphy.bin?v=37ed3b33fcaf'
+export const letterFile='./assets/calligraphy.bin?v=f8eb4f355c90'
 export const letters=()=>resource(letterFile,async res=>decodeLetters(await res.arrayBuffer()))
 const pierced=i=>[19,21,22,23,34,35,49,50,59].includes(i)
 const isPanel=i=>i>=36&&i<=43&&i!==41||i===48
