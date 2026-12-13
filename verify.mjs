@@ -436,6 +436,36 @@ for(const [i,p] of places.entries()){
   if(i>0&&i<12)assert.ok(route[i-1].z>p.z)
 }
 const world=build(data)
+
+// Every exterior door and sill window must be in front of the paper
+// backing of the room. Centre-of-frame hits on the roof cannot test this.
+{
+ let checked=0
+ for(const [w,h] of [[1364,736],[390,844]])for(const side of [1,-1]){
+   const z=89.52+(side>0?taiheAxes.z.at(-2):taiheAxes.z[0])
+   const eye={x:0,y:11.77,z,yaw:side>0?0:Math.PI,pitch:0,span:Math.max(36,64*h/w),lens:(side===1?48:23)/Math.max(36,64*h/w),vp:.48,place:3,framing:0}
+   for(const soft of [false,true]){
+     const c=camera(eye,w,h)
+     const v=world.visible(c,false,soft).filter(a=>a.geo.id===3&&['太和殿','太和殿内'].includes(a.geo.name))
+     assert.ok(!v.some(m=>m.geo.name==='太和殿内'),'Backing exposed from the yard')
+     for(let j=0;j<11;j++){
+       const X=taiheAxes.x,x=X[j]*.391+X[j+1]*.609
+       // Probe normal to the wall, clear of the independent porch columns.
+       const front=camera({...eye,x},w,h),hit=raycast(front,v,front.cx,front.cy)
+       assert.equal(hit.part,'太和殿','Outer elevation '+[w,side,soft,j])
+       assert.ok(Math.abs(hit.point[2]-z)<.786,'Front/back axis '+[w,side,soft,j])
+       checked++
+     }
+     world.evict(()=>{},157286400)
+   }
+ }
+ const c=camera(aim(3,23,1280,760,world),1280,760)
+ const inside=world.visible(c)
+ assert.ok(c.courtInterior&&inside.some(m=>m.geo.name==='太和殿内'))
+ assert.ok(!inside.some(m=>m.geo.name==='太和殿'))
+ console.log('Taihe doors, windows and separate room lining',checked)
+ world.evict(()=>{},157286400)
+}
 import {pins as tianyiPins} from './tianyi.js'
 {
  const gate=world.items.find(o=>o.name==='天一门')

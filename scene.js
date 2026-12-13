@@ -126,7 +126,10 @@ export class World{
     for(const obj of this.items){
       if(ceiling&&obj.id!==ceiling)continue
       if(lining&&(obj.id!==lining.id||Math.abs(obj.x-lining.x)+Math.abs(obj.z-lining.z)>.097||obj.spout||obj.name.endsWith('台阶')))continue
-      if(cam.courtInterior&&obj.name!=='太和殿内')continue
+      // The interior lining has its own opaque, inward-facing door backs.
+      // Drawing it in the yard used to hide the exterior doors and sashes.
+      // Choose the shell from the eye, even during orbit, walk and zoom.
+      if((obj.name==='太和殿内')!==!!cam.courtInterior)continue
       if(!cam.intersects(obj)||hidden&&hidden(obj)||obj.distant&&(cam.span>288||cam.pitch>.56))continue
       const dist=Math.hypot(obj.x-X,obj.y-Y,obj.z-Z),d=Math.max(6,dist-obj.r*.44)
       if(!obj.distant&&cam.span<215&&d>925)continue
