@@ -1475,3 +1475,5 @@ const lost=tap.read(1500)
 assert.ok(Math.abs(lost.yaw)<.08&&lost.z<.441)
 tap.clear();assert.equal(tap.read(1540).active,false)
 console.log('Continuous movement passed at 20, 30, 45, 60, 90, 120 and 144 Hz.')
+
+await import('./tools/check-view-keys.mjs')

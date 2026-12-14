@@ -1,7 +1,7 @@
 import {launch} from './delivery.js'
 import {localWalker} from './steps.js'
 import {grab,track,confine,slide as drift} from './glide.js'
-import {installPointers} from './controls.js'
+import {installPointers,keyCode,typing,viewRates} from './controls.js'
 // A real WebGL scene rendered from an offline LOD of the exact model.
 // No framework, no animation loop. Repaint only on gestures or viewport resize.
 (()=>{
@@ -192,11 +192,15 @@ function controls(){
         if(!x&&!moved&&previous===stepper.displayY)return
       }
       pos.yaw=(pos.yaw-2*turn)%(2*PI)
-    }else if(shifted){
-      drift(pos,x*dt*.413,z*dt*.413)
     }else{
-      pos.yaw=(pos.yaw+x*dt*1.073)%(2*PI)
-      pos.pitch-=z*dt*.729
+      const [dx,up,yaw,pitch,inward]=viewRates(x,z,shifted,right,forward)
+      if(inward){
+        zoom(exp(-inward*dt),el.clientWidth*.5,el.clientHeight*pos.vp)
+        resetPivot()
+      }
+      if(dx||up)drift(pos,dx*dt,up*dt)
+      pos.yaw=(pos.yaw+yaw*dt)%(2*PI)
+      pos.pitch+=pitch*dt
     }
     update()
   }
@@ -206,29 +210,36 @@ function controls(){
     const x=held.has('ArrowRight')-held.has('ArrowLeft')
     const z=held.has('ArrowUp')-held.has('ArrowDown')
     const right=thumbX+held.has('KeyD')-held.has('KeyA')
-    const forward=thumbZ+(held.has('KeyW')||held.has('ArrowUp'))-(held.has('KeyS')||held.has('ArrowDown'))
-    if(!x&&(landing?!right&&!forward&&stepper?.displayY===stepper?.y:!z))return
+    const forward=thumbZ+(held.has('KeyW')||!!landing&&z>0)-(held.has('KeyS')||!!landing&&z<0)
+    if(!x&&!right&&!forward&&(landing?stepper?.displayY===stepper?.y:!z))return
     const dt=lastKey?clamp((t-lastKey)*.001,0,.0667):.016
     lastKey=t
     apply(stride,x,z,dt,held.has('ShiftLeft')||held.has('ShiftRight'),right,forward)
     if(pos&&!keyLock)keyTick=requestAnimationFrame(walking)
   }
   on(window,'keydown',e=>{
-    if(menu.open||e.altKey||e.metaKey||e.ctrlKey||e.isComposing||document.hidden||
-       e.target?.matches?.('input,textarea,select,[contenteditable]'))return
-    const code=e.code||e.key
+    if(menu.open||typing(e)||document.hidden||navigated)return
+    const code=keyCode(e)
     if(code==='ShiftLeft'||code==='ShiftRight'){held.add(code);return}
-    if(e.key.startsWith('Arrow')||landing&&/^Key[WASD]$/.test(code)){
+    if(code.startsWith('Arrow')||/^Key[WASD]$/.test(code)){
       if(!held.has(code)&&!e.repeat){
         held.add(code)
         if(!keyTick){lastKey=0;walking(performance.now(),true)}
+      }
+    }else if(!landing&&e.key.toLowerCase()==='r'){
+      if(!e.repeat){
+        resetInput()
+        if(pos){pos=camera();changed=0;revision++;draw()}
       }
     }else if(['+','=','-','_'].includes(e.key)){
       if(!keyLock||!e.repeat)apply(f=>zoom(f,el.clientWidth*.5,el.clientHeight*pos.vp),e.key==='-'||e.key==='_'?1.25:.8)
     }else return
     e.preventDefault();e.stopImmediatePropagation()
   },{capture:true})
-  on(window,'keyup',e=>held.delete(e.code||e.key),{capture:true})
+  on(window,'keyup',e=>{
+    // Opposite directions can idle the preview with two physical keys down.
+    if(held.delete(keyCode(e))&&held.size&&!keyTick&&!keyLock){lastKey=0;walking(performance.now())}
+  },{capture:true})
   function release(){
     thumb=null;thumbX=thumbZ=0
     pad.querySelector('i').style.transform=''
@@ -893,7 +904,7 @@ function navigatorFor(init,ingest,accept){
   if(location.hash!==hash)visit(location.hash)
 }
 function identify(){
-  el.setAttribute('aria-label',name+(stepper?' 地面漫游，可拖动环顾、推摇杆或按 WASD 行走':' 三维预览，可拖动旋转、双指或滚轮缩放'))
+  el.setAttribute('aria-label',name+(stepper?' 地面漫游，可拖动环顾、推摇杆或按 WASD 行走':' 三维预览，W、S 缩放，A、D 左右平移'))
 }
 
 async function prepare(){

@@ -4,6 +4,24 @@
 
 这是一座可旋转、缩放、步行游览的中文三维沙盘。网页使用原生 ES 模块和 WebGL 2。为避免浏览器拦截本地模块，请从项目根目录运行 `python3 -m http.server 8000`，通过 [本地预览](http://localhost:8000/) 打开。
 
+## 键盘游览
+
+打开[太和殿](https://rocktor.github.io/zijincheng-3d/#taihe)或[中和殿内](https://rocktor.github.io/zijincheng-3d/#zhonghe/couplets)后，可以直接用键盘看景。长按连续移动，轻按微调。例如按 D 将右联移到画面中央，再按 W 放大，也可以同时按住 D 和 W。
+
+| 按键 | 看景和殿内 | 地面漫游 |
+| --- | --- | --- |
+| W / S | 围绕当前视角中心放大 / 缩小 | 前进 / 后退 |
+| A / D | 视角向左 / 右平移 | 向左 / 右侧移 |
+| ← / → | 左右转动视角 | 转身 |
+| ↑ / ↓ | 调整俯仰 | 前进 / 后退 |
+| Shift 加方向键 | 向对应方向平移 | 按住 Shift 加快行走 |
+| + / − | 分步缩放 | 分步缩放 |
+| R | 复位当前视角 | 回到本处漫游起点 |
+
+按 / 搜索地点，回车前往。按 Esc 关闭弹窗或退出漫游，Home 返回全城。输入文字、打开导览或切出浏览器时，相机不会继续移动。鼠标和触屏手势仍可随时使用。
+
+重测按键时，运行 `node tools/check-view-keys.mjs` 检查不同刷新率下的移动距离。运行 `npm run build` 后，可用安装了 Playwright 和 Chromium 的 Python 环境执行 `python3 tools/check-keyboard.py`。加 `--webgl` 走 WebGL 路径，加 `--touch --width 390 --height 844` 测试触屏窄布局下的外接键盘。
+
 ## 御花园和殿内楹联
 
 - [御花园](https://rocktor.github.io/zijincheng-3d/#garden)可以直接到[钦安殿](https://rocktor.github.io/zijincheng-3d/#garden/1)、[人字柏](https://rocktor.github.io/zijincheng-3d/#garden/4)、[天一门](https://rocktor.github.io/zijincheng-3d/#tianyimen)或[地面漫游](https://rocktor.github.io/zijincheng-3d/#garden/walk)。在室外可用右键看向两旁。走路时，按住 WASD 移动，左右方向键连续转身。
@@ -47,7 +65,7 @@ WebGL 只在更换已载入的纹理时保留一层缩小图。中和殿和保�
 
 天一门香炉、斗栱、椽子和古柏的重复顶点采用分段索引。近景仍保留原来的接缝、法线和材质。按同一路线走五遍，390 × 844 竖屏从第二遍起无需重建、释放或上传网格。初次到达或转向新景物仍可能有停顿。
 
-在[带性能读数的御花园](https://rocktor.github.io/zijincheng-3d/?perf=1#garden)可以看本机帧间隔、绘制次数、三角面数和网格缓存。数据只在当前标签页保留。控制台中 `window.gugongPerf.cache()` 查看网格驻留和最近一次回收，`window.gugongPerf.currentView()` 只统计当前地点、视角和屏幕尺寸，`window.gugongPerf.snapshot()` 汇总跨地点样本，`window.gugongPerf.frames()` 查看最近 160 次绘制，`window.gugongPerf.reset()` 清空计数。正常游览不启用统计。
+在[带性能读数的御花园](https://rocktor.github.io/zijincheng-3d/?perf=1#garden)可以看本机帧间隔、绘制次数、三角面数和网格缓存。数据只在当前标签页保留。控制台中 `window.gugongPerf.cache()` 查看网格驻留和最近一次回收，`window.gugongPerf.currentView()` 只统计当前地点、视角和屏幕尺寸，`window.gugongPerf.snapshot()` 汇总跨地点样本，`window.gugongPerf.frames()` 查看最近 160 次绘制及每帧的虚拟相机位置、角度和视野，`window.gugongPerf.reset()` 清空计数。正常游览不启用统计。
 
 普通 WebGL 路径复用顶点并只画能进入水面倒影的区域。移动时按可见大小选择远景模型。天一门在竖屏靠近时保留精细轮廓。堆秀山在满足资源条件的设备上由后台线程准备相邻精度，离开后取消。低功耗、内存紧张和兼容路径仍可能出现首次建模停顿。
 

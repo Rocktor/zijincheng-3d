@@ -73,6 +73,8 @@ export function diagnostics(){
       prev={start,end};current=null
       r.sceneMs=round(prepared-start);r.submitMs=round(end-prepared);r.requestMs=round(end-start+r.waitMs)
       r.place=place;r.framing=cam.framing;r.walking=!!cam.walking
+      // Virtual camera only. Diagnose missed keys and jumps across the preview handoff.
+      r.x=cam.x;r.y=cam.y;r.z=cam.z;r.yaw=cam.yaw;r.pitch=cam.pitch;r.span=cam.span;r.lens=cam.lens
       r.meshes=visible.length;r.residentMB=round(world.bytes/1e6);r.uploadedMB=round(r.uploadedMB)
       let active=0,gpu=0
       const seen=new Set()

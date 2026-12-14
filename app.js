@@ -120,7 +120,7 @@ function pause(){zoomAnchor=undefined}
 function steer(){
   const frame=resetWalk?.read()
   if(!frame&&(!walker.active||walker.displayY===walker.y))return
-  const {x=0,z=0,yaw=0,pitch=0,active=false,dt=.016}=frame||{}
+  const {x=0,z=0,yaw=0,pitch=0,inward=0,active=false,dt=.016}=frame||{}
   if(walker.active){
     // A midpoint heading keeps forward + turn circular at low frame rates.
     if(yaw)walker.turn(yaw*.5,0)
@@ -129,12 +129,30 @@ function steer(){
     if(walker.settle(dt))queue()
     state=walker.state(...size())
   }else{
+    const {x:X,y:Y,z:Z,span:S,yaw:A,pitch:P}=state
+    // Use the optical centre of the current shot, even if the last pointer
+    // gesture was a wheel zoom over a side panel. Do not reset the framing.
+    if(inward){
+      const [w,h]=size(),centre=[w*.5,h*state.vp]
+      adjust(centre,centre,Math.exp(-inward),0,true)
+    }
     if(x||z)slide(state,x,z)
     state.yaw=(state.yaw+yaw)%TAU
     state.pitch+=pitch
     constrain(state)
+    // Simultaneous panning or rotation changes the ray. Rebase its depth
+    // without running a costly mesh intersection on every single frame.
+    if(inward&&(x||z||yaw||pitch))zoomAnchor.rebase=true
+    if(active&&dt>0&&(x||z||yaw||pitch||inward)&&
+      Math.abs(state.x-X)+Math.abs(state.y-Y)+Math.abs(state.z-Z)+
+      Math.abs(state.yaw-A)+Math.abs(state.pitch-P)+Math.abs(state.span-S)<1e-10){
+      resetWalk.rest()
+      pause()
+      return
+    }
   }
-  zoomAnchor=null;free=true
+  if(!inward||!active)pause()
+  free=true
   if(active)queue()
 }
 function frame(){
@@ -189,7 +207,7 @@ function accessibleView(){
   const headline=$('name').textContent.trim()
   const place=entry(ui.id).name,framing=views(ui.id)[ui.idx][0]
   const prefix=headline&&headline!==place&&!framing.includes(headline)?place+' · '+headline:place
-  const label=prefix+' · '+(walker.active?'地面漫游。拖动环顾四周，推摇杆或按 WASD 行走。':framing+'。'+(panDefault?'拖动平移，右键或 Shift 拖动旋转，':'拖动旋转，点侧边按钮切换平移，')+'双指或滚轮缩放，点建筑看介绍。')
+  const label=prefix+' · '+(walker.active?'地面漫游。拖动环顾四周，推摇杆或按 WASD 行走。':framing+'。'+(panDefault?'拖动平移，右键或 Shift 拖动旋转，':'拖动旋转，点侧边按钮切换平移，')+'双指或滚轮缩放，W 放大，S 缩小，A、D 左右平移，方向键旋转。点建筑看介绍。')
   if(canvas.getAttribute('aria-label')!==label)canvas.setAttribute('aria-label',label)
 }
 function queue(){
@@ -280,8 +298,12 @@ function north(){
 }
 function drag(last,current,factor=1,twist=0){
   if(!ready()||walker.active)return
+  adjust(last,current,factor,twist,false)
+  transient()
+}
+function adjust(last,current,factor,twist,keys){
   const [w,h]=size(),room=roomID(state)
-  if(!zoomAnchor){
+  if(!zoomAnchor||zoomAnchor.keys!==keys){
     const c=camera(state,w,h)
     // scene.raycast uses a non-normalized ray with dot(ray, forward)=1.
     // Its distance is axial depth, exactly the unit of glide.grab.
@@ -289,6 +311,10 @@ function drag(last,current,factor=1,twist=0){
     zoomAnchor=grab(state,w,h,last[0],last[1],depth,!!(c.courtInterior||c.lining))
     // Use the same close-up floor as named view navigation.
     zoomAnchor.min=stabilize({...state,span:0}).span
+  }else if(zoomAnchor.rebase){
+    const {d,min}=zoomAnchor
+    zoomAnchor=grab(state,w,h,last[0],last[1],d,!!room)
+    zoomAnchor.min=min
   }
   const [u,v]=current,lo=zoomAnchor.min
   // The long-lens plan on a phone starts wider than the perspective cap.
@@ -303,7 +329,7 @@ function drag(last,current,factor=1,twist=0){
     zoomAnchor=grab(state,w,h,u,v,zoomAnchor.d,!!room)
     zoomAnchor.min=lo
   }
-  transient()
+  zoomAnchor.keys=keys
 }
 function zoom(f,x,y,reuse=false){
   if(!ready())return

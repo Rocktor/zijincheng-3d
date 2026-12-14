@@ -596,7 +596,8 @@ export class Interface{
     mode.setAttribute('aria-pressed',String(!pan))
     const gesture=mobile?'单指'+current+' · 双指缩放和旋转':
       pan?'拖动平移 · 右键旋转 · 滚轮对准缩放':'拖动旋转 · 点“旋转”切回平移'
-    $('hint').textContent=changed?gesture:this.contextHint||gesture
+    const hint=mobile?gesture:pan?'拖动平移 · 右键旋转 · W/S 缩放 · A/D 左右移':'拖动旋转 · W/S 缩放 · A/D 左右移'
+    $('hint').textContent=changed?gesture:this.contextHint||hint
     if(changed&&getComputedStyle($('hint')).display==='none')this.tip(gesture,1850)
   }
   tip(message,time){
@@ -625,7 +626,7 @@ export class Interface{
     }
     const progress=(at,total)=>pad(at+1)+' / '+pad(total)
     title(p.name,walk?'漫游起点':p.zone,id<0?'总览':progress(main.indexOf(id),main.length))
-    $('recenter').title=walk?'回到漫游起点':'当前视角复位'
+    $('recenter').title=(walk?'回到漫游起点':'当前视角复位')+(mobile?'':' (R)')
     $('recenter').setAttribute('aria-label',$('recenter').title)
     const row=$('views')
     const turnKey=row.querySelector('button[data-turn]:focus-visible')?.dataset.turn
@@ -1643,12 +1644,14 @@ export class Interface{
       ['触屏','单指拖动画面平移。双指捏合缩放，转动双指旋转，双击可放大。'],
       ['鼠标','拖动平移，右键拖动或按住 Shift 拖动旋转。滚轮对准要看的地方缩放，双击可放大。']
     ]
-    if(!touch)gestures.reverse()
+    const keys=['看景','按住 W 放大、S 缩小，A 向左移、D 向右移。方向键转动视角，Shift 加方向键平移。可同时按键。按 R 恢复当前视角。']
+    if(touch)gestures.push(keys)
+    else{gestures.reverse();gestures.unshift(keys)}
     for(const row of gestures)add(...row)
     add('视角','侧边的“平移 / 旋转”显示当前拖动方式，点一下可切换。圆箭头回到当前视角起点，“全城”返回总览。')
     add('导览','按地点逛中轴与两翼，按主题找匾额、飞檐和铜器。选“本处”列出当前地点的全部视角。点左下角的名称读介绍。')
     add('细看','点建筑或构件近看。檐角可点兽名放大，两侧箭头逐只看。若看不到名称，打开右上角的标注。')
-    add('漫游','点“漫游”到地面。推左侧摇杆或按 WASD 行走，拖动画面环顾，按住 ← → 转身，Shift 加速。上一站与下一站可换起点。')
+    add('漫游','进入地面后，W/S 前进后退，A/D 左右移，← → 转身，Shift 加速。加减键缩放，R 回起点，Esc 退出漫游。触屏推左侧摇杆行走，拖动画面环顾。')
     add('天气','右上角可切换晴日、夕照、下雨和下雪。雨雪可调大小和暂停，换站保留天气。“主题”里可找雨中寻龙、红墙白雪。兼容模式显示静态效果。')
     add('键盘','按 / 搜索，回车前往第一项。Esc 清空搜索、返回上一级或关闭。Home 回全城，H 隐藏或显示界面。')
     b.append(info)

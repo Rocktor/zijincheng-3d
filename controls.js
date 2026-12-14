@@ -82,6 +82,22 @@ export function installPointers(canvas,api,on=(node,t,f,opt)=>node.addEventListe
   return ()=>{pos.clear();stop();reset()}
 }
 
+// Match keyboard layouts with a physical WASD cluster. Older webviews
+// and virtual keyboards may send a character without a physical code.
+export function keyCode(e){
+  return e.code&&e.code!=='Unidentified'?e.code:/^[wasd]$/i.test(e.key)?'Key'+e.key.toUpperCase():e.key
+}
+export function typing(e){
+  return e.defaultPrevented||e.isComposing||e.ctrlKey||e.altKey||e.metaKey||
+    e.target?.isContentEditable||e.target?.matches?.('input,textarea,select,[contenteditable]')
+}
+// A/D always traverse the view. Shift converts arrow rotation to panning.
+// Both renderers use the same speeds, in spans, radians and log scale per second.
+export function viewRates(horizontal,vertical,shift,right,inward){
+  return [clamp(right+(shift?horizontal:0),-1,1)*.413,shift?vertical*.413:0,
+    shift?0:horizontal*1.073,shift?0:-vertical*.729,inward*1.04]
+}
+
 export function installControls(canvas,api,shortcuts=true){
   // A caption can be both the start of a drag and a shortcut. Capture its
   // pointer on the canvas as well, even if that label disappears while moving.
@@ -110,10 +126,13 @@ export function installControls(canvas,api,shortcuts=true){
   document.addEventListener('visibilitychange',reset)
   if(!shortcuts)return
   document.addEventListener('keydown',e=>{
-    if(e.ctrlKey||e.altKey||e.metaKey||!api.live()||document.querySelector('dialog[open]'))return
+    if(typing(e)||!api.live()||document.querySelector('dialog[open]'))return
     if(e.key==='Escape'&&api.pov()){api.go(api.ui.id);return}
     if(e.key==='+'||e.key==='=')api.zoom(.804)
     else if(e.key==='-'||e.key==='_')api.zoom(1.24)
+    else if(e.key.toLowerCase()==='r'){
+      if(!e.repeat)api.go(api.ui.id,api.pov()?'walk':api.ui.idx)
+    }
     else if(e.key==='Home')api.go(-1,0)
     else if(e.key==='Escape')api.ui.immerse(false)
     else if(e.key.toLowerCase()==='h')api.ui.immerse(!api.ui.immersed)
@@ -128,18 +147,18 @@ export function installControls(canvas,api,shortcuts=true){
 // the speed. A tap that ends between two frames is integrated up to keyup.
 export class Steering{
   constructor(){
-    this.v=new Float64Array(4)
-    this.goal=new Float64Array(4)
-    this.delivered=new Float64Array(4)
+    this.v=new Float64Array(5)
+    this.goal=new Float64Array(5)
+    this.delivered=new Float64Array(5)
     this.clear()
   }
   clear(){
     this.v.fill(0);this.goal.fill(0);this.delivered.fill(0)
     this.last=null;this.since=0
   }
-  set(time,x,z,yaw,pitch){
+  set(time,x,z,yaw,pitch,inward=0){
     this.integrate(time)
-    this.goal.set([x,z,yaw,pitch])
+    this.goal.set([x,z,yaw,pitch,inward])
   }
   integrate(time){
     if(this.last===null){this.last=time;return}
@@ -149,7 +168,7 @@ export class Steering{
     const elapsed=(time-this.last)*.001
     const dt=Math.max(0,Math.min(elapsed,.0667-this.since))
     this.last=time;this.since+=dt
-    for(let i=0;i<4;i++){
+    for(let i=0;i<this.v.length;i++){
       const previous=this.v[i],target=this.goal[i]
       if(previous===target){this.delivered[i]+=previous*dt;continue}
       const tau=target===0?.026:Math.sign(target)!==Math.sign(previous)&&previous!==0?.04:.055
@@ -164,12 +183,12 @@ export class Steering{
   }
   read(now){
     this.integrate(now)
-    const [x,z,yaw,pitch]=this.delivered
+    const [x,z,yaw,pitch,inward]=this.delivered
     const active=this.goal.some(Boolean)||this.v.some(Boolean)
     const dt=this.since
     this.since=0;this.delivered.fill(0)
     if(!active)this.last=null
-    return {x,z,yaw,pitch,active,dt}
+    return {x,z,yaw,pitch,inward,active,dt}
   }
 }
 
@@ -196,9 +215,10 @@ export function installWalking(pad,api){
       const b=z+control('KeyW','ArrowUp')-control('KeyS','ArrowDown')
       const speed=(shift?6.5:3.1)/Math.max(1,Math.hypot(a,b))
       motion.set(t,a*speed,b*speed,horizontal*1.18,0)
-    }else if(shift){
-      motion.set(t,horizontal*.413,vertical*.413,0,0)
-    }else motion.set(t,0,0,horizontal*1.073,-vertical*.729)
+    }else{
+      const right=control('KeyD')-control('KeyA'),inward=control('KeyW')-control('KeyS')
+      motion.set(t,...viewRates(horizontal,vertical,shift,right,inward))
+    }
     api.queue()
   }
   // The first-frame canvas can still hold a physical key across the
@@ -215,24 +235,29 @@ export function installWalking(pad,api){
         knob.style.transform='translate('+x*k+'px,'+(-z*k)+'px)'
       }catch{reset()}
     }
-    for(const key of held||[])if(codes.has(key)&&(!key.startsWith('Key')||api.pov()))keys.add(key)
-    if(touch!==null||[...keys].some(k=>!k.startsWith('Shift')))refresh()
+    for(const key of held||[])if(codes.has(key))keys.add(key)
+    if(touch!==null||[...keys].some(k=>!k.startsWith('Shift'))){
+      refresh()
+      // A held view key was already moving the preview at its normal speed.
+      if(!api.pov())motion.v.set(motion.goal)
+    }
   }
+  // At the end of a pan or zoom, stop requesting identical frames.
+  // Keep the physical key set so the next press/release can resume.
+  reset.rest=()=>motion.clear()
   reset.read=()=>{
     if(motion.last===null)return
     if(suspended()){reset();return}
     return motion.read(performance.now())
   }
   const key=(e,down)=>{
-    const code=e.code||(['w','a','s','d'].includes(e.key.toLowerCase())?'Key'+e.key.toUpperCase():e.key)
+    const code=keyCode(e)
     if(!codes.has(code))return
     if(!down){
       if(keys.delete(code))refresh()
       return
     }
-    if(e.isComposing||e.ctrlKey||e.altKey||e.metaKey||suspended()||
-      e.target?.matches?.('input,textarea,select,[contenteditable]'))return
-    if(code.startsWith('Key')&&!api.pov())return
+    if(typing(e)||suspended())return
     if(!code.startsWith('Shift'))e.preventDefault()
     if(keys.has(code)||e.repeat)return
     keys.add(code)
@@ -259,6 +284,11 @@ export function installWalking(pad,api){
       x=z=0;touch=null;knob.style.transform='translate(0px,0px)'
       refresh()
     }
+  })
+  // Stop cleanly on entering search or a modal, even if it opens and
+  // closes while the renderer is still waiting on a frame.
+  document.addEventListener('focusin',e=>{
+    if(e.target?.closest?.('dialog,input,textarea,select,[contenteditable]'))reset()
   })
   document.addEventListener('keydown',e=>key(e,true))
   document.addEventListener('keyup',e=>key(e,false))
