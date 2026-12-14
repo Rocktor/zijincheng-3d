@@ -96,7 +96,13 @@ const specials={
   11:[
     ['门前',0,13.84,-468.37,PI,-.119,52.74,1.921,0,65.7],
     ['门额',0,7.953,-481.617,PI+.043,-.106,7.44,2.079,1.25,12.58],
-    ['回望',0,6.21,-379.31,PI+.176,.437,119,.878,0,143]]
+    ['回望',0,6.21,-379.31,PI+.176,.437,119,.878,0,143]],
+  // The front view looks over the gate and the stone screen. The screen
+  // itself is seen from the steps, facing south.
+  67:[
+    ['正面',-95.4,5.6,-237.5,0,.08,33,1,0,35],
+    ['鸟瞰',-95.4,4,-233,.45,.72,56,1.45,0,64],
+    ['影壁',-95.4,1.6,-220.56,2.75,.26,10.5,1.15,0,11.5]]
 }
 // Keep numeric bookmarks valid. A named shot is attached to the modelled
 // object, including its local scale and bearing, not a second scene.
@@ -778,7 +784,8 @@ export function views(id){
       59:[-0.478,0.451,22.171,1.171,28.99,0.046,16.682,0.819],
       60:[0.236,0.288,8.985,1.051,9.313,-0.034,7.729,1.005],
       61:[.532,.162,6.509,1.004,6.587,.014,6.474,.937],
-      62:[-.471,.212,6.31,1.081,6.657,.023,6.425,.899]
+      62:[-.471,.212,6.31,1.081,6.657,.023,6.425,.899],
+      67:[-.357,.528,24.63,1.493,33,.131,23.77,.635]
     }
     const [az,el,size,focus,width,fp,fs,fl]=tight[id]
     general.splice(0,9,x,h*.46,z,yaw+az,el,size,focus,0,width)
@@ -807,6 +814,8 @@ export function views(id){
     if(id===57){general[2]+=3.531;general[5]=21.884;general[4]=.278;general[6]=.783;general[3]=-.199;face[2]+=3.381;face[6]=.851}
     if(id===61||id===62){high.splice(0,9,x,2.177,z,yaw+.234,1.011,7.708,.911,0,7.96)}
     if(id===55||id===60){general[6]=.802;general[3]=id===55?.036:-.109;face[6]=.767}
+    // From the south-east, where the smaller crab-apple leaves the steps clear.
+    if(id===67)general.splice(0,9,x,5,z+4,.42,.3,34,1.45,0,40)
   }
 
   // Recessed inscriptions stay over the rear doors. Sight beneath
@@ -862,7 +871,7 @@ function overview(idx,w,h){
 // The eave tour follows the first upper corner built by each main hall.
 // No screen coordinates or copied Taihedian positions are involved. Mesh
 // markers already include the building translation, orientation and scale.
-export const roofStops=[0,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,19,20,21,22,23,24,25,26,27,29,30,31,32,33,34,37,38,39,40,41,42,44,45,46,47,48,49,50,54,55,57,60,63,64,65,66]
+export const roofStops=[0,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,19,20,21,22,23,24,25,26,27,29,30,31,32,33,34,37,38,39,40,41,42,44,45,46,47,48,49,50,54,55,57,60,63,64,65,66,67]
 export const roofName=id=>id===54?'堆秀山与御景亭':id===0?'午门正楼':id===10?'钦安殿':id>=11&&id<=13?entry(id).name+'城楼':id>=24&&id<=27?'紫禁城角楼':entry(id).name
 export const roofIndex=id=>id===3?14:roofStops.includes(id)?views(id).findIndex(row=>row[0]==='檐角'):-1
 export const ridgeView=(id,idx)=>id===3?idx===14||idx===3:idx>0&&roofIndex(id)===idx

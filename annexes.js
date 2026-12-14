@@ -18,6 +18,7 @@ import {crane,turtle} from './bronze.js'
 import {partition} from './district.js'
 import {sculpt} from './ceramic.js'
 import {ring} from './east.js'
+import {yongshou} from './yongshou.js'
 const {cos,sin,PI,hypot,min,max}=Math
 const honey=0xd48b38,green=0x295e52,amber=0xe4ac49,brick=0xaca08d
 // The footprints replaced here are the same records skipped in district.js.
@@ -168,6 +169,7 @@ function cornerGates(world){
      turtle(g,8.117*v,.064,12.722,v)
    }
  }),{range:.68,y:5.86})
+ yongshou(world)
  mindGate(world,leaves)
  world.add('坤宁门',0,-332.56,16.55,46,g=>g.at(0,0,-332.56,PI,()=>{
    deck(g,19.08,11.84,.74,{stairs:4.59,run:1.9,back:true})

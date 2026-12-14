@@ -282,7 +282,7 @@ function threshold(g,xx,D,y,h,r,sign,front){
     g.box(0,top+.33*s,0,sum(xx),.14*s,D,C.white,M.caisson,1.85,true,.78)
   }
 }
-function doors(g,xx,z,y,h,r,mode,back=false){
+function doors(g,xx,z,y,h,r,mode,back=false,sill=0xbd4933){
   const grid=lines(xx),w=sum(xx),detail=g.level
   if(!detail&&!mode){
     g.quad([-w/2,y+h,z],[w/2,y+h,z],[w/2,y,z],[-w/2,y,z],C.white,M.door,[0,0,xx.length,1],.91,[0,0,1]);return
@@ -310,7 +310,7 @@ function doors(g,xx,z,y,h,r,mode,back=false){
     if(gate){
       g.box(x,y,z,L,h,.58,C.wall,M.plaster,1.8);continue
     }
-    if(window)g.box(x,y,z,L,floor,.52,0xbd4933,M.wall,1.85)
+    if(window)g.box(x,y,z,L,floor,.52,sill,M.wall,1.85)
     const base=y+floor
     g.box(x,base,z-.15,L,h*.83-floor,.34,C.white,kunning?(window?M.window:M.studded):mode==='study'&&gap?M.window:M.door,0,false,1.05)
     g.box(x,y+h*.83,z-.12,L,h*.17,.3,C.white,M.lattice)
@@ -376,7 +376,7 @@ export function hall(g,opt){
   else if(!opt.screen&&mode!=='open'&&!ceremonial){
     if(mode!=='gate'&&!interior&&(sign!==3||!lod))g.box(0,plinth,0,iw-.25,h+.15,id-.59,0x68231e,M.plaster,3)
     for(const side of sides){
-      g.at(0,0,0,side===1?0:Math.PI,()=>doors(g,portico?innerX:xx,id*.5,plinth,h+.14,radius,sign===3&&lod?'throne':mode,side<0))
+      g.at(0,0,0,side===1?0:Math.PI,()=>doors(g,portico?innerX:xx,id*.5,plinth,h+.14,radius,sign===3&&lod?'throne':mode,side<0,opt.sill))
       if(closedSides)g.box(side*(iw*.5-.21),plinth,0,.44,h+.38,id+.35,C.wall,M.plaster,2.7)
       else g.at(0,0,0,-side*Math.PI/2,()=>doors(g,portico?innerZ:zz,iw*.5,plinth,h,radius,''))
     }

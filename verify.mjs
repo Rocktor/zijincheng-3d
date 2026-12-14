@@ -448,7 +448,7 @@ for(const [id,slug,,c,ref] of looks){
  assert.equal(subject(id,jumpTo(id,slug)).slug,slug)
 }
 assert.equal(route.length,12)
-assert.equal(places.length,67)
+assert.equal(places.length,68)
 assert.equal(procession.length,11)
 for(const [i,u] of wallDragons.entries()){
   const p=(h,d)=>[WX+u*Math.cos(wallAngle)-d*Math.sin(wallAngle),h,WZ+u*Math.sin(wallAngle)+d*Math.cos(wallAngle)]
@@ -456,7 +456,7 @@ for(const [i,u] of wallDragons.entries()){
   assert.equal(dragonView(p(2.8,-.28)),-1)
   assert.equal(dragonView(p(.62,.44)),-1)
 }
-assert.equal(new Set(roofStops).size,53)
+assert.equal(new Set(roofStops).size,54)
 assert.equal(new Set(rainStops).size,22)
 for(const id of rainStops)assert.ok(rainStopIndex(id)>0&&spouts.some(p=>p.id===id),entry(id).name)
 const closeUps={

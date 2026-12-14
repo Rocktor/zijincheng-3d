@@ -143,17 +143,18 @@ function rim(g,a,b,y,h,bal,s=1){
   })
   if(bal)rail(g,[x,y+h,z],[X,y+h,Z],{s,skip:1})
 }
-export function deck(g,w,d,h,{stairs=0,run=h*2.11,center=0,back=false,rails=false,s=1,col=alabaster,z=0}={}){
+export function deck(g,w,d,h,{stairs=0,run=h*2.11,center=0,back=false,rails=false,s=1,col=alabaster,z=0,lanes=[],reliefs=null,rear=stairs}={}){
   g.at(0,0,z,0,()=>{
     g.box(0,0,0,w,h,d,col,M.stone,2.62)
     if(h<.27)return
     for(let t of sides){
       rim(g,[w/2*t,d/2*t],[w/2*t,-d/2*t],0,h,rails,s)
       if(stairs&&(t===1||back)){
-        const m=w/2*t,k=stairs/2*t,u=d/2*t
+        const span=t>0?stairs:rear,m=w/2*t,k=span/2*t,u=d/2*t
         rim(g,[-m,u],[-k,u],0,h,rails,s)
         rim(g,[k,u],[m,u],0,h,rails,s)
-        stair(g,0,h,u,stairs,h-.05,run,{rot:t<0?Math.PI:0,center,rails,s})
+        // Intermediate stringers and a carved centre belong to the front flight only.
+        stair(g,0,h,u,span,h-.05,run,{rot:t<0?Math.PI:0,center:t>0||!lanes.length?center:0,rails,s,lanes:t>0?lanes:[],reliefs:t>0?reliefs:null})
       }else rim(g,[-w/2*t,d/2*t],[w/2*t,d/2*t],0,h,rails,s)
     }
   })

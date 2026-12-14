@@ -19,9 +19,12 @@ export const photographs={
  "西南角楼檐面": "https://commons.wikimedia.org/wiki/File:Wachturm_der_Verbotenen_Stadt.jpg",
  "西北角楼侧面": "https://commons.wikimedia.org/wiki/File:North-western_corner_tower_of_the_Forbidden_City_2.jpg",
  "西北角楼城垣": "https://commons.wikimedia.org/wiki/File:Northwest_Turret_and_West_Tongzihe_River_of_the_Forbidden_City.jpg",
- "东北角楼正面": "https://commons.wikimedia.org/wiki/File:BeijingWatchTower.jpg"
+ "东北角楼正面": "https://commons.wikimedia.org/wiki/File:BeijingWatchTower.jpg",
+ "永寿宫正面": "https://img.dpm.org.cn/Uploads/Picture/2020/04/16/s5e98340ec50d8.jpg",
+ "永寿宫御路石栏": "https://img.dpm.org.cn/Uploads/Picture/2020/04/16/s5e983447de779.jpg",
+ "永寿宫石影壁": "https://img.dpm.org.cn/Uploads/Picture/2020/04/16/s5e98347cb7916.jpg"
 }
-export const elevations={"0":["午门南面","午门北面"],"11":["神武门北面"],"12":["东华门正面","东华门券洞","东华门侧廊"],"13":["西华门正面","西华门窗棂"],"24":["东南角楼侧面","东南角楼转角","东南角楼入口","东南角楼城台"],"25":["西南角楼檐面"],"26":["西北角楼侧面","西北角楼城垣"],"27":["东北角楼正面"]}
+export const elevations={"0":["午门南面","午门北面"],"11":["神武门北面"],"12":["东华门正面","东华门券洞","东华门侧廊"],"13":["西华门正面","西华门窗棂"],"24":["东南角楼侧面","东南角楼转角","东南角楼入口","东南角楼城台"],"25":["西南角楼檐面"],"26":["西北角楼侧面","西北角楼城垣"],"27":["东北角楼正面"],"67":["永寿宫正面","永寿宫御路石栏","永寿宫石影壁"]}
 export const panorama={
  "东井亭东侧": "63 2013430058570321920 3340 1943238670609928192",
  "西井亭": "63 2013430058570321921 3377 1943262154123759616",
