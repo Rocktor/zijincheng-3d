@@ -1,3 +1,4 @@
+import {studFace} from './tablet-mounts.js'
 import {gildedBrace,taohuan} from './carvers.js'
 import {framePlan,elevation,axisData} from './frames.js'
 import {room,rooms} from './rooms.js'
@@ -168,13 +169,13 @@ export function belt(g,xx,zz,yTop,ew,ed,s,upper=false,ornate=true,lightwell=null
 }
 // A separate screen for the two great ceremonial gates. The door leaves
 // sit behind the front columns. Their angles describe one possible opening.
-function threshold(g,xx,D,y,h,r,sign){
+function threshold(g,xx,D,y,h,r,sign,front){
   const grid=lines(xx),taihe=sign===2
   const z=taihe?-D*.23:-D*.5+.14,mid=(xx.length-1)/2,s=h/5
-  const top=y+h,lintel=top-.58*s
+  const top=y+h,lintel=top-(taihe?.58:1.62)*s
   const horizontal=(x,Y,Z,W,H,col,mat)=>g.box(x,Y,Z,W,H,.31*s,col,mat,0,true)
   for(let i=0;i<xx.length;i++){
-    const delta=i-mid,w=xx[i],x=grid[i]+w/2,L=w-r*1.26
+    const delta=i-mid,w=xx[i],x=grid[i]+w/2,L=taihe?w-r*1.26:w*(delta?.456:.417)
     if(Math.abs(delta)>1){
       // A sill and a framed, deeply inset window at the ends of the open portico.
       const outer=i===0||i===xx.length-1
@@ -220,8 +221,34 @@ function threshold(g,xx,D,y,h,r,sign){
       }
       continue
     }
-    horizontal(x,lintel,z,w,top-lintel,C.white,M.beam)
-    horizontal(x,lintel-.093*s,z,w,.113*s,C.red,M.wood)
+    if(taihe){
+      horizontal(x,lintel,z,w,top-lintel,C.white,M.beam)
+      horizontal(x,lintel-.093*s,z,w,.113*s,C.red,M.wood)
+    }else{
+      // Qianqing Gate. The signed transom is above the rear leaves.
+      // In the oblique view the front lintel occludes its upper edge.
+      // Four studs share the same pitch as the two feet of the board.
+      horizontal(x,lintel,z,w,top-lintel,C.post,M.wood)
+      horizontal(x,lintel+.328,z+.071,w,.327,C.white,M.beam)
+      horizontal(x,lintel-.051,z+.039,w,.131,0x8d281d,M.wood)
+      horizontal(x,lintel-.048,z+.061,L+.135,.031,0xce9042,M.bronze)
+      for(const v of sides){
+        const edge=x+v*(L+w)*.25,span=(w-L)*.5
+        horizontal(edge,y,z,span,lintel-y,C.post,M.wood)
+        if(g.level)for(const j of [-1,1]){
+          const t=edge+j*(span-.466)*.5
+          g.box(t,y+.139,z+.157,.023,lintel-y-.321,.034,0xcc9250,M.wood)
+          g.box(edge,y+(j>0?lintel-y-.199:.139),z+.157,span-.463,.024,.034,0xcc9250,M.wood)
+        }
+      }
+      for(const n of [-1.5,-.5,.5,1.5]){
+        const px=x+n*L*.339,py=lintel+.076
+        g.rod([px,py,z+.085],[px,py,z+.548],.139,0x9d2e24,M.wood,8)
+        g.rod([px,py,z+.545],[px,py,z+.562],.146,0xe2b054,M.foil,8)
+        studFace(g,px,py,z+.562,.146,8,0xb32b21,0xffce78)
+      }
+      if(!delta&&front)plaque(g,6,x,lintel+1.009,z+.646)
+    }
     // The central pair is closed. Cover the joint with the vertical meeting stile.
     if(delta===0)g.box(x,y+.048*s,z+.054*s,.121*s,lintel-y-.142*s,.174*s,C.post,M.wood)
     for(const v of sides){
@@ -344,7 +371,7 @@ export function hall(g,opt){
   const h=b0-plinth
   const ceremonial=mode==='gate'&&(sign===2||sign===6||opt.ceremonial)
   if(opt.screen)opt.screen(g,{xx,X,Z,D,W,plinth,h,H:b0,r:radius,s},post)
-  else if(ceremonial)threshold(g,xx,D,plinth,h+.14,radius,sign)
+  else if(ceremonial)threshold(g,xx,D,plinth,h+.14,radius,sign,front)
   if(plan)elevation(g,plan,plinth,h,radius,s,post,col)
   else if(!opt.screen&&mode!=='open'&&!ceremonial){
     if(mode!=='gate'&&!interior&&(sign!==3||!lod))g.box(0,plinth,0,iw-.25,h+.15,id-.59,0x68231e,M.plaster,3)
@@ -388,15 +415,46 @@ export function hall(g,opt){
     const ix=innerX.map(t=>t*uw/sum(innerX)),iz=plan?.ring?plan.lateral:innerZ.map(t=>t*ud/sum(innerZ))
     belt(g,ix,iz,Y,w2,d2,s,true,ornate,null,opt.gilding<0?opt.gilding:0)
     g.box(0,y-.24*s,0,uw-.2,2.65*s,ud-.2,C.white,M.brocade,1.7)
-    if(sign===23&&front)plaque(g,sign,0,y+1.47*s,ud/2+(d2-ud)*.427,1.472,1.815,.114)
-    else if(sign>=0&&front)plaque(g,sign,0,y+1.384*s,ud/2+(d2-ud)*.481,1.52*s,(sign>=11&&sign<=13?2.893:sign===5?1.719:1.931)*s,.155)
-  }else if(sign===6&&front){
-    for(const v of sides)g.box(v*.357,b0-.273,.034,.045,.32,.046,C.post,M.wood)
-    plaque(g,sign,0,b0-.966,.068,1.281,1.522,.077)
-  }else if([16,17].includes(sign)&&front){
-    plaque(g,sign,0,eave-2.767*s,D/2+edge*.577,sign===16?1.212:1.119,1.694,.082)
-  }else if(sign>=0&&front){
-    plaque(g,sign,0,eave-(sign===4?2.23:2.334)*s,D/2+edge*(sign===4||sign===8?.592:.918),1.39*s,(sign===30?2.09:sign===4?1.355:sign===8?1.493:2.152)*s,sign===30?.078:.095)
+    // Offsets from the base of the upper storey and its column axes.
+    const mount={9:[1.108,2.93],11:[1.273,2.664],12:[1.211,2.703],21:[1.014,2.959],23:[.921,2.43]}[sign]
+    if(mount&&front)plaque(g,sign,0,y+mount[0],ud/2+mount[1])
+    else if(sign>=0&&front)plaque(g,sign,0,y+1.384*s,ud/2+(d2-ud)*.481,1.52*s,(sign===13?2.893:sign===5?1.719:1.931)*s,.155)
+  }else if(sign>=0&&sign!==6&&front){
+    // Fit each centre to the host beam. Do not centre the sign on
+    // the door leaf, which can be a bay farther back than the eaves.
+    const position={4:[1.212,1.931],16:[.573,1.68],17:[1.029,1.987],22:[.887,2.075]}[sign]
+    if(position)plaque(g,sign,0,b0+position[0],D*.5+position[1])
+    else if(sign===26||sign===30){
+      const rear=sign===26?-D*.5+zz[0]:0,span=xx[(xx.length-1)/2]
+      const level=b0-(sign===26?.493:.386)
+      g.box(0,level,rear,span,1.126,.372,C.post,M.wood)
+      g.box(0,level+.132,rear+.052,span,.238,.329,C.white,M.beam)
+      g.box(0,level+.906,rear+.062,span,.291,.341,C.white,M.hexiPanel)
+      for(const v of [-1.5,-.5,.5,1.5]){
+        const x=v*(sign===26?.92:.692),Y=level-.092
+        g.rod([x,Y,rear],[x,Y,rear+.422],.127,0x952d1f,M.wood,6)
+        g.rod([x,Y,rear+.417],[x,Y,rear+.439],.134,0xca9639,M.bronze,6)
+        studFace(g,x,Y,rear+.439,.134,6,0x812115,0xca9639)
+      }
+      plaque(g,sign,0,level+(sign===26?1.028:.694),rear+(sign===26?.584:.543))
+    }else if(sign===24||sign===25){
+      // The first upper character is screened by the forward beam in
+      // the court panorama. The bottom edge rests just above the studs.
+      // Keep the existing structural grid until the wall returns are known.
+      const east=sign===24,span=xx[(xx.length-1)/2]
+      const z=-D*.5+zz[0],py=b0-(east?.248:.194),sill=py-(east?1.498:1.417)
+      g.box(0,sill,z,span,eave-.733*s-sill,.343,C.post,M.wood)
+      g.box(0,sill-.086,z+.043,span,.165,.467,0x88271b,M.wood)
+      g.box(0,sill+.57,z+.042,span,.274,.318,C.white,M.beam)
+      for(const n of [-1.5,-.5,.5,1.5]){
+        const px=n*(east?.918:.849),r=east?.111:.106,t=sill+.185
+        g.rod([px,t,z],[px,t,z+.446],r,C.post,M.wood,8)
+        g.rod([px,t,z+.442],[px,t,z+.461],r*1.08,0xd4a954,M.bronze,8)
+        studFace(g,px,t,z+.461,r*1.08,8,C.red,0xd4a954)
+      }
+      plaque(g,sign,0,py,z+.51)
+    }
+    else plaque(g,sign,0,eave-2.334*s,D/2+edge*(sign===8?.592:.918),1.39*s,(sign===8?1.493:2.152)*s,.095)
   }
   const extra=kind==='point'?2.15*s:kind==='flat'?.27:.82*s
   // Interior exclusion volumes. The spans below are deliberately smaller

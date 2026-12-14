@@ -168,5 +168,5 @@ export function spring(g,isEast){
     })
   })
   g.at(0,.96,0,0,()=>crown(g,isEast))
-  plaque(g,isEast?57:58,0,7.394,5.141,.579,.938,.119)
+  plaque(g,isEast?57:58,0,isEast?7.454:7.433,isEast?5.113:5.126)
 }

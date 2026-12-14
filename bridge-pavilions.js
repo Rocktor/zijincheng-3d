@@ -164,7 +164,7 @@ function pavilion(g,E){
  pavilionCeiling(g,E)
  roof(g,{w:10.534,d:10.534,y:5.508,h:2.841,kind:'point',colour:0x418d66,scale:.546,beasts:3,lift:.548,tipTop:glazedPearl})
  g.at(0,0,6.331,0,()=>canopy(g))
- plaque(g,E?47:46,0,4.368,9.079,.635,1.01,.205)
+ plaque(g,E?47:46,0,E?4.286:4.308,E?8.987:8.976)
 }
 export function pair(world){
  for(const [id,x,z] of [[49,-53.82,-410.58],[50,53.27,-410.194]]){

@@ -306,6 +306,12 @@ assert.equal(decodeLetters(book.buffer.slice(book.byteOffset,book.byteOffset+boo
 {
  const p=readForms(Uint8Array.from(book).buffer,true)
  for(let k=300;k<315;k++)assert.equal(typeof p.get(k),'function','Unexpected eager contour '+k)
+ const original=readForms(Uint8Array.from(readFileSync('assets/yangxin-ink.bin')).buffer)
+ assert.deepEqual([...original.keys()],[419,420])
+ for(const [key,paths] of original){
+   assert.equal(typeof p.get(key),'function','Unexpected eager screen leaf '+key)
+   assert.deepEqual(p.get(key)(),paths,'Yangxin inlay '+key)
+ }
  const truncated=Uint8Array.from(book)
  assert.throws(()=>decodeLetters(truncated.buffer.slice(0,truncated.length-7)))
  const short=gunzipSync(readFileSync('assets/zhonghe-ink.bin'))

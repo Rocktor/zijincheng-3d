@@ -1,4 +1,7 @@
 import {C,M,TAU,sides,norm,cross,sub,add,mul,clamp,tip} from './geometry.js'
+import {centreFixings,springBorder} from './tablet-finish.js'
+import {profiledFrame} from './tablet-profiles.js'
+import {mounts,carvingScale} from './tablet-mounts.js'
 import {uvAt} from './domains.js'
 import {resource} from './resource.js'
 import {bandGold,readForms,installInk} from './brush.js'
@@ -27,37 +30,56 @@ export function decodeLetters(buffer){
  for(const [id,paths] of found)forms.set(id,paths)
  return count
 }
-export const letterFile='./assets/calligraphy.bin?v=f8eb4f355c90'
+export const letterFile='./assets/calligraphy.bin?v=68a38afd2796'
 export const letters=()=>resource(letterFile,async res=>decodeLetters(await res.arrayBuffer()))
 const pierced=i=>[19,21,22,23,34,35,49,50,59].includes(i)
 const isPanel=i=>i>=36&&i<=43&&i!==41||i===48
-const topSeal=i=>[21,22,32,34,36,39,50].includes(i)
+// Separate finishes avoid painting every entry gold. Each group is field,
+// letter, wood. Values interpret photographs under different exposures.
+const finish={
+ 4:[0x3b6cb9,0x25483c,0xb86959],6:[0x113d9a,0xffdf8b,0xa62c21],
+ 9:[0xc1aa95,0x43261a,0x966754],11:[0x1e438f,0xe3b65d,0x972c1e],
+ 12:[0x193688,0xe4ad55,0x8d2b1f],
+ 14:[0x212961,0xbd914f,0x8f352b],15:[0x494b85,0xc99649,0x8b3126],
+ 16:[0x151f58,0xd7ae55,0x732f23],17:[0x183ab0,0xf5d176,0xa52b22],
+ 21:[0x1c3da6,0xe5b951,0xc48a35],22:[0x506a8a,0xe0bd78,0x957551],
+ 23:[0x103d9d,0xdeae49,0xc18a38],24:[0x1d3367,0xe6bc6f,0x9b3323],
+ 25:[0x1d3566,0xe0b366,0x963224],26:[0x264da9,0xffeaac,0x9c3021],
+ 28:[0x103bc1,0xe7ac4e,0xb62b1d],29:[0x052889,0xd39644,0x9a281d],
+ 30:[0x1148bb,0xf7da87,0x983126],44:[0x0846a9,0xfff3c0,0x922e20],
+ 45:[0x2145b6,0xf9dc87,0xac3025],46:[0x13398d,0xdeb66e,0x8b2d20],
+ 47:[0x394782,0xf1d694,0x8f392b],48:[0x16151b,0xd2a057,0x582f22],
+ 49:[0x87a6d3,0x644623,0x947343],
+ 51:[0x1a3b86,0xffd489,0x9d241a],52:[0x232e54,0xe9b76e,0x9d241a],
+ 53:[0x232e54,0xe9b76e,0x9d241a],54:[0x4b75a5,0x301e15,0x6d3023],55:[0x5175a0,0x2f2017,0x6d3023],
+ 56:[0x153778,0xebc774,0x9f3022],57:[0x192f72,0xe9c273,0x97261d],
+ 58:[0x1c377a,0xe4b768,0xa63424],59:[0x0c3173,0xe0b35d,0x913020],
+ 60:[0x162f78,0xefd084,0x832d24],61:[0x173583,0xf8d58f,0x8b2f24],
+ 62:[0x1a3878,0xd0a462,0x762921],63:[0x143cac,0xffdf86,0xac2c1c],
+ 64:[0x7286ad,0x34361f,0x735244]
+}
+// Fraction of field width occupied by the seal, then centre u and v.
+// Both the distant mark and its close-up timber counterpart use the same
+// registration. No guessed seal text is painted into a blank square.
+const upperMarks={21:[.08,.5,.09],22:[.1,.5,.08],49:[.12,.51,.08]}
+const topSeal=i=>!!upperMarks[i]||[32,34,36,39,50].includes(i)
 export function pigment(i){
+ if(finish[i])return finish[i]
  if(i>=65)return [i===66?0x212944:0x1c2844,0xe6b976,0x8c2b21]
  if(i===32)return [0x123da9,0xc8a055,0x772419]
- if(i===64)return [0x55628b,0x977d4c,0x8d5641]
- if(i===59)return [0x0c3173,0xe0b35d,0x913020]
- if(i===62)return [0x1a3878,0xd0a462,0x762921]
- if(i>=56)return [0x16388b,0xf2cf76,0xb3221b]
- if(i>=54)return [i===54?0x172e63:0x182f62,0xdcb164,0x8f3328]
- if(i>=51)return [i===51?0x193f92:0x26284a,0xf6ca79,0x9d241a]
  if(i===50)return [0x183b86,0xe6bd6c,0xa02b1b]
- if(i===49)return [0xa7aec6,0x514327,0x65331b]
- if(i===48)return [0x21191a,0xd8a05a,0x713320]
  if(i===19)return [0x3d414f,0xd6aa6a,0x713c32]
  if(i===41)return [0x303c6d,0xe5ba67,0x894637]
  if(i===10)return [0x1c2e78,0xd8a64e,0xa43625]
- if(i===9)return [0xc9b89f,0x4d3019,0x976842]
  if(i===37)return [0x151c23,0xdec186,0x583820]
  if(i===42)return [0xba693c,0x221311,0x712e20]
  if(i===40)return [0xe4c896,0x211e19,0x965038]
  if(i===43)return [0xb98d5f,0x221b1a,0x764328]
- if(i===22)return [0x657e96,0xe9b558,0xa45035]
  if(i===38)return [0xeab43b,0x24191a,0x792924]
  if(isPanel(i))return [0xffbf42,0x251a15,0x8d3120]
  const b=[0x1c4081,0x1c3270,0x172e76,0x143a8f,0x284682,0x1a3271]
- const panel=i===15?0x484275:i===33||i===20?0x193574:i===18?0x152e5c:b[i%6]
- return [panel,[4,5,10,14,15,17,18,20].includes(i)?0xe2aa4f:gilt,[6,8,11,14,15,30,33].includes(i)?0xab3428:rose]
+ const panel=i===33||i===20?0x193574:i===18?0x152e5c:b[i%6]
+ return [panel,[5,18,20].includes(i)?0xe2aa4f:gilt,[8,33].includes(i)?0xab3428:rose]
 }
 // From the same outline data as the relief, generate the small mipmapped
 // version used at a distance. No fonts or transliterated labels over it.
@@ -79,6 +101,13 @@ export function paintBoard(ctx,i){
  }
  }
  if(topSeal(i)&&i!==36){
+   const spec=upperMarks[i]
+   if(spec){
+      const [a,u,v]=spec,m=mounts[i],w=256*a,h=w*m.w/m.h
+      ctx.fillStyle=i===49?'#a07641':'#cf983c'
+      ctx.fillRect(256*u-w/2,256*v-h/2,w,h)
+      return
+   }
    if(i===32){
       ctx.fillStyle='#926935';ctx.fillRect(104,5.4,48,42.4)
       ctx.fillStyle='#4f3f33';ctx.fillRect(107,8.2,42,36.8)
@@ -97,7 +126,7 @@ function relief(g,i,w,h,l){
  if(!count)return
  const gold=pigment(i)[1],ink=gold<0x800000,d=min(w,h)
  const z=min(.032,d*(i===38?.0039:isPanel(i)?.012:i===32?.0123:.018))
- const shade=ink?0x1a100e:i===32?0x624124:0x9c5d1f,side=ink?0x372619:i===32?0xae7935:0xe7a449
+ const shade=i===4||i===64?0x122620:ink?0x1a100e:i===32?0x624124:0x9c5d1f,side=i===4?0x4b6955:i===64?0x635332:ink?0x372619:i===32?0xae7935:0xe7a449
  const material=ink?M.ink:M.foil
  for(const {rings,xy,triangles:T} of count){
    const points=xy.map(([u,v])=>[w*(u-.5),h*(.5-v),z])
@@ -137,6 +166,7 @@ function curve(controls,n){
  return [...path,controls.at(-1)]
 }
 function moulding(g,l,w,h,i){
+ if(profiledFrame(g,l,w,h,i,mounts[i],pigment(i)[2],curve))return
  const top=[ [0,.709],[.081,.701],[.195,.67],[.253,.641],[.279,.641],[.315,.657],[.352,.656],[.393,.636],[.429,.631],
       [.487,.651],[.566,.68],[.636,.699],[.714,.7],[.775,.689],[.814,.668],[.857,.657],[.885,.635],[.883,.609],
       [.852,.594],[.8,.588],[.719,.581],[.683,.578] ]
@@ -148,10 +178,11 @@ function moulding(g,l,w,h,i){
  const stub=[[.682,.57],[.729,.598],[.744,.653],[.735,.712],[.701,.75],[.667,.782],[.644,.819],[.619,.834],
    [.585,.836],[.552,.818],[.534,.759],[.498,.688],[.458,.668],[.385,.667],[.357,.655],[.335,.633],[.278,.635],
    [.226,.654],[.177,.663],[.124,.672],[.072,.694],[0,.704]]
- const worn=[4,8,9,10,14,15,17,18,30].includes(i),sharp=[3,6,11,13,27,28,29,31,32,33,51,52,53].includes(i)
- const ox=i===6||i===27?1.068:i===8?1.061:i===10?1.104:1
- const oy=i===3?.892:.981,Z=min(w,h),a=pigment(i)[2]
- const gold=worn?0xddaa66:0xffcc61
+ const worn=[4,8,9,10,14,15,18,30,54,55].includes(i),sharp=[3,6,11,13,27,28,29,31,32,33,51,52,53].includes(i)
+ const ox=i===27?1.068:i===8?1.061:i===10?1.104:1
+ const oy=i===3?.892:.981,Z=min(w,h),a=pigment(i)[2],mount=mounts[i]
+ const aged=i===4||i===9
+ const gold=i===4?0x58322c:i===9?0x926d53:worn?0xd4a568:0xffcc61
  const {thread}=sculpt(g,1,l,M.foil)
  const brush=(path,r,col=gold)=>thread(path,r*Z,col,.61,l===3?9:6,1)
  // A projecting wing at each upper corner, canted sides, raised returns
@@ -167,12 +198,17 @@ function moulding(g,l,w,h,i){
      if(worn)x+=.023*sin(idx*1.61)
      return [x,y,.494,min(.494,y)]
    })
-   if(!l){
+   const Q=(x,y,d)=>{
+     if(mount){
+       const [u,r]=carvingScale(mount,x,y,t,sharp)
+       return [v*w*u,t*h*r,Z*d]
+     }
+     return [v*w*(x+max(0,x-.499)*(ox-1)),t*h*(y+max(0,y-.499)*(oy-1)),Z*d]
+   }
+   if(!l&&!mount){
      g.quad([0,0,-.034*Z],[v*.706*w,0,-.034*Z],[v*.654*w,t*.677*h,-.034*Z],[0,t*.677*h,-.034*Z],a,M.vermilion,undefined,.9,[0,0,1])
      continue
    }
-   // Avoid scaling the centre seam when varying the silhouette.
-   const Q=(x,y,d)=>[v*w*(x+max(0,x-.499)*(ox-1)),t*h*(y+max(0,y-.499)*(oy-1)),Z*d]
    const path=curve(anchors,l===3?4:l===2?2:1).slice(0,-1).concat(curve(sidestrip,l===3?4:l===2?2:1))
    const at=([x,y,u,r],f,z)=>Q(x+(u-x)*f,y+(r-y)*f,z)
    const line=(k,d)=>path.map(p=>at(p,k,d))
@@ -183,32 +219,33 @@ function moulding(g,l,w,h,i){
        g.quad(p[j],p[j+1],q[j+1],q[j],col,mat,undefined,k,N[2]<0?mul(N,-1):N)
      }
    }
-   band(.006,-.131,0,.009,0x782319,M.vermilion,.86)
+   // A close URL first displays this low-poly mesh. Follow the same
+   // contour and gilt reveal used by the main renderer at every distance.
+   if(!l){
+     band(0,.009,.093,.016,aged?0xb99276:gold,M.foil,1)
+     band(.093,.016,1,-.02,a,M.vermilion,1)
+     continue
+   }
+   band(.006,-.131,0,.009,aged?0x724634:0x782319,M.vermilion,.86)
    band(0,.009,.058,.029,a,M.vermilion,1)
-   band(.058,.029,.162,.029,worn?0x9d4d32:a,M.vermilion,.99)
-   band(.162,.029,.247,.011,0x8c241f,M.vermilion,.8)
+   band(.058,.029,.162,.029,i===4?0xcb9175:i===9?0x936b56:worn?0x9d4d32:a,M.vermilion,.99)
+   band(.162,.029,.247,.011,aged?0x7f5345:0x8c241f,M.vermilion,.8)
    band(.247,.011,.912,-.02,a,M.vermilion,1.04)
-   band(.912,-.02,1,-.037,0x791e1b,M.vermilion,.9)
+   band(.912,-.02,1,-.037,aged?0x623f35:0x791e1b,M.vermilion,.9)
    if(l<2)continue
-   brush(line(.052,.032),.0086)
-   if(l===3)brush(line(.23,.016),.0048,worn?0xb1774d:0xe9a237)
+   brush(line(.052,.032),.0086,aged?0xb8947a:gold)
+   if(l===3)brush(line(.23,.016),.0048,aged?gold:worn?0xb1774d:0xe9a237)
    // Corner ribs and inward-turning cloud tips.
    const spike=t>0?.659:.635
    const A=Q(.487,.487,.024),B=Q(spike,t>0?.683:.649,.082)
-   g.rod(A,B,.018*Z,amber,M.foil,7)
-   brush([A,add(B,[0,0,.009*Z])],.009,0xffda87)
+   g.rod(A,B,.018*Z,aged?0x774536:amber,M.foil,7)
+   brush([A,add(B,[0,0,.009*Z])],.009,aged?gold:0xffda87)
    const curl=[[.563,.51],[.568,.47],[.606,.442],[.642,.45],[.652,.477],[.628,.493],[.609,.48],[.617,.465]]
    brush(curve(curl,4).map(([x,y])=>Q(x,y,.042)),.009)
    if(t===1)brush(curve([[.509,.608],[.421,.617],[.364,.636],[.322,.629],[.315,.606],[.341,.596],[.364,.607],[.347,.617]],4).map(([x,y])=>Q(x,y,.042)),.009)
    else{
      const tips=[[.495,.574],[.419,.581],[.367,.603],[.303,.597],[.275,.574],[.291,.557],[.326,.554],[.355,.568],[.336,.578]]
      brush(curve(tips,3).map(([x,y])=>Q(x,y,.039)),.0082)
-     if([6,28,29,30,44,45].includes(i)){
-       const X=v*.555*w,Y=-.738*h
-       g.rod([X,Y,-.376*Z],[X,Y,.042*Z],.107*Z,rose,M.vermilion,8)
-       g.rod([X,Y,.042*Z],[X,Y,.064*Z],.111*Z,gold,M.foil,8)
-       g.rod([X,Y,.064*Z],[X,Y,.07*Z],.093*Z,0x9b2316,M.vermilion,8)
-     }
    }
  }
 }
@@ -221,7 +258,8 @@ function cloudFrame(g,l,w,h,id){
  const gold=walnut?0x83432a:giltOld?0x997b58:0xd8953c
  const [W,H]=[w*.5,h*.5]
  const {sweep,thread,bead}=sculpt(g,1,l,M.foil)
- const thick=id===50?.309:id===19||id===34?.249:id===35?.231:.183
+ const mount=mounts[id]
+ const thick=mount?(mount.cheek-1)/2.5:id===50?.309:id===19||id===34?.249:id===35?.231:.183
  const D=Z*thick
  for(let side=0;side<4;side++){
    const sign=side<2?1:-1,across=side%2===0,top=side===0
@@ -233,6 +271,11 @@ function cloudFrame(g,l,w,h,id){
    }
    const dots=(path,r,c,n=6)=>thread(path.map(a=>line(...a)),D*r,c,.5,n,1)
    const edge=Array.from({length:l>1?43:11},(_,i)=>i/(l>1?21:5)-1)
+   if(mount&&top){
+     const X=w*mount.wing*.5
+     for(const v of sides)g.quad([v*W,H+.12*D,-.03*D],[v*X,H+.53*D,-.03*D],
+       [v*.966*X,H+.89*D,-.03*D],[v*W,H+.87*D,-.03*D],gold,M.foil,undefined,.96,[0,0,1])
+   }
    if(l<=1){
      for(let k=1;k<edge.length;k++)g.quad(line(edge[k-1],-.69,.005),line(edge[k],-.69,.005),
        line(edge[k],.542,.005),line(edge[k-1],.542,.005),gold,M.foil,undefined,.95,[0,0,1])
@@ -292,6 +335,7 @@ function cloudFrame(g,l,w,h,id){
    bead(...line(0,0,.272),D*.127,D*.131,D*.149,light,9)
    if(top)for(const v of sides){
      const p=curve([[W+.38*D,H+.279*D],[W+.8*D,H+.702*D],[W+1.239*D,H+.861*D],[W+1.632*D,H+.734*D],[W+1.258*D,H+.472*D],[W+.81*D,H+.434*D]],4)
+     if(mount)for(const pt of p)pt[0]=W+(pt[0]-W)*(mount.wing-1)*W/(1.712*D)
      for(let j=0;j<4;j++){
        const q=p.map(([x,y])=>[v*x,y-j*.057*D,.13*D-j*.032*D])
        thread(q,D*.081,j%2?light:gold,.91,6,1)
@@ -302,7 +346,7 @@ function cloudFrame(g,l,w,h,id){
 
 function square(g,s,d,i,l){
  if(i===32)return mark(g,s,d,l)
- const col=isPanel(i)?0xab3420:0xd79836,m=isPanel(i)?M.ink:M.foil
+ const col=isPanel(i)?0xab3420:i===49?0xa07641:0xd79836,m=isPanel(i)?M.ink:M.foil
  g.box(0,-s/2,0,s,s,d,col,m,0,true)
  if(l<2)return
  // Worn border. No imitation imperial legend where the tiny seal is
@@ -329,16 +373,22 @@ function panel(g,l,i,w,h){
  const rear=inside?-.066:-.136
  g.box(0,-h*.5,i===32?rear*Z*.5:rear*Z,w,h,-rear*Z-.002,red,M.vermilion,0,true,.874)
  const p=(u,v)=>[w*u,h*v,0]
- g.quad(p(-.5,.5),p(.5,.5),p(.5,-.5),p(-.5,-.5),high?ground:C.white,high?M.board:layer(i),[0,0,1,1],1.034,[0,0,1])
+ // Reuse an existing neutral, mottled material for the faded fields, so
+ // wear is visible in raking light without reserving another atlas layer.
+ const patina=i===4||i===9||i===64
+ g.quad(p(-.5,.5),p(.5,.5),p(.5,-.5),p(-.5,-.5),high?ground:C.white,high?patina?M.plaster:M.board:layer(i),[0,0,1,1],high&&patina?1.095:1.034,[0,0,1])
  if(high)relief(g,i,w,h,l)
+ if(i===4)centreFixings(g,w,h,l)
+ if(i===48)return springBorder(g,l,w,h,rim,rear)
  if(i===36){
    // Four small characters and the superimposed mark follow the
    // photograph without inferring the seal script under the overprint.
    const s=w*.03644,T=h*.486,B=h*.245,D=.0041
    g.quad([-s,T,D],[s,T,D],[s,B,D],[-s,B,D],C.white,M.chased,uvAt('seal'),1,[0,0,1])
  }else if(topSeal(i)&&high){
-   const d=inside?h*.172:i===32?h*.164:min(h*.115,w*.152)
-   g.at(0,h*.5-d*(i===32?.619:.641),.0006,0,()=>{
+   const spec=upperMarks[i]
+   const d=spec?w*spec[0]:inside?h*.172:i===32?h*.164:min(h*.115,w*.152)
+   g.at(spec?w*(spec[1]-.5):0,spec?h*(.5-spec[2]):h*.5-d*(i===32?.619:.641),.0006,0,()=>{
      const t=min(.007,.01*Z)
      square(g,d,t,i,l)
      if(i===34){
@@ -361,7 +411,7 @@ function panel(g,l,i,w,h){
    return
  }
  if(i===32)return tianyiFrame(g,l,w,h)
- const dark=0x742421
+ const dark=i===4||i===9||i===64?0x624234:0x742421
  if(i===43){
    // The Ren De Da Long tablet has two narrow vermilion rules on
    // ochre. The round dark fixtures sit just below the lower rule.
@@ -448,9 +498,10 @@ function panel(g,l,i,w,h){
  if(i===60||i===65){
    // A flush vermilion timber frame, square cut, with no cloud ends.
    for(const [p,q,d,D,col] of [[0,.013,0,.008,0x812d23],[.013,.075,.008,.035,0x913223],[.075,.092,.035,.041,0x6a2b21],[.092,.115,.041,.018,0x9c352a],[.115,.115,.018,-.124,0x691d14]])rim(p,q,d,D,col,M.vermilion)
+   if(i===60)for(const v of sides)g.rod([v*w*.33,0,-.075],[v*w*.33,0,-mounts[i].reach],.021,dark,M.vermilion,6)
    return
  }
- const faded=i===19
+ const faded=i===19||i===4||i===9||i===64
  rim(-.003,.009,-.002,.018,faded?0x715849:0x9d5a29)
  rim(.009,.016,.018,.028,faded?0x928575:gilt)
  rim(.016,.025,.028,.026,faded?0x84766b:0xf1b452)
@@ -463,7 +514,15 @@ function panel(g,l,i,w,h){
  for(let v of sides){
    for(let t of sides){
      const p=(x,y,z)=>[v*w*x,t*h*y,z*Z]
-     g.rod(p(.39,.412,-.071),p(.41,.385,-.681),.041*Z,dark,M.vermilion,6)
+     const mount=mounts[i]
+     if(mount){
+       const reach=mount.reach
+       const P=p(.39,.396,-.091)
+       // Recess the diagonal braces into the actual beam. Keep their
+       // rear ends inside the width of the painted field at every LOD.
+       const T=[v*w*.366,t*h*.128,-reach]
+       g.rod(P,T,.037*Z,dark,M.vermilion,6)
+     }else g.rod(p(.39,.412,-.071),p(.41,.385,-.681),.041*Z,dark,M.vermilion,6)
    }
  }
  if(i===27&&l>0){
@@ -477,10 +536,13 @@ const ratio=[.746,0,.613,.784,.661,.733,.747,.731,.677,.698,.796,.761,.731,.745,
   .737,.76,.693,.695,.728,.73,.73,.737,.707,.761,.748,.728,.686,.886,.669,.791,2.714]
 export function plaque(g,i,x,y,z,w,h,tilt=.097){
  if(!signs[i])return
- if(!isPanel(i))w=h*(i>=65?.688:i>=56?([.785,.688,.615,.517,.613,.793,.657,.653,2.531,.611][i-56]||.644):i>=54?.541:i>=51?(i===51?.737:.869):ratio[i]??(i===50?.793:i===41?.812:i===46||i===47?.565:.683))
+ if(mounts[i])({w,h,tilt}=mounts[i])
+ else if(!isPanel(i))w=h*(i>=65?.688:i>=56?([.785,.688,.615,.517,.613,.793,.657,.653,2.531,.611][i-56]||.644):i>=54?.541:i>=51?(i===51?.737:.869):ratio[i]??(i===50?.793:i===41?.812:i===46||i===47?.565:.683))
  const a=Math.atan(tilt)
  const key='匾额 · '+signs[i]
- g.piece(key,x,y,z,hypot(w,h)*.937,0,(m,l)=>{
+ const fit=mounts[i]
+ const bound=fit?max(hypot(.5*fit.wing*w,max(fit.rise,fit.drop)*h,.11*w),hypot(.37*w,.13*h,fit.reach)):hypot(w,h)*.937
+ g.piece(key,x,y,z,bound,0,(m,l)=>{
    tip(m,-a,()=>panel(m,l,i,w,h))
  },h,1.09)
  const p=g.pieces.at(-1)

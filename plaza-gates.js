@@ -1,3 +1,4 @@
+import {studFace} from './tablet-mounts.js'
 // Gates across the Inner Golden River. Outside means the approach from
 // Wenhua / Wuying. Local +Z faces the outside. Both plaza ramps flare south.
 // The two documented approach lengths are in plan, not along the incline.
@@ -102,7 +103,7 @@ function middle(g,x,w,h,id,central,leaves){
    const b=x+X*(j-1.5)*.507,y=H+.117
    g.rod([b,y,-.321],[b,y,.509],.124,shade,W,6)
    g.rod([b,y,.501],[b,y,.541],.134,0xc79856,M.bronze,6)
-   g.rod([b,y,.537],[b,y,.554],.104,panel,W,6)
+   studFace(g,b,y,.541,.134,6,panel,0xc79856)
  }
  // A documentary view of the closed outside face and the horizontal bar
  // inside. Access at a closed leaf is intentionally blocked.
@@ -112,7 +113,7 @@ function middle(g,x,w,h,id,central,leaves){
    g.box(x+u*X*.5,1.138,-.227,X-.027,.124,.14,0x71231e,M.wood)
    for(let b of [-1,1])g.box(x+u*X*.5+b*(X/2-.144),.338,-.181,.134,H-.397,.147,shade,W)
  }
- if(central)plaque(g,id===33?28:29,x,H+.957,.698,.881,1.093,.067)
+ if(central)plaque(g,id===33?28:29,x,H+(id===33?1.012:1.054),id===33?.621:.492)
 }
 const bayWall=(id,leaves)=>(g,plan,post)=>{
  const {X,Z,D,W:w,plinth:y,h,H,r,s,xx}=plan

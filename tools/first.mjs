@@ -59,8 +59,8 @@ const camera=()=>{
   let [x,y,z,yaw,pitch,s,l,dof,m]=views[idx]||base
   if(vertical&&id===3&&!views[idx])[x,y,z,yaw,pitch,s,l,m]=[.62,14.56,95,-.113,.037,97,1.745,80.3]
   if((id===3||id===0)&&idx===1)pitch=asin((1.65-y)/(s*l))
-  const span=max(s*(ar>2.19?1.044:1),(m||s*1.16)/ar)
-  return {x,y,z,yaw,pitch,span,lens:l*s/span,vp:vertical?.432:h<510?.459:.482}
+  const span=max(s*(ar>2.19?1.044:1),(m||s*1.16)/ar,id===19&&vertical&&(idx===15||idx===16)?3280/h:0)
+  return {x,y,z,yaw,pitch,span,lens:l*s/span,vp:id===19&&idx===5?(vertical?.257:h<510?.222:.218):vertical?.432:h<510?.459:.482}
 }
 let pos,initial,changed=0,frame=0,queued=0,done=false,navigated=false,gl,render,started=false
 const points=new Map(),held=new Set()

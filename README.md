@@ -4,6 +4,18 @@
 
 这是一座可旋转、缩放、步行游览的中文三维沙盘。网页使用原生 ES 模块和 WebGL 2。为避免浏览器拦截本地模块，请从项目根目录运行 `python3 -m http.server 8000`，通过 [本地预览](http://localhost:8000/) 打开。
 
+## 匾额和养心殿座屏
+
+| 想看什么 | 直接打开 |
+| --- | --- |
+| 对照匾心的大小和悬挂位置 | [乾清门](https://rocktor.github.io/zijincheng-3d/#qianqingmen/plaque) · [文华殿](https://rocktor.github.io/zijincheng-3d/#wenhua/plaque) · [文华门](https://rocktor.github.io/zijincheng-3d/#wenhuamen/plaque) |
+| 比较不同的题字与读序 | [中和殿](https://rocktor.github.io/zijincheng-3d/#zhonghe/plaque) · [坤宁宫](https://rocktor.github.io/zijincheng-3d/#kunning/plaque) · [神武门](https://rocktor.github.io/zijincheng-3d/#shenwu/plaque) · [北侧院名](https://rocktor.github.io/zijincheng-3d/#shenwu/2) · [德洽六宮](https://rocktor.github.io/zijincheng-3d/#changchun/motto) |
+| 在养心殿座屏前读联 | [看全联](https://rocktor.github.io/zijincheng-3d/#yangxin/couplets) · [右幅「保泰常欽若」](https://rocktor.github.io/zijincheng-3d/#yangxin/rightleaf) · [左幅「調元益懋哉」](https://rocktor.github.io/zijincheng-3d/#yangxin/leftleaf) |
+
+打开一方匾后，点「匾目」可跳到其他题字，点左下题名可看释文、读序和来源。按 `/` 搜索时可用繁简字或常见异写，例如「羲和门」指向「熙和門」。68 方匾之外，另列神武门北侧院名。养心殿座屏两翼可直接点读，点「看全联」回到正面。
+
+[题字依据与重绘方法](docs/axis-ink.md) · [37 方外匾的尺度与挂点](docs/tablet-mounts.md) · [两翼与宁寿宫区](tools/east23.md) · [各宫门](tools/gates23.md)。沙盘依公开照片拟合，细部推绘与实物测量分开记录。可用 `npm run test:tablets` 验证字形、首屏、匾目、遮挡和点读。浏览器逐项检查可运行 `python3 tools/check-tablet-ui.py --all`，手机触屏检查加 `--phone`。
+
 ## 键盘游览
 
 打开[太和殿](https://rocktor.github.io/zijincheng-3d/#taihe)或[中和殿内](https://rocktor.github.io/zijincheng-3d/#zhonghe/couplets)后，可以直接用键盘看景。长按连续移动，轻按微调。例如按 D 将右联移到画面中央，再按 W 放大，也可以同时按住 D 和 W。
@@ -26,7 +38,7 @@
 
 - [御花园](https://rocktor.github.io/zijincheng-3d/#garden)可以直接到[钦安殿](https://rocktor.github.io/zijincheng-3d/#garden/1)、[人字柏](https://rocktor.github.io/zijincheng-3d/#garden/4)、[天一门](https://rocktor.github.io/zijincheng-3d/#tianyimen)或[地面漫游](https://rocktor.github.io/zijincheng-3d/#garden/walk)。在室外可用右键看向两旁。走路时，按住 WASD 移动，左右方向键连续转身。
 - [乾清宫两副楹联](https://rocktor.github.io/zijincheng-3d/#qianqing/couplets)分挂在前后两对柱位。面朝宝座，先右后左。点某一幅可以细看，或在下方选择前联与后联。还可以从[匾下五龙](https://rocktor.github.io/zijincheng-3d/#qianqing/band)看到[五扇座屏](https://rocktor.github.io/zijincheng-3d/#qianqing/screens)。
-- [太和殿](https://rocktor.github.io/zijincheng-3d/#taihe/couplets)、[中和殿](https://rocktor.github.io/zijincheng-3d/#zhonghe/couplets)、[保和殿](https://rocktor.github.io/zijincheng-3d/#baohe/couplets)各有一副。五副共十幅书迹，按故宫[匾联展](https://www.dpm.org.cn/Uploads/wenhua/E44/E44b-1.html)各幅单独取笔形，保留可辨行款。小印、笔画细节和材质有近似处理。四座殿宇共用一份字帖。进殿时才展开当地书迹的轮廓，网络中断不会再让已经显现的楹联变成空白金板。
+- [太和殿](https://rocktor.github.io/zijincheng-3d/#taihe/couplets)、[中和殿](https://rocktor.github.io/zijincheng-3d/#zhonghe/couplets)、[保和殿](https://rocktor.github.io/zijincheng-3d/#baohe/couplets)各有一副。连同乾清宫的两副，五副共十幅书迹，按故宫[匾联展](https://www.dpm.org.cn/Uploads/wenhua/E44/E44b-1.html)各幅单独取笔形，保留可辨行款。小印、笔画细节和材质有近似处理。四座殿宇共用一份字帖。进殿时才展开当地书迹的轮廓，网络中断不会再让已经显现的楹联变成空白金板。
 - 门窗、明间和内檐分开绘制。中和殿三面槛窗和明间门、保和殿前檐减柱和封闭山面依据各殿柱网定位。灯具、座屏、织物和香具参照不同时期照片按比例制作，细部不等同于实测。见[书迹出处和装饰图样许可](CREDITS.html#brushwork)。
 
 ### 中和殿明间
@@ -274,7 +286,7 @@ WebGL 只在更换已载入的纹理时保留一层缩小图。中和殿和保�
 ### 从文华门到文渊阁，从武英门到断虹桥
 
 - [武英门前的三座桥](https://rocktor.github.io/zijincheng-3d/#wuyingmen/bridges)与[武英殿后的穿堂](https://rocktor.github.io/zijincheng-3d/#wuying/link)。武英殿、敬思殿各自使用独立的开间和进深数据。
-- [文华殿槛窗](https://rocktor.github.io/zijincheng-3d/#wenhua/window)、[主敬殿](https://rocktor.github.io/zijincheng-3d/#wenhua/back)、[本仁殿](https://rocktor.github.io/zijincheng-3d/#wenhua/benren)与[集义殿](https://rocktor.github.io/zijincheng-3d/#wenhua/jiyi)。匾目现在收录外匾 47 块、内匾 8 块。本仁殿和集义殿两块外匾的匾位与版式取自全景，文字用霞鹜文楷繁体补绘，待近照校字。
+- [文华殿槛窗](https://rocktor.github.io/zijincheng-3d/#wenhua/window)、[主敬殿](https://rocktor.github.io/zijincheng-3d/#wenhua/back)、[本仁殿](https://rocktor.github.io/zijincheng-3d/#wenhua/benren)与[集义殿](https://rocktor.github.io/zijincheng-3d/#wenhua/jiyi)。两块配殿外匾按各自的全景机位分别拟绘，深色字的转折与细笔仍待近照核实。
 - [文渊阁六开间](https://rocktor.github.io/zijincheng-3d/#wenyuan/stairs)中，西尽间窄于其余五间。近看[书卷彩画](https://rocktor.github.io/zijincheng-3d/#wenyuan/books)、[鱼藻石刻](https://rocktor.github.io/zijincheng-3d/#wenyuan/fish)、[盔顶碑亭](https://rocktor.github.io/zijincheng-3d/#wenyuan/stele)和[阁后湖石](https://rocktor.github.io/zijincheng-3d/#wenyuan/rocks)。假山按院方文字与场地拟合，石孔和树位仍待实测。
 - [奉先殿的穿堂](https://rocktor.github.io/zijincheng-3d/#fengxian/link)连通前后两殿，另可查看[诚肃门](https://rocktor.github.io/zijincheng-3d/#fengxian/chengsu)、[前星门](https://rocktor.github.io/zijincheng-3d/#fengxian/qianxing)、[奉先门](https://rocktor.github.io/zijincheng-3d/#fengxian/fengmen)、[琉璃九花](https://rocktor.github.io/zijincheng-3d/#fengxian/blossom)、[铜缸衔环](https://rocktor.github.io/zijincheng-3d/#fengxian/bail)。
 - [协和门慢道](https://rocktor.github.io/zijincheng-3d/#xiehe/ramps)和[熙和门梢间](https://rocktor.github.io/zijincheng-3d/#xihe/casement)单独核对。西面可转到[断虹桥](https://rocktor.github.io/zijincheng-3d/#xihe/bridge)，分看[望柱石狮](https://rocktor.github.io/zijincheng-3d/#xihe/lionpost)、[搔首狮](https://rocktor.github.io/zijincheng-3d/#xihe/raised)、[穿花龙](https://rocktor.github.io/zijincheng-3d/#xihe/bloom)、[桥边垂柳](https://rocktor.github.io/zijincheng-3d/#xihe/willow)和[槐荫道](https://rocktor.github.io/zijincheng-3d/#xihe/road)。石狮采用两种基础姿态，大小、头颈转向和幼狮姿势另作变化。望柱数量、幼狮分布和穿花龙构图的依据与局限见[建筑志](https://rocktor.github.io/zijincheng-3d/survey.html#xihe)。
@@ -287,7 +299,7 @@ WebGL 只在更换已载入的纹理时保留一层缩小图。中和殿和保�
 
 ### 御花园
 
-点「导览」里的「御花园」进入三路游览。全站有 67 个漫游起点，58 处附院方全景对照，共 107 条参考视点。匾目收录 68 方匾，其中 8 方为殿内横匾。园中新添的 9 方按可见题名、匾色和书写布局补绘，细笔和满文未逐字核定。
+点「导览」里的「御花园」进入三路游览。全站有 67 个漫游起点，58 处附院方全景对照，共 107 条参考视点。匾目收录 68 方匾，其中 8 方为殿内横匾。园中 9 方匾和两座桥亭的 2 方匾按所见笔形分别拟绘。细笔和满文尚未逐字核定。
 
 - [万春亭 · 贴金盘龙](https://rocktor.github.io/zijincheng-3d/#wanchun/well)和[千秋亭 · 两重隔扇](https://rocktor.github.io/zijincheng-3d/#qianqiu/through)可从台阶看进亭内，再仰看双凤天花。四面门洞可步行穿过。东边从[摛藻堂](https://rocktor.github.io/zijincheng-3d/#chizao/walk)可以沿桥进入浮碧亭。
 - [澄瑞亭 · 金龙天花](https://rocktor.github.io/zijincheng-3d/#chengrui/ceiling)、[浮碧亭 · 双龙戏珠](https://rocktor.github.io/zijincheng-3d/#fubi/well)和[浮碧亭 · 石桥](https://rocktor.github.io/zijincheng-3d/#fubi/pool)分别展示井心、藻井四周井板和水面上的券桥。两座亭的设色、纹样分别制作。

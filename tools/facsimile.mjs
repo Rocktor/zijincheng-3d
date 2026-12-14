@@ -1,8 +1,8 @@
 // Lettering relief. Offline geometry preparation from freely
 // licensed architectural references, outside the renderer and its bundle.
 //
-// npm install --no-save earcut@3.0.2 sharp@0.34.5 opentype.js@1.3.4
-// WENKAI=./path/LXGWWenKaiTC-Regular.ttf node tools/facsimile.mjs ./reference-folder ./dist/assets
+// npm install --no-save earcut@3.0.2 sharp@0.34.5
+// node tools/facsimile.mjs ./reference-folder ./dist/assets
 // For public Pages source, use ./assets in place of ./dist/assets.
 // See CREDITS.html and inscriptions.json for source names, licences and
 // measurement units. The readings below are decorative reconstructions.
@@ -11,7 +11,7 @@ import {readFileSync,writeFileSync,existsSync,mkdirSync} from 'node:fs'
 import {join} from 'node:path'
 import sharp from 'sharp'
 import {cast,iso,soften,encode} from './outlines.mjs'
-import opentype from 'opentype.js'
+import {overlayTitles,revised} from './letter-sources.mjs'
 const input=process.argv[2]||'photos',dest=process.argv[3]||'.'
 const reference=JSON.parse(readFileSync(new URL('./inscriptions.json',import.meta.url),'utf8'))
 const {sin,cos,PI,min,max,abs,round,floor,hypot}=Math
@@ -143,65 +143,11 @@ async function extract([num,ref,base,quad,channel,level,sigma,edge=.015]){
 }
 // Sub-pixel isocontours. Resolve a marching-square saddle from the centre
 // value and retain each interior counter as a hole in the cap mesh.
-// Work at the outline level. All the letters, including fallbacks, have
-// pierced counters, a cap and a side wall, not just a colour photograph.
-// Only use matched type for readings that are too small to resolve in
-// an open photograph. These are identified in the on-site catalogue.
+// The remaining pen studies and licensed photo silhouettes share a mesh
+// format with the independent reversible title sets in letter-sources.mjs.
 const glyphs=new Map()
-const availableFont=process.env.WENKAI||join(input,'LXGWWenKaiTC-Regular.ttf')
-const wen=process.env.QINAN_ONLY?null:opentype.loadSync(availableFont)
 function move(paths,l,t,w,h){
  return paths.map(({count,xy,caps})=>({count,caps,xy:xy.map((v,i)=>round(clamp((i%2?t:l)*65535+v*(i%2?h:w),0,65535)))}))
-}
-function character(key,l,t,w,h){
- if(!wen.charToGlyphIndex(key))throw Error('Missing '+key)
- const path=wen.charToGlyph(key).getPath(0,0,1000)
- const {x1,y1,x2,y2}=path.getBoundingBox(),list=[]
- let a=[],p=[0,0]
- for(const c of path.commands){
-   if(c.type==='Z'){if(a.length)list.push(a);a=[];continue}
-   const old=p;p=[c.x,c.y]
-   if(c.type==='Q'||c.type==='C'){
-     let n=clamp(Math.ceil((hypot(c.x1-old[0],c.y1-old[1])+hypot(c.x1-c.x,c.y1-c.y))/19),2,24)
-     for(let i=1;i<n;i++){
-       const u=i/n,v=1-u
-       a.push(p.map((z,j)=>c.type==='Q'?v*v*old[j]+2*u*v*(j?c.y1:c.x1)+z*u*u:
-          v**3*old[j]+3*v*v*u*(j?c.y1:c.x1)+3*v*u*u*(j?c.y2:c.x2)+z*u**3))
-     }
-   }
-   a.push(p)
- }
- const normal=list.map(loop=>loop.map(([x,y])=>[(x-x1)*.71,(y-y1)*.71]))
- // Extend the hairline of a thin font substitute to match the raised
- // timber lettering. Compute the offset of the union, including holes.
- const S=370,R=key==='華'||key==='體'||key==='義'||key==='寧'?2.3:4.5
- const mat=new Float32Array(S*S).fill(-1)
- const paths=normal.map(loop=>loop.map(([x,y])=>[7+x*(S-14)/(x2-x1)/.71,7+y*(S-14)/(y2-y1)/.71]))
- for(let j=0;j<S;j++){
-   const edge=[]
-   for(const list of paths)for(let i=0;i<list.length;i++){
-     const [x,y]=list[i],[u,v]=list[(i+1)%list.length]
-     if((y>j)!==(v>j))edge.push([x+(u-x)*(j-y)/(v-y),v>y?1:-1])
-   }
-   edge.sort((a,b)=>a[0]-b[0])
-   let k=0,winding=0
-   for(let i=0;i<S;i++){
-     while(k<edge.length&&edge[k][0]<=i)winding+=edge[k++][1]
-     if(winding)mat[j*S+i]=1
-   }
- }
- for(const loop of paths){
-   for(let i=0;i<loop.length;i++){
-     const [x,y]=loop[i],[U,V]=loop[(i+1)%loop.length],A=U-x,B=V-y
-     if(!A&&!B)continue
-     for(let j=floor(min(y,V)-R-1);j<=max(y,V)+R+1;j++)for(let k=floor(min(x,U)-R-1);k<=max(x,U)+R+1;k++){
-       const f=clamp(((k-x)*A+(j-y)*B)/(A*A+B*B))
-       const near=R-hypot(k-x-f*A,j-y-f*B)
-       if(near>mat[j*S+k])mat[j*S+k]=min(near,1)
-     }
-   }
- }
- return move(cast(iso(soften(mat,S,S,1.08),S,S),S,S,6),l,t,w,h)
 }
 // Copy one clear instance of a recurring calligraphic form. Frames are
 // still composed separately, including the inscription's actual margins.
@@ -221,15 +167,6 @@ function sample(id,x,y,w,h,X,Y,W,H){
  const sx=W*65535/(r-u),sy=H*65535/(d-v)
  return move(parts,X-u*sx/65535,Y-v*sy/65535,sx,sy)
 }
-function row(word,rows){
- return Array.from(word).flatMap((a,i)=>character(a,...rows[i]))
-}
-const single=(id,n,l,t,w,h)=>sample(id,0,n/3+.024,.91,.307,l,t,w,h)
-const gate=(l,t,w,h)=>single(13,2,l,t,w,h)
-const palace=(l,t,w,h)=>single(5,2,l,t,w,h)
-const attic=(l,t,w,h)=>single(18,2,l,t,w,h)
-const wideGate=(l,t,w,h)=>single(2,2,l,t,w,h)
-const chinese=(word,rat=.39,left=.064,h=.266)=>row(word,Array.from(word,(_,i)=>[left,.062+i*.317,rat,h]))
 // Manchu columns below are pen studies. Positions are normalised to a
 // 100 x 300 writing box so that the curves can be revised independently.
 // Build outlines of the connected strokes before triangulation.
@@ -258,81 +195,10 @@ function trace(strokes,l,t,w,h){
  return move(cast(iso(soften(f,W,H,.77),W,H),W,H,12),l,t,w,h)
 }
 const eye=(x,y,r=4)=>[[x-2,y-2,r],[x,y,r*1.21],[x+2,y+2,r*.876]]
-const hallTail=[
- [[33,210,2],[54,199,5],[58,207,4],[58,263,5],[54,272,5],[89,294,3],[95,291,1]],
- [[9,239,1],[37,230,5],[54,220,5],[26,229,5],[36,245,6],[55,245,3]],
- [[14,256,5],[57,235,3]],[[15,271,4],[57,253,4]],eye(73,224,4)
-]
-const fengxian=[
- [[24,15,3],[41,4,5],[50,8,7],[49,57],[49,74,7],[34,85,5],[12,82,3],[6,73,1]],
- [[17,26],[31,10],[47,6,5],[49,26],[37,39,6],[22,36],[17,28]],eye(62,35),
- [[22,51,2],[44,36,6],[52,42],[51,51],[31,58,3]],[[24,70],[50,54,5]],eye(66,54,5),
- [[24,105,1],[49,114,6],[53,123],[50,154],[51,164,5],[48,174,5],[80,189,6],[94,191,1]],
- [[17,135,2],[38,126,5],[51,115,6]],[[26,131,3],[44,143,6],[49,146]],
- [[24,142,4],[45,152,5],[50,161]],[[18,167,6],[45,152,4]],
- [[18,181,4],[48,170,3]],...hallTail
-]
-const jingyun=[
- [[21,19,2],[39,3,5],[48,6,5],[47,66,4],[43,85,5],[24,94,6],[4,91,1]],
- [[13,35,1],[34,26,6],[48,37],[47,45],[27,48,4]],eye(73,19,5),
- [[37,7],[62,26,6],[76,21,3]],[[25,64,5],[45,54,5]],
- [[9,124,2],[25,108,5],[45,112,5],[44,163,4],[41,177,7],[82,195,4],[91,198,1]],
- [[19,141,3],[43,125,6]],[[24,151,4],[42,163,6]],[[17,165,5],[44,151,5]],[[23,183,3],[46,173,4]],
- [[20,216,3],[40,209,6],[61,220,5],[31,229,6],[34,250,4],[58,262,5],[55,272,4],[88,293,4]],
- [[18,228,2],[43,233,5],[57,224,4],[55,248,4],[22,241,5]],[[28,260,5],[55,247]],[[28,270,4],[56,259,3]]
-]
-
-// Bridge pavilions. Separate Manchu columns follow the visible shape
-// of each tablet. The terminal group is shared by both inscriptions.
-const pondEnd=[
- [[89,207,1],[77,198,6],[60,199,6],[57,211,5],[64,218,6],[88,216,5],[89,207,1]],
- [[57,210,6],[55,232,6],[54,281,6],[48,289,5],[27,295,4],[5,293,3],[4,288,1]],
- [[39,216,1],[60,211,6],[69,211,4],[51,222,5],[31,232,4],[45,238,2]],
- [[38,247,2],[59,238,6],[57,249,4],[33,263,5],[44,268,2]]
-]
-const chengrui=[
- [[60,5,1],[65,9,6],[65,83,6],[61,91,5],[41,96,5],[11,96,3],[9,92,1]],
- [[42,16,1],[48,19,5],[46,29,5],[62,32,6]],eye(84,31,5),
- [[40,49,2],[63,39,5],[51,48,6],[67,53,5],[44,56,2],[64,63,6],[40,73,3],[53,74,2]],
- [[65,109,2],[60,120,6],[44,125,2],[64,119,6],[85,125,5],[94,126,1],[63,130,6],[42,135,1]],
- [[63,124,5],[63,160,6],[56,147,5],[43,149,5],[40,157,6],[46,164,5],[61,162,6],[47,172,4],[54,171,6],[69,164,4],[80,167,5],[81,176,6],[72,183,5],[57,184,1]],eye(82,146,5),...pondEnd
-]
-const fubi=[
- [[60,5,2],[63,11,7],[61,64,6],[54,72,5],[35,70,5],[28,60,4],[46,51,6],[60,53,5]],
- [[21,36,2],[28,23,6],[59,9,6],[50,18,5],[42,38,4],[26,43,5],[22,39,2]],eye(81,38,5),
- [[48,94,2],[32,102,5],[27,118,5],[38,126,5],[56,122,6],[59,107,5],[45,101,5],[30,105,4]],
- [[26,134,3],[48,126,6],[57,143,5],[47,159,5],[33,165,3],[26,158,2],[59,145,5],[75,146,4]],eye(75,123,4),...pondEnd.map(line=>line.map(([x,y,r])=>[x,(y-197)*1.32+164,r]))
-]
-
-const ningshou=[
- [[22,19,2],[45,4,5],[48,12,6],[48,65,4],[53,68,6],[86,80,3],[89,77,1]],
- [[16,22,3],[40,15,6],[46,22,4],[32,31,4],[29,18,4]],[[18,43,4],[48,29,5]],[[24,55,3],[45,42,5]],[[29,67,5],[48,56]],
- [[18,94,2],[31,86],[45,83,6],[48,94],[48,195,4],[41,218,4],[86,234,5],[90,231,1]],
- [[21,104,4],[44,94,5],[38,107],[24,112,3]],[[15,119,6],[47,122,4],[66,128,4]],[[22,144],[45,134]],
- [[21,161,4],[45,146,5],[39,158,4],[21,169,3]],[[23,182,6],[48,169,3]],[[25,190,2],[44,184,5],[25,205,6],[48,202,4]],
- [[9,211,1],[26,196,3],[41,207,4],[24,217,5],[46,212]],
- [[20,254,3],[44,242,5],[48,252],[48,277,5],[36,290,6],[11,293],[2,287,1]],
- [[21,255,3],[29,259,5],[48,250]],[[20,273,6],[47,262]]
-]
 const palaceEnd=[
  [[66,212,2],[44,201,5],[34,211,4],[30,224,4],[37,231,5],[49,227],[48,263],[47,282,5],[23,294,5],[4,290,1]],
  [[53,230,4],[68,215,3],[66,208,5]],eye(73,225,4),
  [[17,241,3],[37,232,4],[48,249],[27,255,5],[46,262,4]]
-]
-const innerWritten=[
- [[43,27,2],[56,14,5],[57,83,5],[53,94,3],[84,99,5],[93,101,1]],
- [[26,19,2],[42,13,3],[37,24],[22,35,4],[38,36],[54,29]],[[32,50,4],[54,40,5]],
- [[13,69,2],[38,58,5],[55,65],[37,75,6],[55,75,4]],eye(68,16,3),
- [[51,125,2],[43,118,5],[24,131,5],[27,141],[52,132],[48,140,5],[48,181,6],[14,193,4],[3,189,1]],
- [[26,157,2],[37,149,6],[48,154,4],[29,165,5],[44,174,3]],...hallTail
-]
-// Seal-script 宫. The two nested rooms are distinct counters.
-const huangji=[
- [[29,5,1],[52,6,6],[55,20,5],[53,42,4],[56,69,6],[43,90,7],[9,98,5],[3,95,1]],
- [[43,12],[33,22,5],[39,29,4],[56,16]],[[20,30,4],[35,33,5],[37,47],[25,54,5],[17,39,4],[20,30]],
- [[39,51,4],[55,42,5]],[[24,65,6],[54,56]],eye(68,30),
- [[18,128,3],[46,119,6],[48,132,4],[44,151],[51,161,5],[86,182,4],[94,181,1]],
- [[27,144,5],[45,125]],[[18,158,5],[46,146]],[[23,171,4],[43,158,3]],...hallTail
 ]
 const mongolEnd=[
  [[37,7,3],[48,16,4],[52,85,5],[58,130,6],[56,265,5],[39,286,6],[17,282,5],[26,249,5],[60,241,4],[76,268,4],[67,290,6],[58,295,3]],
@@ -468,50 +334,14 @@ function qinanBrush(){
 }
 
 function finalize(){
- // Retain original visual spacing even when a single illegible character
- // has to be supplied from a better-preserved instance on another tablet.
- const sub=(id,l,t,w,h)=>pick(glyphs.get(id),l,t,w,h)
  const set=(i,...parts)=>glyphs.set(i,parts.flat())
  set(10,qinanBrush())
- const lit=(id,l,t,w,h)=>single(id,0,l,t,w,h)
- const narrow=(x,y,w,h)=>sample(6,0,.676,.49,.324,x,y,w,h)
- const main=(word)=>chinese(word,.303,.353,.232)
- set(4,character('中',.36,.085,.266,.265),single(5,1,.347,.434,.329,.222),palace(.325,.721,.366,.238))
- set(9,character('坤',.071,.054,.35,.26),character('寧',.092,.372,.32,.274),
-   sample(7,0,.69,.479,.303,.107,.699,.296,.264),sub(9,.464,0,.52,1))
- set(12,character('東',.395,.056,.24,.212),single(13,1,.386,.386,.248,.249),gate(.404,.754,.207,.208))
- set(14,character('體',.364,.024,.274,.234),character('仁',.382,.386,.236,.182),attic(.379,.731,.247,.238))
- set(15,sub(15,0,0,1,.335),character('義',.381,.362,.232,.255),attic(.389,.715,.214,.238))
- set(16,main('武英殿'))
- set(17,lit(18,.374,.061,.265,.214),single(13,1,.364,.349,.276,.272),palace(.347,.702,.31,.238))
  set(20,
    sample(33,0,0,.301,.687,.102,.016,.162,.626),
    trace(gong,.103,.691,.149,.298),
    sample(33,.3,0,.7,.67,.375,.015,.545,.625),
    trace(palaceEnd.map(line=>line.map(([x,y,r])=>[x,(y-200)*3,(r??4)*1.39])),.347,.783,.265,.194),trace(mongolEnd,.757,.782,.157,.209))
- set(21,chinese('皇極殿',.276,.117,.219),trace(huangji,.50,.086,.371,.87))
- set(22,chinese('寧壽宮',.27,.094,.224),trace(ningshou,.551,.043,.364,.902))
- set(23,chinese('奉先殿',.299,.129,.239),trace(fengxian,.553,.045,.329,.894))
- set(24,character('昭',.337,.066,.318,.234),character('德',.333,.371,.34,.251),wideGate(.343,.706,.318,.247))
- set(25,character('貞',.354,.071,.302,.25),character('度',.333,.39,.338,.238),wideGate(.352,.71,.303,.244))
- set(26,character('景',.097,.043,.341,.289),character('運',.062,.377,.362,.253),narrow(.099,.675,.293,.267),trace(jingyun,.522,.059,.394,.874))
- for(const [i,key] of [[28,'協'],[29,'熙']])set(i,character(key,.37,.075,.28,.191),
-    single(5,1,.353,.368,.306,.201),gate(.389,.683,.236,.221))
- set(30,
-   sample(9,0,0,.48,.325,.085,.055,.355,.269),character('寧',.075,.369,.351,.285),narrow(.079,.691,.33,.258),
-   sample(9,.53,0,.47,.68,.56,.052,.392,.584),
-   sample(6,.555,.689,.445,.311,.701,.725,.271,.222))
  set(32,tianyiBrush())
- set(44,character('武',.356,.079,.298,.224),character('英',.377,.405,.264,.245),gate(.38,.721,.247,.247))
- set(46,row('澄瑞亭',[[.044,.032,.471,.247],[.073,.346,.367,.248],[.075,.662,.365,.291]]),trace(chengrui,.513,.037,.429,.931))
- set(47,row('浮碧亭',[[.113,.043,.376,.271],[.104,.355,.353,.265],[.112,.662,.346,.285]]),trace(fubi,.513,.038,.418,.94))
- set(48,row('德洽六宮',[[.756,.114,.185,.751],[.536,.159,.176,.706],[.289,.181,.186,.624],[.074,.116,.175,.751]]))
- // Ningshoumen. The light ground and position above the central leaf
- // are visible from the court. Supply the upper strokes from the nearby
- // Ningshougong study and keep the tail classified as provisional.
- set(49,character('寧',.066,.045,.348,.255),character('壽',.079,.365,.311,.267),narrow(.082,.679,.314,.277),
-   sample(22,.503,0,.497,.684,.562,.039,.375,.604),
-   sample(6,.555,.689,.445,.311,.661,.655,.262,.296))
  // Yangxingmen. The golden seal, the two columns and their spacing
  // are visible in the courtyard panorama. Preserve the 養性 outlines
  // from the hall above the same court, and use the 門 from Yangxinmen.
@@ -521,124 +351,6 @@ function finalize(){
    sample(34,.5,0,.5,.66,.591,.073,.273,.544),
    sample(41,.512,.716,.488,.284,.669,.664,.236,.286))
 
- // Three tablets seen inside the pocket courtyard in the Chengguang
- // panorama. Drawn by eye. The Manchu strokes are contour studies only,
- // particularly the small, weathered inscriptions on both side gates.
- // No pixels from the panorama are included or sampled.
- const gateTail=[
-  [[23,273,4],[30,242,7],[53,239,5],[64,242,6],[67,263,4]],
-  [[34,231,3],[21,245,7],[26,257,6],[17,265,3]],
-  [[17,277,3],[27,273,7],[69,285,7],[96,293,2]],[[49,253,2],[52,262,5]]]
- const chengGuang=[
-  [[66,3,3],[67,35,6],[64,90,6],[55,100,4],[24,103,3],[13,101,2],[12,94,1]],
-  [[50,22,5],[50,34,5],[66,37,4]],[[54,48,5],[65,43,5]],[[53,57,4],[63,53,5]],
-  [[46,71,3],[60,61,6],[66,67,4]],[[81,36,3],[81,39,5]],
-  [[45,117,3],[59,110,6],[73,119,6],[77,137,6],[69,142,5],[46,143,5],[43,132,6],[50,126,5],[59,130,5],[57,143,5],[35,161,6],[41,166,4],[56,157,1]],
-  [[60,130,6],[61,159,6],[59,209,6],[48,219,4],[18,222,4],[6,218,2],[7,211,1]],
-  [[46,167,4],[61,163,5]],[[48,175,4],[59,173,5]],[[39,189,3],[58,178,6]],[[88,135,2],[89,139,5]]]
- const yanHe=[
-   [[10,31,2],[20,37,6],[47,18,6],[45,69,6],[32,77,4]],[[34,51,4],[44,47,4]],
-   [[26,77,3],[43,74,6],[85,87,6],[97,90,2]],
-   [[40,115,4],[52,122,5],[36,132,6],[55,137,5],[59,145,5],[53,154,4],[28,149,4],[23,155,6],[45,163,6],[43,182,6],[26,185,6],[20,174,6],[41,167,4]],
-   [[45,133,4],[43,174,4]]]
- const jiFu=[
-   [[20,24,3],[48,11,7],[47,49,6],[23,60,4]],[[30,44,4],[51,35,7],[65,45,5],[58,63,6],[33,75,3]],
-   [[11,146,2],[26,131,6],[49,112,6],[49,168,7],[26,181,3]],
-   [[23,167,5],[50,151,6]],[[68,144,2],[70,148,4]]]
- for(const [id,a,b,ink] of [[51,'承','光',chengGuang],[52,'延','和',yanHe],[53,'集','福',jiFu]]){
-   set(id,character(a,.081,.044,.354,.273),character(b,.081,.362,.344,.264),narrow(.104,.679,.306,.269),
-     trace([...ink,...gateTail],.532,.033,.427,.93))
- }
- // The Wenhua side halls have a single column in a narrow field.
- // Position and proportions from panoramas 3861/3864. Strokes supplied
- // by WenKai TC. These are not transcriptions of the original brushwork.
- set(54,character('本',.301,.063,.404,.238),character('仁',.295,.375,.405,.211),character('殿',.272,.692,.446,.244))
- set(55,character('集',.293,.055,.416,.252),character('義',.296,.367,.411,.246),character('殿',.276,.697,.448,.239))
- // Imperial Garden, standing outside the eaves. No spherical photograph
- // is packed here. Chinese outlines are re-set from WenKai. The strokes
- // on the other side record only the distribution of ink as seen in the
- // museum's captions and photographs, not a linguistic transcription.
- const ting=[
-    [[35,197,2],[53,182,6],[63,195,5],[57,204],[52,204,5],[53,266],[49,284,5],[28,293,5],[7,290,3],[6,284,1]],
-    [[50,187],[42,198,5],[49,208],[22,221,4]],[[28,216,3],[52,223],[23,238,5]],
-    [[29,241,2],[49,251],[21,266,5]]
- ]
- const upper=(top,kx=0)=>top.map(path=>path.map(([x,y,...rest])=>[x+kx,y,...rest]))
- const wanchun=[
-   [[15,44,2],[23,24,6],[48,7,5],[48,48,7],[37,56,4],[87,68,6],[98,66,1]],
-   [[26,22,2],[42,32,5],[27,44,5],[46,41]],
-   [[49,87,4],[49,139,6],[42,147,4],[88,161,5],[98,159,1]],
-   [[30,91],[35,103,6],[49,109],[32,112,5],[31,125,5],[49,127],[34,144,5]],eye(64,122,4),
-   ...ting
- ]
- const qianqiu=[
-   [[19,18,3],[31,5,6],[45,7,7],[49,16,4],[39,29,6],[31,29,5],[17,45,6]],
-   [[20,40,4],[43,36,5],[40,47],[29,57,5],[15,51,2]],
-   [[17,68,2],[36,53,5],[40,64,6],[30,72,5],[82,91,7],[97,88,1]],
-   [[16,95,3],[33,89,6],[41,96,6],[37,111],[25,113,6],[13,124]],
-   [[12,125,4],[25,131,6],[37,120],[42,150,5],[35,164],[21,156,6],[34,146],[51,153,5],[45,166,3]],eye(53,133,4),
-   ...ting
- ]
- const chizao=[
-   [[46,8,3],[80,17,6],[94,10,3],[87,3,1]],
-   [[30,22,4],[49,11,6],[50,55],[38,76,6],[16,75,2]],[[47,28,5],[22,44],[54,46,6],[65,65,5],[58,76,4]],eye(74,36),
-   [[28,92,3],[48,105,4],[48,154,5],[40,168,6],[30,151,5],[45,143,6],[65,153,4],[62,168,6]],
-   [[66,85,2],[66,112,4],[40,99,5],[25,115]],[[43,121,3],[23,126,6],[27,138,5],[44,137]],eye(76,127),
-   ...ting
- ]
- const yujing=[
-   [[19,12,3],[43,3,6],[46,33,5],[30,43,5],[32,54],[46,54],[57,68,6],[39,82,5],[25,80,3]],[[19,29],[43,20]],[[18,50],[41,37,5]],
-   [[20,106,3],[38,95,5],[56,109,7],[45,116],[43,153,5],[37,167],[12,169,4],[6,164,2]],
-   [[22,122,4],[46,113]],[[20,143],[46,127]],[[46,149,3],[23,153,5]],
-   ...ting
- ]
- const yucui=[
-   [[21,12,3],[49,5,6],[51,64,4],[38,69,5],[59,63,5],[76,74,7],[62,86,4],[41,88,2]],
-   [[15,31,4],[45,17,5]],eye(28,39,6),[[46,40],[20,53,4],[22,60,5],[47,58]],
-   [[29,101,1],[53,114,6],[69,108],[76,122,4]],
-   [[46,110,4],[43,144,6],[40,160,4],[19,167,5],[49,152,6],[67,151,6],[68,165,7],[53,176,4],[32,176,2]],
-   [[45,122],[19,131,6],[22,142,4],[40,143]],eye(65,137),
-   ...ting
- ]
- const sishen=[
-   [[24,10,3],[49,17,7],[56,24,3],[21,32,5],[40,43,5],[23,54],[46,59,6],[86,67,6],[98,64,2]],
-   [[39,31,4],[60,46,6],[54,50,4],[35,38,3]],eye(72,43),
-   [[35,103,3],[46,111,6],[58,122,5],[33,134,4],[47,145,6],[29,163,5],[49,167,5],[88,181,7],[95,177,3]],
-   [[9,118,2],[41,108,6],[46,101,5]],eye(67,143,6),
-   [[23,210,2],[41,224,6],[56,235,5],[24,248,4],[44,258,5],[24,276,6],[87,290,6],[96,287,2]],
-   [[29,248,5],[59,271,6],[52,280,5],[34,269]],[[66,226,2],[64,250,3]],[[53,238,3],[77,237,3]]
- ]
- const yanhui=[
-   ...upper(wanchun.slice(0,2),-1),
-   [[25,96,2],[42,88,5],[49,96,5],[38,109,5],[40,149,5],[22,163,5],[44,156],[68,164,6],[60,183,7],[35,190,3]],
-   [[18,113,4],[47,110],[62,119,5],[52,128,6],[25,126,4],[17,142,5],[30,149,4],[43,144,5]],
-   [[45,205,2],[25,212,6],[47,218,4],[48,250,5],[32,263,5],[18,257,5],[22,244,5],[50,247,4],[56,267,6],[22,274,4]],
-   [[21,216,4],[27,231,6],[46,236,5],[54,254,4]],eye(72,264,5)
- ]
- const jiangxue=[
-  [[26,14,4],[47,5,5],[63,16,5],[45,24],[46,82,5],[38,96,4],[18,99,3],[7,98,2]],eye(75,24),
-  [[14,25],[26,35,5],[42,27]],[[18,48,3],[45,34]],[[21,62],[48,49,4]],[[19,76],[46,62]],
-  [[27,105,2],[47,113,4],[36,121,5],[40,170,6],[23,181,4],[42,178,6],[53,189],[42,201,4],[26,198,2]],
-  [[19,133,5],[40,123]],[[37,138,4],[18,145,5],[26,154],[39,153]],[[39,155],[16,165,6],[26,176,4]],eye(52,173),
-  [[11,211,2],[28,206,5],[49,216,4],[31,224,6],[35,282,5],[22,286,3],[91,296,5],[97,294,2]],eye(61,218,4),
-  [[16,237,4],[34,229]],[[33,243,4],[10,251,5],[18,257],[34,254,5]],[[36,265],[14,278,4]]
- ]
- for(const [i,word,paths,rat,k] of [
-   [56,'摛藻堂',chizao,.321,.407],[57,'萬春亭',wanchun,.324,.414],
-   [58,'千秋亭',qianqiu,.332,.411],[59,'御景亭',yujing,.323,.386],
-   [60,'玉翠亭',yucui,.367,.363],[61,'四神祠',sishen,.319,.373],
-   [62,'延暉閣',yanhui,.355,.421],[63,'絳雪軒',jiangxue,.336,.435]
- ]){
-   set(i,chinese(word,rat,.081,i===61?.233:.263),trace(paths,.518,.038,k,.928))
- }
- const zhai=[
-   [[16,39,2],[53,6,6],[56,43],[54,133,6],[42,165],[23,171,2]],[[15,78,3],[52,50,5]],[[21,119,3],[50,86,5]],
-   [[32,165,2],[53,139,5],[75,174,6],[60,205],[34,218,4]],[[28,232,4],[61,248,6],[47,276,4],[31,280,4]],eye(74,122)
- ]
- const yx=[[[-2,17,2],[48,2,5],[52,61,6],[39,251,5],[24,290,5],[6,281,2]],[[4,80,3],[51,41,5]],[[3,127,4],[47,94,6]],[[8,185,5],[46,145,5]],[[7,234,4],[41,199,6]]]
- set(64,character('齋',.039,.204,.136,.573),character('性',.189,.198,.119,.574),character('養',.309,.151,.132,.639),
-   trace(yx,.472,.133,.136,.759),trace(yx,.648,.093,.129,.861),trace(zhai,.837,.133,.139,.745))
- set(45,lit(18,.349,.069,.315,.235),single(13,1,.353,.352,.302,.289),gate(.366,.701,.278,.251))
 }
 
 // The three characters are centred on a tall, largely empty indigo field.
@@ -705,7 +417,7 @@ async function proof(list){
  const proofs=[]
  for(let [n,[id,parts]] of list.entries()){
    const l=n%count*cell,t=floor(n/count)*cell
-   const wide=id===64||id>=35&&id<=43&&id!==41
+   const wide=id===48||id===64||id>=35&&id<=43&&id!==41
    const w=wide?222:153,h=wide?72:201
    const x=l+(cell-w)/2,y=t+(cell-h)/2
    const path=parts.map(({count,xy})=>{
@@ -743,6 +455,7 @@ if(process.env.QINAN_ONLY){
  glyphs.set(10,qinanBrush())
  glyphs.set(32,tianyiBrush())
 }else for(const entry of panels){
+ if(revised.has(entry[0]))continue
  const {field,W,H}=await extract(entry),id=entry[0]
  const data=cast(iso(field,W,H),W,H,entry[8],id)
  glyphs.set(id,data)
@@ -750,6 +463,7 @@ if(process.env.QINAN_ONLY){
 }
 if(!process.env.QINAN_ONLY)finalize()
 for(let id=65;id<=68;id++)glyphs.set(id,sideBrush(id))
+overlayTitles(glyphs)
 const list=[...glyphs].sort((a,b)=>a[0]-b[0])
 if(process.env.PROOF)await proof(list)
 const out=encode(list)

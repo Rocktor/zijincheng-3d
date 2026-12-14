@@ -240,7 +240,7 @@ function wings(world,p){
        portico:false,roomKey:wu?162:172,height:10.447,scale:.576,eave:5.84,beasts:3,
        kind:'gable',ornament:1.184,edge:1.987}
      g.at(0,y,0,0,()=>hall(g,plan))
-     if(!wu)plaque(g,e?54:55,0,y+4.356,d/2+1.013,.683,1.077,.076)
+     if(!wu)plaque(g,e?54:55,0,y+4.389,d/2+1.314)
    },v*PI/2,.561)
  }
  const wu=p.id===16

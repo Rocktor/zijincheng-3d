@@ -1,3 +1,4 @@
+import {studFace} from './tablet-mounts.js'
 // Deep hall gates. Front windows occupy the two end bays. The doors
 // close the rear gold-column row. Keep the height of the sill independent
 // of the terrace and the front eave line independent of the door screen.
@@ -65,14 +66,18 @@ function doorBay(g,x,w,h,open,ning,central,leaves,wing=0){
       const a=x+(j-1.5)*L*.217
       g.rod([a,V+.143,-.257],[a,V+.143,.451],.115,0xac3a22,W,6)
       g.rod([a,V+.143,.415],[a,V+.143,.473],.126,gold,M.bronze,6)
-      g.rod([a,V+.143,.472],[a,V+.143,.479],.097,red,W,6)
+      studFace(g,a,V+.143,.473,.126,6,red,gold)
     }
  }
  // Within these openings only the leaves, never the frame, rotate.
  // A smooth low-detail leaf already occludes the correct doorway.
  g.at(x,.008,.002,0,()=>leaves(g,L-.108,V-.045,open,true,true))
- if(central&&wing)plaque(g,wing===41?44:45,x,h-.537,.692,1.043,1.338,.066)
- else if(central)plaque(g,ning?49:33,x,V+(h-V)*.57,.578,.782,ning?1.096:1.172,.089)
+ if(central&&wing){
+   // Different photographed heights over the inner pair of door studs.
+   if(wing===41)plaque(g,44,x,V+1.228,.503)
+   else plaque(g,45,x,V+1.25,.574)
+ }else if(central&&ning)plaque(g,49,x,V+.994,.621)
+ else if(central)plaque(g,33,x,V+(h-V)*.57,.578,.782,1.172,.089)
 }
 export function deepGate(id,leaves){
  const ning=id===37,wingCourt=id===41||id===42?id:0

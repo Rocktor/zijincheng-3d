@@ -3,6 +3,7 @@
 import {clamp,M,rng} from './geometry.js'
 import {engraving} from './relief.js'
 import {viewTest} from './visibility.js'
+import {resource} from './resource.js'
 const wordCount=48*21
 // Conservative block bounds. Keep source order within and between
 // ranges so equal-depth pixels still resolve identically after a drag.
@@ -112,7 +113,7 @@ function shaftMaps({width:w,height:h,values:tex}){
 }
 function pyramid(pixels){
   const levels=[pixels]
-  for(let size=128;size>=1;size>>=1){
+  for(let size=Math.sqrt(pixels.length/4)>>1;size>=1;size>>=1){
     const a=levels.at(-1),b=new Uint8Array(size*size*4),stride=size*8
     for(let y=0;y<size;y++)for(let x=0;x<size;x++){
       const k=y*2*stride+x*8
@@ -182,12 +183,40 @@ export class Raster{
     this.maps=textures.map(pyramid);this.dusk=0;this.software=true
     this.backend='兼容模式 · 软件光栅化'
   }
+  // Cache a limited 512 px copy only while inside Yangxin. The opening atlas
+  // bridges the transfer. Never put hall-specific art in the shared fret slot.
+  trackStudy(c,redraw){
+    this.inStudy=c.lining?.id===19
+    if(!this.inStudy){this.studyMap=null;this.studyFull=false;return}
+    if(this.studyFull||this.studyJob)return
+    const paint=image=>{
+      const card=document.createElement('canvas')
+      card.width=card.height=512
+      const ctx=card.getContext('2d',{willReadFrequently:true})
+      ctx.drawImage(image,0,0,512,512)
+      this.studyMap=pyramid(ctx.getImageData(0,0,512,512).data)
+    }
+    const primer=window.palaceArrival?.inlay
+    if(!this.studyMap&&primer?.id===19)paint(primer.img)
+    if((this.studyMap&&navigator.connection?.saveData)||performance.now()<this.studyRetry)return
+    this.studyJob=resource('./assets/yangxin.webp',r=>r.blob()).then(async blob=>{
+      if(!this.inStudy)return
+      const img=new Image()
+      img.src=URL.createObjectURL(blob)
+      try{
+        await img.decode()
+        if(this.inStudy){paint(img);this.studyFull=true;redraw()}
+      }finally{URL.revokeObjectURL(img.src)}
+    }).catch(()=>{this.studyRetry=performance.now()+30000}).finally(()=>{this.studyJob=null})
+  }
   gilding(data){this.postFields=shaftMaps(data)}
   replaceLayers(first,layers){
     layers.forEach((layer,i)=>this.maps[first+i]=pyramid(layer))
   }
   render(world,cam,visible){
-    const {canvas,ctx,maps,dusk,snow,wet,strong}=this
+    const {canvas,ctx,dusk,snow,wet,strong}=this
+    const maps=this.inStudy&&this.studyMap?this.maps.slice():this.maps
+    if(maps!==this.maps)maps[M.chased]=this.studyMap
     const storm=snow||wet,amount=strong?1:.52
     const {a,b,c,eye,span,dist}=cam
     const factor=Math.min(devicePixelRatio||1,Math.sqrt(740000/(cam.w*cam.h)))
@@ -226,10 +255,11 @@ export class Raster{
       const ds=V/det,dj=-v/det
       const scale=Math.abs(((q[3]-p[3])*(r[4]-p[4])-(r[3]-p[3])*(q[4]-p[4]))/det)
       const level=.5*Math.log2(scale+1e-12)
-      const mip=clamp(Math.round(8+level),0,8)
+      const power=maps[mat].length-1
+      const mip=clamp(Math.round(power+level),0,power)
       const tile=cut?slabs[style][clamp(Math.round(level+slabs[style].bias),0,slabs[style].length-1)]:null
       const shaft=post&&fields?fields[clamp(Math.round(level+fields.bias),0,fields.length-1)]:null
-      const tex=maps[mat][mip],size=256>>mip,mask=size-1
+      const tex=maps[mat][mip],size=1<<(power-mip),mask=size-1
       const a=p[3]*Z,b=p[4]*Z,k=q[3]*Z1-a,l=q[4]*Z1-b,o=r[3]*Z2-a,t=r[4]*Z2-b
       const w0=Z1-Z,w1=Z2-Z
       for(let y=minY;y<=maxY;y++){
@@ -331,7 +361,7 @@ export class Raster{
              A[1]>t*A[2]&&B1[1]>t*B1[2]&&C[1]>t*C[2])continue
           const K=i*4+20
           mat=bytes[K+3]
-          // The WebGL seat texture is not loaded by the CPU renderer.
+          // Other halls keep their existing CPU fallbacks.
           // On Zhonghe use the cast's own colour and relief, not the
           // generic scrolling fret used to seed this texture slot.
           if(mat===M.chased&&Math.abs(data[i])<6.6&&Math.abs(data[i+2]-25.18)<7.29)mat=M.foil

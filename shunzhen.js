@@ -252,9 +252,11 @@ function miniGate(g,w,d,board){
  const o=main?.887:.751
  roof(g,{w:bay+2*o,d:2*(D+o),y:t+band+.375,h:main?1.135:.996,kind:'hip',beasts:3,scale:main?.416:.354,lift:.286})
  // Only the inscriptions facing into the yard are attested in this view.
- const ph=main?.752:.582,py=t+(main?.38:.309)
- q(0,py-.11,D+o*.53,.216,.284,o+.139,deep)
- plaque(g,board,0,py,D+o+.146,.633,ph,.076)
+ // The eaves shelter a deep bracket course. Tie the timber back to
+ // the beam, above the inner two studs, clear of the rafter ends.
+ const py=h+(main?.861:.732)
+ q(0,py-.11,D+o*.479,.217,.295,o+.081,deep)
+ plaque(g,board,0,py,D+o+.11)
 }
 // Inside the wall: a deep reveal, pale panels edged in green, exposed
 // stone plinth and a horizontal fastening, no outer nail heads here.

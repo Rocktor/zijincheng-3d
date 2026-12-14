@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node tools/bundle.mjs",
-    "test": "node tools/bundle.mjs --check && node tools/survey.mjs --check && node tools/catalog.mjs --check && node verify.mjs"
+    "test": "node tools/bundle.mjs --check && node tools/survey.mjs --check && node tools/catalog.mjs --check && npm run test:tablets && node verify.mjs",
+    "test:tablets": "node tools/check-tablet-ink.mjs && node tools/check-tablet-records.mjs && node tools/check-tablet-mounts.mjs && node tools/check-yangxin.mjs"
   }
 }

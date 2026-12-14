@@ -124,7 +124,7 @@ function galleryGroup(world,v){
     g.box(a,2.45,lz,.391,5.33,.513,C.post,M.wood)
     g.at(0,12.368,0,0,()=>hall(g,{w:51.2,d:17.89,n:9,m:3,edge:2.62,eave:5.89,
       height:E?12.632:11.432,beasts:7,ornament:1.93,kind:'hip',dist:2.68,scale:.743,square:true}))
-    plaque(g,id,0,8.488,10.934,1.28,1.642,.084)
+    plaque(g,id,0,E?8.46:8.432,E?10.949:10.986)
     roof(g,{w:57.62,d:24.28,kind:'apron',topW:50.66,topD:17.32,h:1.86,y:10.45,scale:.876,beasts:5})
     g.box(0,9.31,0,51.83,1.12,18.85,C.white,M.brocade,3.7)
     for(let a of sides){

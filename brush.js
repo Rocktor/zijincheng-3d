@@ -1,4 +1,4 @@
-// Five pairs of inscriptions, all from the published historic leaves.
+// Historic leaves and the two inlaid wings of the Yangxin screen.
 // Keep interior-only contours in one buffer until the first visit to the
 // corresponding room. The exterior view and material worker never turn
 // those points into JS arrays or allocate triangle buffers.
@@ -32,7 +32,7 @@ export function readForms(buffer,delayMounts=false){
  let n=6
  for(let j=0;j<count;j++){
    const id=data.getUint16(n,true),at=n+2
-   const lazy=delayMounts&&id>=300&&id<315
+   const lazy=delayMounts&&(id>=300&&id<315||id===419||id===420)
    const [end,paths]=form(data,at,lazy)
    found.set(id,lazy?()=>form(data,at,false)[1]:paths)
    n=end
@@ -43,8 +43,9 @@ export function readForms(buffer,delayMounts=false){
 const pages=new Map()
 export function installInk(book){
  // Validate the entire mounted set before replacing any existing strokes.
- for(let i=300;i<315;i++)if(!book.has(i))throw Error('缺少整幅墨迹 '+i)
- for(let i=300;i<315;i++){
+ const keys=[...Array.from({length:15},(_,i)=>300+i),419,420]
+ for(const i of keys)if(!book.has(i))throw Error('缺少整幅墨迹 '+i)
+ for(const i of keys){
    pages.set(i,book.get(i))
    book.delete(i)
  }

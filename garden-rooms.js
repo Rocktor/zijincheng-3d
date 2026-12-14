@@ -196,7 +196,7 @@ function north(g,E){
    g.rod([x,h-.285,D/2-.047],[x,h-.283,D/2-.025],.053,0xe0cc9d,W,8)
  }
  roof(g,{kind:'straight',y:h,h:H-h,w:18.071,d:D,scale:.478,beasts:0,lift:.069,ornament:1.029})
- if(E)plaque(g,56,0,3.927,3.559,.556,.793,.159)
+ if(E)plaque(g,56,0,3.943,3.424)
  else plaque(g,35,0,3.927,3.866,1.215,.464,.137)
 }
 export function libraryPair(world){

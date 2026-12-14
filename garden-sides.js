@@ -63,7 +63,7 @@ function corners(g,east){
  })
  g.piece('亭内百花天花',0,3.16,0,2.445,0,(m,l)=>grid(m,true,5,5,.611,false,l),.46)
  roof(g,{w:4.956,d:4.956,y:3.829,h:1.683,kind:'point',scale:.306,colour:0x418d66,tipTop:glazedPearl,checker:true,lift:.412,beasts:3})
- if(!east)plaque(g,60,0,3.015,1.969,.369,.633,.14)
+ if(!east)plaque(g,60,0,3.107,1.859)
  for(let v of sides)g.at(v*2.328,0,-.82,v*PI/2,()=>bamboo(g,(east?404:904)+v,6))
 }
 // Rolled gable over a hipped skirt. The end below the crown is a
@@ -138,7 +138,7 @@ function shrine(g){
  }
  crownBeam(g,3.395,3.073,4.024)
  g.piece('抱厦花格天花',0,3.556,3.367,2.17,0,(m,l)=>grid(m,true,7,4,.494,false,l),.515)
- plaque(g,61,0,3.113,4.406,.54,.634,.092)
+ plaque(g,61,0,3.033,3.188)
  g.at(0,0,3.367,0,()=>rolledHip(g,4.841,2.726,3.956,1.224,red))
 }
 function pavilionGallery(g){
@@ -184,7 +184,8 @@ function pavilionGallery(g){
    g.box(0,3.521,b+.392,a*2+.31,.176,1.374,0x5a5146,W,1.776,true)
  })
  roof(g,{w:15.737,d:8.772,y:11.443,h:3.249,kind:'gable',scale:.552,beasts:3,lift:.722,ornament:1.037})
- plaque(g,62,0,4.029,3.68,.68,.826,.153)
+ // The name is on the upper gallery, above the railing.
+ plaque(g,62,0,10.678,3.356)
 }
 
 export function smallRocks(g,seed,x,z,width,depth,height){
@@ -316,7 +317,7 @@ function snowStudio(g){
    roof(g,{kind:'straight',w:21.951,d:9.029,y:4.706,h:3.588,scale:.534,lift:.14,ornament:1.17})
  })
  g.at(0,0,4.014,0,()=>rolledHip(g,15.796,5.666,4.405,2.01,ivory))
- plaque(g,63,0,3.59,6.047,.557,.799,.172)
+ plaque(g,63,0,3.667,2.209)
  g.at(.185,0,11.79,0,()=>planter(g))
 }
 function lifetime(g){
@@ -360,7 +361,7 @@ function lifetime(g){
      crownBeam(g,5.952,7.536,.221)
    })
  }
- plaque(g,64,0,3.983,3.496,1.657,.555,.088)
+ plaque(g,64,0,3.91,3.537)
  for(let v of sides)smallRocks(g,2304+v,5.973*v,10.123,6.269,2.991,3.166)
 }
 export function gardenSides(world){

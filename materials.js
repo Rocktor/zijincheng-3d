@@ -518,7 +518,7 @@ export function* prepareTextures(input){
   // In four halls actual ink is drawn from the full, unbroken leaf.
   // Here only the backing and its gentle variation are painted.
   for(let [n,lanes] of couplets.entries())for(const [side,words] of lanes.entries()){
-    const b=n===0?'#fbc251':n===1?'#ffbe3e':n===2?'#edbd6a':n===5?'#d2b171':'#dca96a'
+    const b=n===0?'#fbc251':n===1?'#ffbe3e':n===2?'#edbd6a':n===5?'#20272a':'#dca96a'
     fill(b)
     if(n<=3){
       // Qianqing's lettering is an independent mesh, drawn in the area
@@ -526,7 +526,7 @@ export function* prepareTextures(input){
       const grade=ctx.createLinearGradient(0,0,0,256)
       grade.addColorStop(0,n<2?'#d8a442':'#bd9857');grade.addColorStop(.7,n<2?'#ecbb58':'#d5b26e');grade.addColorStop(1,n<2?'#d4a345':'#c9a56a')
       ctx.fillStyle=grade;ctx.fillRect(0,0,256,256)
-    }else for(const [j,c] of [...words].entries())letter(c,32+(j%4)*64,32+Math.floor(j/4)*64,n===1?59:57)
+    }else if(n!==5)for(const [j,c] of [...words].entries())letter(c,32+(j%4)*64,32+Math.floor(j/4)*64,n===1?59:57)
     glaze(n<2?M.legend+n*2+side:M.scrolls+(n-2)*2+side,5,4)
   }
   // Woven wave bands and a blue fret surround a cloud medallion carpet.

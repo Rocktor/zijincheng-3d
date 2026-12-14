@@ -3,7 +3,7 @@ python3 tools/swatches.py (requires Playwright Chromium or CHROME=/path/to/chrom
 No network access beyond a temporary loopback static server.
 """
 from pathlib import Path
-import os, json, threading, base64, argparse
+import os, json, threading, base64, argparse, subprocess
 from urllib.parse import urlparse
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
@@ -135,7 +135,9 @@ srv.shutdown()
 # Rebuild just the new inscriptions when adding more than one external
 # board at a stop. Do not disturb hand-processed plates of other rooms.
 parser=argparse.ArgumentParser()
-parser.add_argument('--tablets',type=int,nargs='+')
+subset=parser.add_mutually_exclusive_group()
+subset.add_argument('--tablets',type=int,nargs='+',help='List of rendering layer IDs')
+subset.add_argument('--revised',action='store_true',help='Regenerate all 38 individually redrawn title layers and their fingerprints')
 parser.add_argument('--halls',action='store_true')
 parser.add_argument('--zhonghe',action='store_true',help='Rebuild only the Zhonghe entry art')
 args=parser.parse_args()
@@ -150,6 +152,11 @@ if args.halls or args.zhonghe:
         print(key,len(blob))
     file.write_text(json.dumps(old,separators=(',',':'))+'\n')
     raise SystemExit(0)
+if args.revised:
+    script="""import {revised} from './tools/letter-sources.mjs'
+    import {layer} from './tablet.js'
+    console.log(JSON.stringify([...revised].map(layer)))"""
+    args.tablets=json.loads(subprocess.check_output(['node','--input-type=module','-e',script],cwd=base.parent))
 if args.tablets:
     file=base/'swatches.json'
     old=json.loads(file.read_text())
@@ -159,6 +166,8 @@ if args.tablets:
         old[key]=data['cards'][key]
         print(key,len(blob))
     file.write_text(json.dumps(old,separators=(',',':'))+'\n')
+    if args.revised:
+        subprocess.run(['node','tools/check-tablet-ink.mjs','--refresh'],check=True,cwd=base.parent)
     raise SystemExit(0)
 for key,name in [('far','distance'),('sheet','swatch'),('sky','horizon')]:
     d=base64.b64decode(data[key]);assert d[8:12]==b'WEBP'

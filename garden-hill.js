@@ -93,7 +93,7 @@ function summit(g){
    })
    g.box(0,.122,0,4.894,3.891,4.886,0x503128,M.wood)
    roof(g,{w:8.294,d:8.294,y:4.562,h:2.813,kind:'point',colour:0x418d66,beasts:3,scale:.423,lift:.602,tipTop:summitPearl})
-   plaque(g,59,0,3.431,3.574,.498,.944,.148)
+   plaque(g,59,0,3.565,3.446)
  })
 }
 export function hill(world){

@@ -178,6 +178,7 @@ function frame(){
   trackMaps?.(cam,visible)
   trackPowder(gpu,world,cam,visible,queue)
   trackSeat(gpu,world,cam,visible,queue)
+  gpu.trackStudy?.(cam,queue)
   meter?.ready()
   gpu.fountain=!gpu.snow&&!cam.walking&&cam.place===54&&['jet','basin','relief','mouth'].includes(subject(cam.place,cam.framing)?.slug)
   if(gpu.software&&(gpu.wet||gpu.fountain)){
@@ -365,6 +366,7 @@ function pick(x,y,detail){
     const title=hit.part
     const slug=title.startsWith('匾额 · ')?tabletKey(boards.find(a=>a.id===hit.id&&title.endsWith(signs[a.i]))||{}):
       ((hit.id===4||hit.id===5)&&title.endsWith(' · 明间')||hit.id===3&&title==='建极绥猷')?leafPick(hit.id,hit.point):
+      hit.id===19&&title==='养心殿 · 陈设'?leafPick(19,hit.point):
       hit.id===7&&title==='乾清宫 · 明间'?qianPick(hit.point):
       hit.id===7&&title==='乾清宫 · 御座'?'screens':
       hit.id>=24&&hit.id<=27&&title==='三交六椀菱花'?'linghua':

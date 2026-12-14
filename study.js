@@ -4,7 +4,7 @@
 // below are separate objects or local details on those objects. They
 // can be looked at from behind, above and either side.
 import {C,M,TAU,sides} from './geometry.js'
-import {sculpt} from './ceramic.js'
+import {screen} from './yangxin-screen.js'
 const {cos,sin,PI,abs,pow,min,max}=Math
 const wood=M.wood,gold=M.gold,coal=0x311c1c,ebony=0x321e18,rose=0x874134,
   red=0x902c21,oak=0x673426,brass=0xb7783a,light=0xf1c37f,pale=0xc4bbb2,
@@ -146,46 +146,6 @@ export function studyWalls(g,l,S){
 }
 // The crowning crest is built from its stepped contour, with local relief
 // on the face. Dark side panels fold forward and hold the two inscriptions.
-function screen(g,l,v){
- const x=v*1.337,z=-3.073
- g.at(x,.026,z,-v*.18,()=>{
-   const t=v*.724
-   g.box(t,.083,0,1.43,3.954,.185,oak,wood)
-   g.box(t,.369,.072,1.223,3.185,.082,0x281915,wood)
-   edge(g,t,.355,.139,1.274,3.205,.043,rose)
-   edge(g,t,.451,.147,1.137,3.01,.016,brass,gold)
-   for(let j=0;j<2;j++){
-     const y=j===0?.096:3.491
-     g.box(t,y,.031,1.591,.748,.193,oak,wood)
-     tile(g,'crest',t,y+.014,.142,1.512,.696,v<0)
-     if(l)edge(g,t,y-.006,.145,1.517,.748,.057,0x813722)
-     g.box(t,y+.734,.12,1.578,.066,.131,copper,wood)
-   }
-   for(const k of sides){
-     const X=t+k*.697
-     g.box(X,.063,.007,.14,4.043,.346,0x803624,wood)
-     if(l)g.post(X,.125,.19,.026,3.78,0xac4526,wood,8)
-   }
-   for(let j=0;j<5;j++){
-     const u=j%4*.25,h=j>3?.25:0,y=2.837-.442*j
-     g.quad([t-.18,y+.374,.162],[t+.18,y+.374,.162],[t+.18,y,.162],[t-.18,y,.162],C.white,
-       M.scrolls+6+(v>0?1:0),[u+.007,h+.007,u+.243,h+.243],.828,[0,0,1])
-   }
-   const S=sculpt(g,1,l,wood)
-   for(let j of [0,1]){
-     const q=(u,y,r)=>[v*u,j?4.096-y:y,.096,r,r*.7]
-     S.sweep([q(1.43,.143,.055),q(1.534,.205,.118),q(1.65,.453,.116),q(1.48,.749,.098),q(1.454,1.146,.067),q(1.429,1.185,.014)],0x963820,l?9:5,l?3:1)
-     if(l)for(let n=0;n<3;n++){
-       const arr=[]
-       for(let a=0;a<=14;a++){
-         const b=a*.515+1.224,d=.129-.0077*a
-         arr.push([v*(1.457+d*cos(b)),(j?3.84:.247)+(j?-1:1)*(.216*n+d*sin(b)),.193])
-       }
-       g.line(arr,.021,0xbd6031,wood,5)
-     }
-   }
- })
-}
 function poem(g,l){
  g.box(0,.044,-3.147,2.805,4.627,.257,0x7d3c27,wood)
  g.box(0,.304,-2.998,2.424,3.937,.049,0x281b18,wood)
@@ -198,7 +158,7 @@ function poem(g,l){
  const crest=[0,.226,.349,.458,.589,.802,.965,1.099,1.215,1.346,1.471,1.642,1.832]
  const peaks=[5.194,5.184,5.132,5.054,5.046,5.099,5.062,5.021,4.946,4.969,4.891,4.806,4.721]
  for(let v of sides){
-   screen(g,l,v)
+   screen(g,l,v,edge,tile)
    for(let j=1;j<crest.length;j++){
      const a=v*crest[j-1],b=v*crest[j],c=peaks[j-1],d=peaks[j],y=4.247
      const uv=(x,h)=>tex('crest',.5+x/3.664,(5.194-h)/.947)
@@ -217,7 +177,9 @@ function poem(g,l){
 // Hand fans with separate segmented feathers are slightly cupped around
 // the staff. The feathers, chair and attendant tables cast their own shade.
 function featherFan(g,l,v){
- const x=v*1.628,Z=-1.833
+ // The two fans are retained from the earlier display and set farther apart
+ // to keep both leaves legible. The offset is an interpretive choice.
+ const x=v*2.864,Z=-1.77
  g.at(x,0,Z,v*.169,()=>{
    g.post(0,.939,0,.031,2.571,0x9b6237,wood,l?9:5)
    for(const y of [1.42,1.504,2.871,3.11,3.312])g.post(0,y,0,.052,.081,light,gold,9)

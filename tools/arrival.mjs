@@ -42,9 +42,12 @@ function meshes(o){
   }
   return mesh
 }
+// The tiny interior opening also carries the true inlaid strokes.
+const screenInk=(await source('brush.js')).readForms(Uint8Array.from(read('assets/yangxin-ink.bin')).buffer)
 function silhouette(o,detail,showStuds=false){
   const g=new Mesh(+detail)
   g.openingInk=true
+  if(o.name==='养心殿 · 陈设')g.screenInk=screenInk
   g.openingStuds=showStuds
   // Distant profiles retain their stepped and scalloped outlines. Bound
   // circumferential tessellation, especially for the repeated bronze pieces.

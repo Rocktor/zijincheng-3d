@@ -1,6 +1,7 @@
-// Bind the four complete facsimile sets before publication. A route change
+// Bind the complete facsimile sets before publication. A route change
 // never depends on a later decoration request. Keep the original contours,
 // counters, triangulation and seals, also when rebuilding a bound book.
+import {titleBooks} from './letter-sources.mjs'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 function records(buf){
@@ -37,6 +38,12 @@ for(const [name,start,count] of names){
 const sign=records(readFileSync('assets/zhonghe-sign.bin'))
 if([...sign.keys()].join(',')!=='38,315,316')throw Error('Incomplete Zhonghe motto and marginal inscriptions')
 for(const [key,v] of sign)parts.set(key,v)
+const wings=records(readFileSync('assets/yangxin-ink.bin'))
+if([...wings.keys()].join(',')!=='419,420')throw Error('Missing Yangxin screen leaf')
+for(const [key,part] of wings)parts.set(key,part)
+for(const {data} of titleBooks())for(const [key,part] of records(data)){
+ parts.set(key,part)
+}
 const data=Buffer.concat([old.subarray(0,6),...[...parts].sort(([a],[b])=>a-b).map(([,v])=>v)])
 data.writeUInt16LE(parts.size,4)
 if(!data.equals(old)){

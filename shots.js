@@ -1,10 +1,12 @@
 import {couplets} from './words.js'
+import {studyWings,wingPick} from './yangxin-screen.js'
 import {flanks} from './court-plan.js'
 import {qinStudies} from './qinan-shots.js'
 import {positions as dragons,WX,WZ,wallAngle} from './screen.js'
 import {outletShot} from './dragon.js'
 import {clamp} from './geometry.js'
 import {anchors} from './anchors.js'
+import {mounts} from './tablet-mounts.js'
 import {signs,tabletKey} from './tablet.js'
 import {entry} from './atlas.js'
 import {exhibits} from './exhibits.js'
@@ -19,7 +21,7 @@ const main=[
  [0,14.67,97,-.274,.041,67.1,2.335,0,81],
  [0,16.93,25.2,-.425,.267,35.69,1.393,0,42],
  [0,15.88,-31.87,-.451,.361,49.44,1.491,0,66],
- [0,7.43,-122.88,-.338,.181,32.37,1.437,0,45],
+ [0,7.43,-122.88,-.126,-.091,32.37,1.437,0,45],
  [0,10.32,-219.43,-.196,.156,51.3,1.612,0,63],
  [0,10.47,-263.87,-.683,.462,34.19,1.221,0,38],
  [0,10.14,-294.2,.737,.527,48.23,1.28,0,59],
@@ -408,7 +410,7 @@ export const looks=[
   '养心殿东配殿','低石座承着三足铜炉。炉腹环绕云纹，双耳外翻，上面像一座带双层瓦檐的小亭。转到侧面，能从镂空的炉身看见台阶。'],
  [19,'dial','立式日晷',[-125.662,1.117,-173.968,.198,.106,2.774,1.212,0,2.884],
   '养心殿西配殿','西边这只日晷的圆盘立在方石柱上。晷针从圆盘正中伸出，石座下部层层收放，盘面刻度仅作示意。'],
- [19,'poem','御制诗屏',[-109.18,3.891,-190.614,-.14,.073,3.807,1.217,0,4.907],
+ [19,'poem','御制诗屏',[-109.18,3.735,-190.614,0,.038,3.93,1.397,0,4.361],
   '养心殿内','“中正仁和”匾下的木屏刻有乾隆御制诗，起首为“西师归振旅，东陆舒由庚”。屏的两翼刻着“保泰常钦若，调元益懋哉”。御座遮住的下部未补写。'],
  [19,'cases','蓝匣与翎扇',[-111.748,3.402,-190.186,-.294,.013,3.037,1.136,0,3.914],
   '养心殿内','木架里层层排开蓝色织物包裹的匣套。前面有高几、铜胎珐琅器和一柄翎扇。顺着扇柄向上看，翎羽向外展开。'],
@@ -581,6 +583,7 @@ function courtLeaves(list,id){
  }
 }
 export function leafPick(id,[X,Y,Z]){
+ if(id===19)return wingPick(anchors.find(a=>a.id===19&&a.kind==='hall'),[X,Y,Z])
  const p=courtInscriptions[id]
  if(!p)return
  const [x,y,z,h,w]=p
@@ -620,14 +623,29 @@ function added(id){
  for(const a of anchors)if(id===a.id){
    const {x,y,z,w,h,kind,inside,i,s,side}=a
    if(kind==='tablet'){
+     const fit=mounts[i]
+     if(fit){
+       // Framing follows the whole silhouette. A portrait view needs
+       // space on both sides of the cloud wings and the horizontal title.
+       const width=w*fit.wing,height=h*(fit.rise+fit.drop)
+       const span=Math.max(height*(i===6?1.564:1.45),width*.887)
+       const lens=i===6?1.223:i===24||i===25?1.113:i>=51&&i<=53?.941:i===57||i===58?1.274:i===63?1.128:1.397
+       list.push(['匾额',x,y+h*((fit.rise-fit.drop)*.32-(i===6?.061:0)),z,a.yaw,-fit.pitch,span,lens,0,width*1.238,
+         {slug:tabletKey(a),kind:'plaque',a,title:signs[i]}])
+       continue
+     }
      const shaped=i===34||i===19||i===32
      const span=Math.max((shaped?2.839:inside?2.62:2.338)*h,w*(inside?1.044:1.581))
      const lens=i>=65?1.247:i===32?1.665:i===34?1.243:i===19?1.255:inside?Math.min(1.084,(i===43?2.174:4.519)/span):1.432
      const shot=['匾额',x,y,z,a.yaw+(i===43||i===37?0:.018),i>=65?-.332:i===43?-.337:-a.angle-.01,span,lens,0,w*(shaped?2.733:i===37?1.531:inside?1.39:2.098),
        {slug:tabletKey(a),kind:'plaque',a,title:signs[i]}]
+     if(i===42){
+       // Hold the plaque on the sightline, with room for its screen below.
+       shot[4]=0;shot[5]=-.181;shot[6]=6.14;shot[7]=.99;shot[9]=4.335
+     }
      list.push(shot)
    }else if(kind==='hall'){
-     list.push(['殿内',x,y+(a.cy-3.793)*a.S,z+a.offset*a.S,0,id===7?-.027:-.135,a.span*a.S,a.distance/a.span,0,a.minW*a.S,
+     list.push(['殿内',x,y+(a.cy-3.793)*a.S,z+a.offset*a.S,0,id===7?-.027:id===19?-.059:-.135,a.span*a.S,a.distance/a.span,0,a.minW*a.S,
        {slug:'inside',kind:'room',a,title:entry(id).name+'内'}])
    }else if(kind==='guardian'){
      const foot=y+a.foot,female=side===-1
@@ -650,6 +668,7 @@ function added(id){
    list.push([title,...c,{kind:'study',slug,title,a:{ref,story}}])
  if(courtInscriptions[id])courtLeaves(list,id)
  if(id===7)qianViews(list,anchors.find(a=>a.id===7&&a.kind==='hall'))
+ if(id===19)studyWings(list,anchors.find(a=>a.id===19&&a.kind==='hall'))
  closeups.set(id,list)
  return list
 }
@@ -768,7 +787,7 @@ export function views(id){
       high.splice(0,9,0,2.413,-361.72,-.438,1.164,34.658,1.098,0,24.318)
     }
     if(id===47){general[1]=2.896;face[1]=2.976;general[2]+=1.316}
-    if(id===49||id===50){face[2]+=4.581;face[6]=.783}
+    if(id===49||id===50){general[4]=id===49?.266:.379;face[2]+=4.581;face[6]=.783}
     if(id===51){face[2]+=1.98;face[1]=2.581;face[5]=9.43;face[6]=.489;face[8]=12.586}
     if(id===58||id===59){general[0]+=Math.sin(yaw)*4.23;general[3]=yaw+(id===59?-.321:.31);general[4]=id===59?.231:.174;general[5]=id===59?24.77:23.11;general[6]=1.068;face[0]+=Math.sin(yaw)*3.93}
     if(id===54){general[1]=7.816;general[2]+=3.63;general[5]=26.98;general[6]=.785;general[3]=.073;face[2]+=4.232;face[6]=.812}
@@ -776,6 +795,21 @@ export function views(id){
     if(id===57){general[2]+=3.531;general[5]=21.884;general[4]=.278;general[6]=.783;general[3]=-.199;face[2]+=3.381;face[6]=.851}
     if(id===61||id===62){high.splice(0,9,x,2.177,z,yaw+.234,1.011,7.708,.911,0,7.96)}
     if(id===55||id===60){general[6]=.802;general[3]=id===55?.036:-.109;face[6]=.767}
+  }
+
+  // Recessed inscriptions stay over the rear doors. Sight beneath
+  // the front fascia and keep the other side accessible by orbit.
+  if([29,30,31,33,34,37,41,42,46,56,58].includes(id)){
+    const a=boards.find(b=>b.id===id&&mounts[b.i])
+    for(const view of [general,face]){
+      view[3]=a.yaw+(view===general?(id===58?.119:-.132):0)
+      const eye=id===56?1.34:id===58?1.36:id===46?1.622:id===31?1.676:1.87
+      if(id===31)view[6]*=view===general?.593:.752
+      if(id===46)view[6]*=view===general?.431:.483
+      if(id===33||id===34)view[6]*=view===general?.747:.961
+      if(id===29||id===30)view[6]*=view===general?.68:.782
+      view[4]=Math.asin((eye-view[1])/(view[5]*view[6]))
+    }
   }
 
   const choices=[[id===10?'全园':'全貌',...(main[id]||general)],...(specials[id]||[['正面',...face],['鸟瞰',...high]])]
@@ -846,8 +880,8 @@ export function aim(id,idx,w,h,world){
   if(vertical&&id===3&&!idx){
     ;[x,y,z,yaw,pitch,span,lens,minW]=[.62,14.56,95,-.113,.037,97,1.745,80.3]
   }
-  const vp=vertical?.432:h<510?.459:.482
-  const newSpan=Math.max(span*(ar>2.19?1.044:1),minW/ar)
+  const vp=id===19&&view?.[10]?.slug==='motto'?(vertical?.257:h<510?.222:.218):vertical?.432:h<510?.459:.482
+  const newSpan=Math.max(span*(ar>2.19?1.044:1),minW/ar,id===19&&view?.[10]?.a?.hand&&vertical?3280/h:0)
   // Retain the chosen eye position when the aspect ratio changes.
   const l=lens*span/newSpan
   const result={x,y,z,yaw,pitch,span:newSpan,lens:l,vp,dof,place:id,framing:idx}
