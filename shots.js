@@ -639,12 +639,24 @@ function added(id){
      const lens=i>=65?1.247:i===32?1.665:i===34?1.243:i===19?1.255:inside?Math.min(1.084,(i===43?2.174:4.519)/span):1.432
      const shot=['匾额',x,y,z,a.yaw+(i===43||i===37?0:.018),i>=65?-.332:i===43?-.337:-a.angle-.01,span,lens,0,w*(shaped?2.733:i===37?1.531:inside?1.39:2.098),
        {slug:tabletKey(a),kind:'plaque',a,title:signs[i]}]
+     if(id===40&&i===48){
+       // Keep the lateral lanterns just outside the carved return and
+       // include the stepped crest of the screen even in portrait.
+       shot[2]-=h*.377;shot[4]=0;shot[5]=-.153;shot[6]=w*1.328;shot[7]=1.51;shot[9]=w*1.898
+     }
      if(i===42){
        // Hold the plaque on the sightline, with room for its screen below.
        shot[4]=0;shot[5]=-.181;shot[6]=6.14;shot[7]=.99;shot[9]=4.335
      }
      list.push(shot)
    }else if(kind==='hall'){
+     if(id===40){
+       // The dais, throne and two pendant lamps share the tablet axis.
+       // Frame the near edge of the steps inside the navigation controls.
+       list.push(['殿内',x,y+(2.96-3.793)*a.S,z+a.offset*a.S,0,-.135,7.669*a.S,5.86/7.669,0,6.254*a.S,
+         {slug:'inside',kind:'room',a,title:entry(id).name+'内'}])
+       continue
+     }
      list.push(['殿内',x,y+(a.cy-3.793)*a.S,z+a.offset*a.S,0,id===7?-.027:id===19?-.059:-.135,a.span*a.S,a.distance/a.span,0,a.minW*a.S,
        {slug:'inside',kind:'room',a,title:entry(id).name+'内'}])
    }else if(kind==='guardian'){

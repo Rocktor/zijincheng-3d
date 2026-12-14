@@ -11,12 +11,14 @@ function firstDigest(){
   const h=createHash('sha256')
   const entries=readdirSync('assets').filter(n=>/^entry-?\d+[a-z]?\.bin$/.test(n)).sort()
   if(!entries.length)throw Error('Run npm run build to generate first-frame meshes.')
-  for(const f of ['arrival.mjs','arrival.html','first.mjs','raster-kernel.mjs','swatches.json','inlays.json','begin.mjs','bind-inscriptions.mjs','folio.mjs','prelude.mjs','layout-pack.mjs','palettes.json','palettes.mjs'])h.update(readFileSync(new URL(f,tools)))
+  for(const f of ['arrival.mjs','startup.mjs','arrival.html','first.mjs','raster-kernel.mjs','swatches.json','inlays.json','begin.mjs','bind-inscriptions.mjs','folio.mjs','prelude.mjs','layout-pack.mjs','palettes.json','palettes.mjs'])h.update(readFileSync(new URL(f,tools)))
   for(const f of ['plan.json','style.css','assets/prelude.bin','kai.ttf','assets/scene-type.woff2','assets/folio.bin','assets/paint.js','assets/swatch.webp','assets/horizon.webp','assets/hall-preview.webp',...entries.map(n=>'assets/'+n)])h.update(f).update(readFileSync(f))
   for(const f of ['distance','base','north','sky-base','evening-base'])h.update(readFileSync('assets/'+f+'.webp'))
   const body=readFileSync('index.html','utf8').match(/<!-- fast-open -->([\s\S]*?)<!-- fast-close -->/)
   if(!body||!body[1].includes('<canvas id="first"'))throw Error('Missing first-frame bootstrap')
-  return h.update(signature).update(body[1]).digest('hex').slice(0,24)
+  const recovery=readFileSync('index.html','utf8').match(/<script>([\s\S]*?)<\/script>/)
+  if(!recovery||!recovery[1].includes('runtime'))throw Error('Missing document recovery')
+  return h.update(signature).update(recovery[1]).update(body[1]).digest('hex').slice(0,24)
 }
 // Version the shared inscription atlas for the material worker and the
 // main-thread fallback. A stale atlas would omit newly added inscriptions.

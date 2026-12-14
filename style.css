@@ -72,9 +72,7 @@ header{top:var(--upper)}
 #route .icon{width:20px;height:20px;color:var(--gilt)}
 #route:before,#route:after{content:"";position:absolute;left:0;top:30%;height:40%;width:1px;background:var(--edge)}
 #route:after{left:auto;right:0}
-footer{bottom:var(--base);color:#fff9ead1;font-size:var(--tiny);letter-spacing:.048em;line-height:18px}
-#hint{position:absolute;left:50%;transform:translateX(-50%);letter-spacing:.13em;white-space:nowrap}
-#credits{gap:.5em;letter-spacing:.07em}
+footer{justify-content:flex-end;bottom:var(--base);color:#fff9ead1;font-size:var(--tiny);letter-spacing:.048em;line-height:18px}
 footer a{font:12px/18px Arial,sans-serif;letter-spacing:.015em;text-decoration:none}
 #pins{overflow:hidden}
 .tag{touch-action:none;position:absolute;top:0;left:0;height:31px;transform:translate(-50%,-100%);padding:0 10px;color:var(--cream);font-size:13px;letter-spacing:.05em;background:#161c1ce0;border:1px solid #e2c59691;box-shadow:0 2px 5px #14150f23;border-radius:4px}
@@ -135,7 +133,7 @@ dialog :focus-visible{outline-color:#98492c}
 @media(hover:hover){
  .round:hover,.zoom button:hover,.journey button:hover,#north:hover{background-color:#1c2021e6;color:var(--gilt)}
  #restore:hover{opacity:1}
- .light button:hover:not([aria-pressed=true]),#credits:hover,footer a:hover,#details:hover .read,#views button:hover{color:var(--gilt)}
+ .light button:hover:not([aria-pressed=true]),footer a:hover,#details:hover .read,#views button:hover{color:var(--gilt)}
  .choice:hover,#panelBody .sides button:hover,#close:hover,.outline:hover{background:#c2965b21}
  .action:hover{background:#782b1c}
  .tag:hover{background:var(--red)}
@@ -144,7 +142,6 @@ dialog :focus-visible{outline-color:#98492c}
   :root{--side:27px}
   #views{gap:15px}
   #name{font-size:35px}
-  .read span{display:none}
   #details{gap:10px}
   .journey button{min-width:47px}
   #route{padding:0 16px}
@@ -154,9 +151,7 @@ dialog :focus-visible{outline-color:#98492c}
   #views{gap:16px;left:0;right:0;transform:none;bottom:0;justify-content:flex-start}
   .console{padding-bottom:52px;bottom:calc(35px + var(--base))}
   #name{font-size:36px}
-  #hint{display:none}
   .caption{gap:2px}
-  .read span{display:inline}
   #brand span{font-size:38px}
   #brand b{font-size:11px}
   .tools{gap:8px}
@@ -182,7 +177,6 @@ dialog :focus-visible{outline-color:#98492c}
   .kicker i{width:19px}
   #counter{font-size:13px;letter-spacing:.08em}
   #name{font-size:32px;letter-spacing:.06em}
-  .read span{display:none}
   .read .icon{width:18px;height:18px}
   #details{gap:7px}
   .journey{margin-bottom:0}
@@ -193,7 +187,6 @@ dialog :focus-visible{outline-color:#98492c}
   #views button{flex:1;letter-spacing:.07em;height:43px;padding:0;font-size:14px}
   #views [aria-pressed=true]:after{left:34%;right:34%}
   footer,footer a{font-size:10px;line-height:15px}
-  #credits{gap:.3em;letter-spacing:0}
   .tag{font-size:12px;padding:0 6px}
   dialog{margin:auto 0 0;max-height:min(74dvh,670px);width:100%;border-radius:18px 18px 0 0}
   #paper{padding:22px 24px calc(22px + var(--base))}
@@ -212,7 +205,7 @@ dialog :focus-visible{outline-color:#98492c}
  .journey button{min-width:36px;height:42px}
  #route{padding:0 10px}
  #route .icon{display:none}
- #credits,footer a{font-size:9px}
+ footer a{font-size:9px}
 }
 @media(max-height:654px) and (min-height:521px) and (max-width:615px){
  .orbit{bottom:calc(158px + var(--base))}
@@ -231,7 +224,7 @@ dialog :focus-visible{outline-color:#98492c}
  .orbit{top:48%;right:max(10px,env(safe-area-inset-right));gap:6px}
  .orbit #north{width:39px;height:39px}
  #home{min-height:36px;height:36px}
- #home span,#hint,.read span{display:none}
+ #home span{display:none}
  #home .icon{width:20px;height:20px}
  .caption{gap:0}
  .console{bottom:calc(23px + var(--base));gap:5px}
@@ -326,24 +319,20 @@ dialog :focus-visible{outline-color:#98492c}
 .sides.objects{grid-template-columns:repeat(3,minmax(0,1fr))}
 .tag.vessel:before{left:50%;top:100%;height:var(--stem,17px);transform-origin:50% 0;transform:rotate(var(--angle))}
 .tag.vessel:after{left:calc(50% + var(--nudge) - 2px);top:calc(100% + var(--drop) - 2px)}
-.excursions,.weatherBar{position:absolute;top:calc(var(--upper) + 62px);display:flex;gap:8px}
-.excursions{left:max(var(--side),env(safe-area-inset-left))}
+.weatherBar{position:absolute;top:calc(var(--upper) + 62px);display:flex;gap:8px}
 .weatherBar{right:max(var(--side),env(safe-area-inset-right));gap:0}
-.excursions button,.weatherBar{font:14px var(--serif);letter-spacing:.065em;height:39px;border:1px solid #ffefce62;border-radius:24px;background:#1c2929d4;color:#fff3ce;box-shadow:0 3px 12px #13191b1a}
-.excursions button{padding:0 14px}
-.excursions .icon{width:17px;height:17px}
+.weatherBar{font:14px var(--serif);letter-spacing:.065em;height:39px;border:1px solid #ffefce62;border-radius:24px;background:#1c2929d4;color:#fff3ce;box-shadow:0 3px 12px #13191b1a}
 .weatherBar button{padding:0 14px;position:relative;border-radius:24px}
 #waterPlay:before{content:"";position:absolute;left:0;height:13px;border-left:1px solid #fff3ce40}
-.excursions button:hover,.weatherBar button:hover{background:#152323ed;color:var(--gilt)}
+.weatherBar button:hover{background:#152323ed;color:var(--gilt)}
 .snow .vignette{background:linear-gradient(#21334273,transparent 20%,transparent 60%,#1a283058 74%,#111a22cf 92%,#111a22e4)}
 .snow #brand{text-shadow:0 2px 7px #13222ac4}
 .snow #brand b{text-shadow:none}
 @media(max-width:820px){.light button{min-width:60px}}
 @media(max-width:700px),(max-height:520px){
- .excursions,.weatherBar{top:calc(var(--upper) + 48px)}
- .excursions button,.weatherBar{height:35px;font-size:13px}
- .excursions button,.weatherBar button{padding:0 10px}
- .excursions{gap:6px}
+ .weatherBar{top:calc(var(--upper) + 48px)}
+ .weatherBar{height:35px;font-size:13px}
+ .weatherBar button{padding:0 10px}
  .light button{min-width:39px}
  .light button span{display:none}
 }
@@ -352,8 +341,7 @@ dialog :focus-visible{outline-color:#98492c}
  .light button{min-width:33px}
  #brand span{font-size:27px}
  #brand b{display:none}
- .excursions .icon{display:none}
- .excursions button,.weatherBar button{letter-spacing:.02em;padding:0 10px}
+ .weatherBar button{letter-spacing:.02em;padding:0 10px}
  .weatherBar{right:var(--side)}
  .snow .vignette{background:linear-gradient(#16243183,transparent 19%,transparent 57%,#18242f56 68%,#111a22e1 88%,#111a22ed)}
 }
@@ -370,12 +358,12 @@ dialog :focus-visible{outline-color:#98492c}
  .tools .round{width:31px;height:32px}
  .light button{min-width:28px;width:28px;height:31px}
  .tools{gap:3px}
- .excursions button,.weatherBar button{font-size:12px;padding:0 8px}
+ .weatherBar button{font-size:12px;padding:0 8px}
 }
 @media(max-width:955px) and (min-width:891px){#views{gap:9px}}
 @media(max-height:520px){
- .excursions,.weatherBar{top:calc(var(--upper) + 42px);height:31px}
- .excursions button,.weatherBar button{height:30px;font-size:12px}
+ .weatherBar{top:calc(var(--upper) + 42px);height:31px}
+ .weatherBar button{height:30px;font-size:12px}
 }
 @media(max-width:640px) and (max-height:520px){
  .weatherBar{right:calc(var(--side) + 45px)}
@@ -534,8 +522,8 @@ dialog :focus-visible{outline-color:#98492c}
  .tools{--top-hit:41px}
  .light button,.tools .round{width:var(--top-hit);min-width:var(--top-hit);height:var(--top-hit)}
  .light{padding:2px}
- .excursions,.weatherBar{top:calc(var(--upper) + 55px)}
- .excursions button,.weatherBar{height:39px}
+ .weatherBar{top:calc(var(--upper) + 55px)}
+ .weatherBar{height:39px}
  .orbit{right:max(10px,env(safe-area-inset-right));--hit:43px}
  #dragMode{height:53px}
  #details{gap:5px}
@@ -589,7 +577,7 @@ dialog :focus-visible{outline-color:#98492c}
  #route{gap:3px}
  #details{min-height:34px;gap:5px}
  .journey button{min-height:37px}
- .excursions button,.weatherBar{height:34px}
+ .weatherBar{height:34px}
  .light button,.tools .round{min-height:34px}
  #notice{top:calc(var(--upper) + 45px);font-size:12px;max-width:45vw;padding:6px 10px;white-space:normal}
 }
@@ -653,7 +641,6 @@ dialog :focus-visible{outline-color:#98492c}
 
 /* While reading a plaque or couplet, keep short status text off the lettering. */
 @supports selector(:has(*)){
- .interior:has(~ #notice:not([hidden])) #hint{visibility:hidden}
  @media(min-width:616px),(min-width:560px) and (max-height:520px){
   .interior ~ #notice{top:auto;bottom:var(--base);left:calc(50% - 16px);width:max-content;max-width:calc(100vw - 276px);padding:0 4px;font-size:12px;line-height:17px}
  }

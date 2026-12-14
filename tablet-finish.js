@@ -27,16 +27,18 @@ export function centreFixings(g,w,h,l){
 }
 
 // Changchun's inner plaque has a broad carved frame with a black field.
-// The narrow double fillet separates the lettering from the relief.
+// The DPM frontal photograph shows a bright inner lip around 4–6 pixels
+// against a field around 118 pixels high. The broad carving outside the
+// lip has tight, uneven curls. The centre and lower corners are estimates.
 // Ornament stays on the frame. It has no vertices on the text plane.
 export function springBorder(g,l,w,h,rim,rear){
- const shade=0x67401e,ground=0x8e5422,ochre=0xb27932,raised=0xce9246,light=0xf2c575
+ const shade=0x52341d,ground=0x69441e,ochre=0x96642b,raised=0xb88b45,light=0xe4ba6f
  const {thread,sweep,bead}=sculpt(g,h,l,M.foil)
  for(const [a,b,z,Z,c] of [
-   [-.003,.011,-.003,.009,shade],[.011,.027,.009,.032,light],
-   [.027,.039,.032,.038,raised],[.039,.05,.038,.025,ochre],
-   [.05,.063,.025,.033,raised],[.063,.079,.033,.002,shade],
-   [.079,.307,.002,.004,l>=2?ground:ochre],
+   [-.003,.005,-.003,.009,shade],[.005,.023,.009,.032,light],
+   [.023,.034,.032,.038,raised],[.034,.041,.038,.025,ochre],
+   [.041,.047,.025,.033,raised],[.047,.054,.033,.002,shade],
+   [.054,.307,.002,.004,ground],
    [.307,.325,.004,.027,raised],[.325,.341,.027,.024,ochre],
    [.341,.349,.024,.006,ground],[.349,.349,.006,rear,shade]
  ])rim(a,b,z,Z,c,M.foil)
@@ -44,32 +46,62 @@ export function springBorder(g,l,w,h,rim,rear){
    const x=.349*w*a
    g.rod([x,.791*h,-.019*h],[x,.912*h,-.076*h],.014*h,0x75452c,M.bronze,6)
  }
- if(l<2)return
- const rich=l===3
  const W=.5*w/h
+ if(l<2){
+   // At a shallow projected height retain the paired curves and the
+   // central pearl. The stroke count and section order stay bounded.
+   for(const sign of sides){
+     bead(0,sign*.697,.056,.058,.058,.031,light,5)
+     for(const side of sides){
+       const neck=[],rim=[]
+       const n=l?27:17
+       for(let j=0;j<=n;j++){
+         const f=j/n,x=.076+f*(W+.132)
+         const a=f*TAU*2.09+.36*cos(TAU*f*2)
+         neck.push([x*side,(.681+.073*sin(a))*sign,.041,.034+.009*cos(a)])
+         if(l)rim.push([x*side,(.679-.084*sin(a+.431))*sign,.025,.014])
+       }
+       sweep(neck,raised,4,1)
+       if(l)sweep(rim,ochre,3,1)
+     }
+     const stem=[]
+     for(let k=0;k<=16;k++){
+       const t=k/16
+       stem.push([(W+.171+.079*sin(t*TAU*2.14))*sign,1.349*(t-.5),.04,.032])
+     }
+     sweep(stem,raised,4,1)
+   }
+   return
+ }
+ const rich=l===3
  // Scrollwork rises from a continuous, chamfered timber backing.
  for(let edge=0;edge<4;edge++){
    const across=edge%2===0,sign=edge<2?1:-1
    const A=across?W:.5,B=across?.5:W
    const place=(u,v,d)=>[sign*(across?u:B+v),sign*(across?B+v:-u),d]
-   const buds=across?15:5
+   const buds=across?18:6
    for(let j=0;j<buds;j++){
      const centre=(j+.5)/buds*2*A-A,wind=j%2?1:-1
-     const points=[],m=rich?15:10
+     const points=[],m=rich?14:9
      for(let n=0;n<=m;n++){
-       const t=n/m,a=t*TAU*1.14+(edge<2?.18:-.27),r=.112-.1*t
-       points.push(place(centre-r*cos(a),.195+wind*(.025+r*.72*sin(a)),.014+t*.014))
+       const t=n/m,a=t*TAU*1.28+.19*edge+.29*sin(j*1.7),r=.11-.093*t
+       points.push(place(centre-r*cos(a),.184+wind*(.036+r*.81*sin(a)),.019+t*.021))
      }
-     thread(points,.018,j%3?ochre:raised,.45,rich?5:4,1)
-     if(rich)thread([place(centre-.102,.117,.026),place(centre-.077,.092,.019),
-       place(centre-.029,.096,.026),place(centre+.047,.131,.032)],.011,raised,.15,4,2)
+     thread(points,.021,j%3?raised:ochre,.45,rich?5:4,1)
+     // Short ridges running back under the scrolls. Match the uneven
+     // overlap of the carving on either side of the middle lantern.
+     const vein=(u,v,d)=>place(centre+u,.184+wind*v,d)
+     thread([vein(-.111,-.055,.025),vein(-.081,-.097,.031),vein(-.023,-.093,.04),
+       vein(.055,-.052,.047),vein(.108,-.062,.028)],.017,ochre,.31,4,rich?2:1)
+     if(rich)thread([vein(-.091,-.081,.046),vein(-.043,-.07,.047),
+       vein(.018,-.039,.053),vein(.047,-.055,.049)],.008,light,.24,4,2)
    }
    // Pairs turning inwards above and below, a climbing stem at either end.
    if(!across){
      const stem=[]
      for(let k=0;k<=25;k++){
-       const a=k/25,b=TAU*a*1.43
-       stem.push([...place(1.24*(a-.5),.194+.078*sin(b),.046+.01*cos(b)),.036-.025*a])
+       const a=k/25,b=TAU*a*1.72+.2*cos(a*TAU*2)
+       stem.push([...place(1.24*(a-.5),.185+.074*sin(b),.054+.01*cos(b)),.041-.016*a])
      }
      sweep(stem,raised,rich?7:5,1)
      continue
@@ -79,9 +111,9 @@ export function springBorder(g,l,w,h,rim,rear){
      const line=(a,r,c=raised,n=5)=>thread(a.map(v=>p(...v)),r,c,.27,n,rich?2:1)
      const body=[],dorsal=[],sections=rich?42:24
      for(let j=0;j<=sections;j++){
-       const f=j/sections,a=TAU*f*1.51+PI*.31
-       const x=.275+f*(W-.14),y=.184+.072*sin(a),z=.054+.014*cos(a)
-       const size=.048-.043*f**2
+       const f=j/sections,a=TAU*f*1.89+PI*.34+.39*sin(TAU*f*2)
+       const x=.275+f*(W-.14),y=.184+.077*sin(a),z=.073+.013*cos(a)
+       const size=.047-.036*f**4
        body.push([...p(x,y,z),size,.85*size])
        dorsal.push(p(x,y+.68*size,z+.61*size))
        if(rich&&j>2&&j%2===0&&j<sections-6){
@@ -112,12 +144,20 @@ export function springBorder(g,l,w,h,rim,rear){
    thread([place(-.022,.234,.094),place(-.058,.259,.087),place(.049,.294,.054),place(.035,.261,.082),place(.048,.223,.079)],.012,raised,.19,5,2)
  }
  for(const s of sides)for(const t of sides){
-   const x=s*(W+.19),y=t*.69
-   for(let k=0;k<5;k++){
-     const a=k*TAU/5+.31
-     bead(x+.073*cos(a),y+.073*sin(a),.028,.052,.049,.032,ochre,rich?8:5)
+   // Return the carving around the mitred corner with coiled tendrils.
+   const curl=(u,v,z)=>[s*(W+u),t*(.5+v),z]
+   const scroll=[]
+   for(let j=0;j<=21;j++){
+     const u=j/21,a=u*TAU*1.36+.84,r=.138-.112*u
+     scroll.push([...curl(.183+r*cos(a),.181+r*sin(a),.037+.025*u),.019+.014*u])
    }
-   bead(x,y,.061,.055,.055,.042,raised,rich?9:6)
-   bead(x,y,.099,.026,.026,.012,light,6)
+   sweep(scroll,raised,rich?7:5,1)
+   for(const swap of [false,true]){
+     const vine=[[.013,.247,.051],[.046,.16,.062],[.089,.117,.069],
+       [.142,.092,.067],[.189,.105,.056],[.186,.145,.053]]
+     thread(vine.map(([u,v,z])=>swap?curl(v,u,z):curl(u,v,z)),.022,ochre,.34,5,2)
+   }
+   thread([curl(.269,.085,.054),curl(.295,.144,.067),
+     curl(.276,.236,.071),curl(.216,.249,.078),curl(.183,.222,.089)],.011,light,.27,4,2)
  }
 }

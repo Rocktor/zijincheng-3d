@@ -30,7 +30,7 @@ export function decodeLetters(buffer){
  for(const [id,paths] of found)forms.set(id,paths)
  return count
 }
-export const letterFile='./assets/calligraphy.bin?v=68a38afd2796'
+export const letterFile='./assets/calligraphy.bin?v=0b0a40f13ff4'
 export const letters=()=>resource(letterFile,async res=>decodeLetters(await res.arrayBuffer()))
 const pierced=i=>[19,21,22,23,34,35,49,50,59].includes(i)
 const isPanel=i=>i>=36&&i<=43&&i!==41||i===48
@@ -48,7 +48,7 @@ const finish={
  28:[0x103bc1,0xe7ac4e,0xb62b1d],29:[0x052889,0xd39644,0x9a281d],
  30:[0x1148bb,0xf7da87,0x983126],44:[0x0846a9,0xfff3c0,0x922e20],
  45:[0x2145b6,0xf9dc87,0xac3025],46:[0x13398d,0xdeb66e,0x8b2d20],
- 47:[0x394782,0xf1d694,0x8f392b],48:[0x16151b,0xd2a057,0x582f22],
+ 47:[0x394782,0xf1d694,0x8f392b],48:[0x181920,0xc6a15c,0x512f25],
  49:[0x87a6d3,0x644623,0x947343],
  51:[0x1a3b86,0xffd489,0x9d241a],52:[0x232e54,0xe9b76e,0x9d241a],
  53:[0x232e54,0xe9b76e,0x9d241a],54:[0x4b75a5,0x301e15,0x6d3023],55:[0x5175a0,0x2f2017,0x6d3023],
@@ -81,6 +81,9 @@ export function pigment(i){
  const panel=i===33||i===20?0x193574:i===18?0x152e5c:b[i%6]
  return [panel,[5,18,20].includes(i)?0xe2aa4f:gilt,[8,33].includes(i)?0xab3428:rose]
 }
+// The tiny square above 六 and 洽 has a faded vermilion outline.
+// Its outline is a separate path in the same sheet as the four glyphs.
+const springMark=(i,xy)=>i===48&&xy.length===8&&xy.every(([u,v])=>u>.47&&u<.52&&v<.225)
 // From the same outline data as the relief, generate the small mipmapped
 // version used at a distance. No fonts or transliterated labels over it.
 export function paintBoard(ctx,i){
@@ -89,6 +92,8 @@ export function paintBoard(ctx,i){
  for(const key of i===38?[38,315,316]:[i]){
  ctx.fillStyle=key===315?'#5c3223':key===316?'#a83926':hex(lit)
  for(const {rings,xy} of forms.get(key)||[]){
+   const mark=springMark(i,xy)
+   if(mark)ctx.fillStyle='#a75b41'
    let n=0;ctx.beginPath()
    for(const count of rings){
      for(let j=0;j<count;j++){
@@ -98,6 +103,7 @@ export function paintBoard(ctx,i){
      ctx.closePath()
    }
    ctx.fill('evenodd')
+   if(mark)ctx.fillStyle=hex(lit)
  }
  }
  if(topSeal(i)&&i!==36){
@@ -129,9 +135,11 @@ function relief(g,i,w,h,l){
  const shade=i===4||i===64?0x122620:ink?0x1a100e:i===32?0x624124:0x9c5d1f,side=i===4?0x4b6955:i===64?0x635332:ink?0x372619:i===32?0xae7935:0xe7a449
  const material=ink?M.ink:M.foil
  for(const {rings,xy,triangles:T} of count){
-   const points=xy.map(([u,v])=>[w*(u-.5),h*(.5-v),z])
+   const mark=springMark(i,xy)
+   const points=xy.map(([u,v])=>[w*(u-.5),h*(.5-v),mark?.003*d:z])
    for(let j=0;j<T.length;j+=3)g.tri(points[T[j]],points[T[j+1]],points[T[j+2]],
-     gold,material,undefined,1.083,[0,0,1])
+     mark?0xa75b41:gold,mark?M.ink:material,undefined,1.083,[0,0,1])
+   if(mark)continue
    let start=0
    for(const N of rings){
      const rim=[],slope=[]
@@ -502,11 +510,19 @@ function panel(g,l,i,w,h){
    return
  }
  const faded=i===19||i===4||i===9||i===64
- rim(-.003,.009,-.002,.018,faded?0x715849:0x9d5a29)
- rim(.009,.016,.018,.028,faded?0x928575:gilt)
- rim(.016,.025,.028,.026,faded?0x84766b:0xf1b452)
- rim(.025,.039,.026,.009,faded?0x59493b:amber)
- rim(.039,.04,.009,-.114,dark,M.vermilion)
+ if(i===24||i===25){
+   // A narrow, recessed red reveal. The bright trim follows the outer
+   // scroll instead of forming another gold rectangle round the blue.
+   rim(-.002,.008,-.002,.007,0x762119,M.vermilion)
+   rim(.008,.018,.007,.005,red,M.vermilion)
+   rim(.018,.023,.005,-.025,0x862719,M.vermilion)
+ }else{
+   rim(-.003,.009,-.002,.018,faded?0x715849:0x9d5a29)
+   rim(.009,.016,.018,.028,faded?0x928575:gilt)
+   rim(.016,.025,.028,.026,faded?0x84766b:0xf1b452)
+   rim(.025,.039,.026,.009,faded?0x59493b:amber)
+   rim(.039,.04,.009,-.114,dark,M.vermilion)
+ }
  if(open){
    if(!carvedBorder(g,l,i,w,h))cloudFrame(g,l,w,h,i)
  }

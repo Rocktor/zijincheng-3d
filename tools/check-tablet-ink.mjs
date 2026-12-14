@@ -50,6 +50,12 @@ for(const {book} of titleBooks())for(const [i,paths] of book){
    ctx[method]=(...p)=>trace.push([method,...p])
  }
  paintBoard(ctx,i)
+ if(i===48){
+   const mark=paths.filter(r=>r.xy.length===8&&r.xy.every(([u,v])=>u>.47&&u<.52&&v<.225))
+   assert.equal(mark.length,1,'德洽六宮 missing centred square')
+   assert.deepEqual(mark[0].rings,[4,4],'Leave the seal legend blank')
+   assert.equal(trace.filter(r=>r==='#a75b41').length,1,'Vermilion registration')
+ }
  const art=Buffer.from(cards[k],'base64')
  assert.equal(art.toString('ascii',8,12),'WEBP',label)
  images[i]=createHash('sha256').update(JSON.stringify([i,k,signs[i],trace])).update(art).digest('hex')

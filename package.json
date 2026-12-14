@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node tools/bundle.mjs",
+    "rebuild:tablets": "node tools/axis-ink.mjs && node tools/east23.mjs && node tools/gates23.mjs && node tools/garden23.mjs && node tools/yangxin-ink.mjs && node tools/bind-inscriptions.mjs && node tools/catalog.mjs && node tools/survey.mjs && python3 tools/swatches.py --revised && npm run build && node tools/check-tablet-ink.mjs",
     "test": "node tools/bundle.mjs --check && node tools/survey.mjs --check && node tools/catalog.mjs --check && npm run test:tablets && node verify.mjs",
     "test:tablets": "node tools/check-tablet-ink.mjs && node tools/check-tablet-records.mjs && node tools/check-tablet-mounts.mjs && node tools/check-yangxin.mjs"
   }

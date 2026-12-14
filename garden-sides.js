@@ -1,3 +1,4 @@
+import {galleryStudy} from './yangxingzhai.js'
 import {C,M,TAU,sides,rng,norm,sub,cross} from './geometry.js'
 import {roof} from './roof.js'
 import {glazedPearl} from './bridge-pavilions.js'
@@ -321,47 +322,7 @@ function snowStudio(g){
  g.at(.185,0,11.79,0,()=>planter(g))
 }
 function lifetime(g){
- const arms=3.256
- g.box(0,.025,0,25.604,.482,6.704,buff,S,1.693)
- g.box(0,.026,5.196,25.159,.462,5.964,0x827870,M.floor,1.051)
- g.box(0,.47,5.196,25.284,.046,6.025,0x92877b,M.pave,1.418)
- stair(g,0,.509,8.211,4.304,.438,1.217,{step:.116})
- function body(w,d,n,side){
-   g.box(0,.517,-.699,w,7.717,d-1.389,0xbe4934,M.wall,1.715)
-   for(let k=0;k<2;k++){
-     const y=.524+3.911*k,z=d/2-(k?1.291:.183)
-     for(let i=0;i<n;i++){
-       const L=w/n,x=(i+.5)*L-w/2
-       if(!k&&i===3&&!side)g.at(x,y,z,0,()=>gardenDoor(g,L-.249,3.16,4,3))
-       else{
-         g.box(x,y,z-.114,L,.789,.313,0xa95645,M.bond,1.021)
-         g.at(x,y+.799,z,0,()=>gardenWindow(g,L-.294,2.344,1,red,false))
-       }
-       g.at(x,0,z,0,()=>crownBeam(g,L,y+3.154,0))
-       if(k){
-         g.post(x-L*.5,y,d/2-.217,.127,3.58,red,W,12)
-         g.box(x,y+.892,d/2-.189,L-.139,.085,.169,red,W,1,true)
-         for(let l=1;l<9;l++)g.box(x+L*(l/9-.5),y,d/2-.2,.048,.918,.052,red,W)
-       }
-     }
-   }
-   g.box(0,4.265,0,w+.254,.205,d+.158,0x7b3026,W,1.695,true)
-   g.box(0,8.115,0,w+.89,.309,d+.854,0x7b5039,W,1.693,true)
-   roof(g,{w:w+1.367,d:d+1.432,y:8.529,h:3.162,kind:'hip',beasts:3,scale:.452,lift:.613,ornament:.957})
- }
- body(22.753,6.478,7,false)
- for(let v of sides){
-   g.at(arms*2.476*v,0,3.921,v*PI/2,()=>body(9.745,6.304,3,true))
-   g.at(8.065*v,0,8.803,0,()=>{
-     g.box(0,.049,0,6.28,8.018,.299,C.wall,M.wall,2.332)
-     for(let u of sides)for(let j=0;j<2;j++){
-       g.at(1.348*u,1.548+3.894*j,.232,0,()=>gardenWindow(g,2.451,2.234,1))
-     }
-     crownBeam(g,5.952,3.882,.219)
-     crownBeam(g,5.952,7.536,.221)
-   })
- }
- plaque(g,64,0,3.91,3.537)
+ galleryStudy(g)
  for(let v of sides)smallRocks(g,2304+v,5.973*v,10.123,6.269,2.991,3.166)
 }
 export function gardenSides(world){

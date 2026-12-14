@@ -1,3 +1,4 @@
+import {welcome} from './welcome.js'
 import {layoutText} from './layout-packet.js'
 import {closeTurn} from './turn-cache.js'
 import {FrameQueue,mayOverlap} from './present.js'
@@ -726,7 +727,7 @@ async function start(){
   }
   if(gpu.gl&&primary&&fullReq)fullReq.then(installExterior).catch(()=>{})
   setTimeout(()=>{if(!offline)$('loading').hidden=true},460)
-  if(gpu.software)notice('当前使用兼容模式，已简化材质与光照',4500)
+  welcome(walker.active)
 }
 if(page)start().catch(failure)
 else work()

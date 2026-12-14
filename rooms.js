@@ -6,9 +6,9 @@ import {goldPost} from './powder.js'
 // The public panoramas establish sight lines and relative placement, not
 // survey dimensions. These are the central bays, within each hall's own
 // columns and shell. At distant LOD the closed exterior is sufficient.
-import {M,C,sides,TAU,lerp,mix,rng} from './geometry.js'
+import {M,C,sides,TAU,lerp,mix} from './geometry.js'
 import {plaque} from './tablet.js'
-import {crownScroll} from './fret.js'
+import {springRoom,springSeat} from './changchun-room.js'
 import {sculpt} from './ceramic.js'
 import {innerGrid} from './frames.js'
 import {inkFace} from './brush.js'
@@ -223,7 +223,7 @@ export function incense(g,l,x,z,y=0,s=1,allGold=false,compact=false){
  })
 }
 function darkChair(g,l,id){
- const home=id===19,cushion=id===40,seal=id===8,plain=cushion||home||seal
+ const home=id===19,seal=id===8,plain=home||seal
  const edge=plain?dark:plum,shade=plain?0x702916:0xba7c26
  const {thread:T,sweep:F,bead:B0}=sculpt(g,1,l,G)
  for(let v of sides)for(let t of sides){
@@ -239,7 +239,7 @@ function darkChair(g,l,id){
  g.box(0,.209,.89,1.464,.056,.46,gold,G)
  g.box(0,.591,-.486,1.062,.977,.1,edge,B)
  plate(g,0,.748,-.429,1.011,.758,C.white,M.lacquerPanel)
- const vcol=cushion?0xfff8cf:0xffdb5b
+ const vcol=0xffdb5b
  for(let v of sides){
    g.box(v*.91,.608,-.029,.091,.468,.827,shade,B)
    g.box(v*.844,.619,-.469,.636,.616,.076,edge,B)
@@ -250,69 +250,17 @@ function darkChair(g,l,id){
    }
    g.oval(v*.994,1.124,.373,.059,.069,.072,shade,B,7)
  }
- if(!home)g.box(0,.624,.029,1.644,.112,.824,vcol,cushion?M.board:M.silkGold)
- if(seal||cushion||home){
-   g.oval(0,.799,-.291,.726,.616,.229,vcol,cushion?M.board:M.silkGold,13)
-   for(let v of sides)g.oval(v*.676,.779,-.046,.188,.169,.423,vcol,cushion?M.board:M.silkGold,9)
+ if(!home)g.box(0,.624,.029,1.644,.112,.824,vcol,M.silkGold)
+ if(seal||home){
+   g.oval(0,.799,-.291,.726,.616,.229,vcol,M.silkGold,13)
+   for(let v of sides)g.oval(v*.676,.779,-.046,.188,.169,.423,vcol,M.silkGold,9)
    if(home){
      g.box(0,.101,.579,2.241,.891,.83,0xfff8d5,M.silkGold)
      g.box(0,.98,.573,2.254,.146,.851,red,M.lacquerPanel)
    }
- }else{
-   crownScroll(g,0,1.492,-.456,1.131,l)
-   g.oval(0,.723,.008,.839,.094,.432,0xffe073,M.silkGold,10)
-   g.oval(0,.945,-.354,.701,.339,.104,0xffdf78,M.silkGold,11)
  }
  if(l>1)plate(g,0,.454,.515,1.782,.077,0xdfbf75,K,[0,0,7,1])
 }
-// Screen leaves, sloping side wings and reliefs on both rails.
-function screens(g,l,id){
- const qian=id===7,huang=id===21,zhong=id===4,ch=id===40
- const split=huang||qian||ch
- const r=zhong?.838:1,top=zhong?2.893:huang?3.543:qian?3.697:ch?3.67:3.217
- const m=split?3:1
- for(let j=-m;j<=m;j++){
-   const k=abs(j),x=j*(split?.851:1.554)*r
-   const w=(split?.856:1.574)*r,h=top-(split?k*.259:(k?.469:0))
-   const col=ch?dark:qian?0xae7044:huang?0xe7ad59:0xdc3c18
-   const z=split?.074*k*k:.212*k
-   g.at(x,0,z,-j*(split?.161:.428),()=>{
-     g.box(0,.07,0,w,.139+h,.17,col,B)
-     plate(g,0,.249,.092,w*.948,h-.124,ch?0xa9b8ae:qian?0xf5c982:huang?0xffd686:0xffdea0,ch?M.board:split?M.lacquerPanel:M.silk)
-     rim(g,0,.234,.098,w-.057,h-.037,.05,ch?cedar:light)
-     rim(g,0,.279,.115,w-.148,h-.132,.022,ch?plum:shade)
-     if(l){
-       for(let a of sides){
-         g.box(a*(w*.5-.019),.028,.001,.071,h+.273,.242,col,B)
-         g.box(a*(w*.5-.013),.139,.13,.032,h+.155,.049,ch?shade:gold,G)
-       }
-       for(let q of [0,.107])g.box(0,h+.149+q,.046,w+.044,.051,.194,q?light:col,q?G:B)
-       if(split&&!ch){
-         const f=qian?0xdeb578:gold
-         g.box(0,.195,.134,w-.177,.484,.026,f,K)
-         plate(g,0,.742,.115,w*.73,h-1.019,C.white,M.gilt,[2,0,3,1])
-         rim(g,0,.716,.129,w*.77,h-.961,.031,light)
-       }
-       if(ch)inkPainting(g,w,h,j)
-       crownScroll(g,0,h+.229,.069,w*(split?1.11:1.21),min(2,l))
-     }
-   })
- }
-}
-function inkPainting(g,w,h,i){
- const ran=rng(4221+i*175),p=(x,y)=>[x*w,y*h,.108]
- for(let j=0;j<34;j++){
-   const x=ran()*.66-.33,H=ran()*.413+.238
-   const colour=j<8?0x55907e:j<20?0x6c8863:0x59674c
-   const A=p(x,.129),B=p(x+.088,H)
-   g.rod(A,B,.01,0x625441,G,5)
-   for(let k=0;k<6;k++){
-     const Q=lerp(A,B,.48+k*.098)
-     g.oval(Q[0]+.026*ran(),Q[1],.112,.027,.058,.002,colour,G,5)
-   }
- }
-}
-
 function throneGroup(g,l,id){
  if(id===7)return qianSeat(g,l)
  if(id===21)return huangjiSeat(g,l)
@@ -354,14 +302,14 @@ function wrappedBox(g,l,x,z,Y,w,h,d,k){
 function rearWall(g,id){
  let peace=id===8,qian=id===7
  const x=peace?3.717:qian?3.892:3.594
- const z=peace?-2.374:qian?-3.963:id===40?-3.142:-3.883
+ const z=peace?-2.374:qian?-3.963:-3.883
  const high=id===5?7.314:7.62
- const back=id===40?0x8b2920:peace?0x902b1b:0x711d14
+ const back=peace?0x902b1b:0x711d14
  g.box(0,.047,z,2*x,high,.187,back,B)
  const tall=peace?2.601:qian?1.042:1.511
  const y=peace?4.312:qian?4.141:4.525
  if(id===5)rearGold(g)
- else if(id!==40){
+ else{
    // Opposed dragons flank the painted pearl.
    const w=2*x-.69
    for(let v of sides){
@@ -387,9 +335,9 @@ function rearWall(g,id){
 }
 function cabinets(g,l,id){
  if(id===19)return studySeat(g,l,incense)
- const peace=id===8,side=id===40
+ if(id===40)return springSeat(g,l)
+ const peace=id===8
  const height=peace?.042:.081
- if(side)g.at(0,.01,-2.71,0,()=>screens(g,l,id))
  carpet(g,0,.023,.683,peace?6.97:7.727,7.239,M.imperialMat,0xe1daaf)
  g.at(0,height,peace?-.787:-1.143,0,()=>darkChair(g,l,id))
  if(peace){
@@ -402,16 +350,8 @@ function cabinets(g,l,id){
    }
  }
  for(let v of sides){
-   const X=v*(side?2.481:2.96)
-   incense(g,l,X,peace?1.67:.874,.015,1.122,false,peace||side)
-   if(!l)continue
-   if(side){
-     const x=v*(2.316)
-     for(let a of sides)for(let c of sides)g.post(x+a*.487,.02,-1.463+c*.277,.049,1.278,plum,B,7)
-     g.box(x,1.213,-1.463,1.219,.121,.772,cherry,B)
-     g.box(x,1.323,-1.463,1.246,.077,.811,shade,G)
-     g.lathe(x,1.394,-1.431,[[0,.146],[.03,.147],[.098,.089],[.223,.211],[.394,.188],[.509,.083],[.673,.053],[.705,.138]],C.white,M.enamelware,12)
-   }
+   const X=v*2.96
+   incense(g,l,X,peace?1.67:.874,.015,1.122,false,peace)
  }
 }
 
@@ -577,6 +517,7 @@ function chamber(g,l,i,W,D,plan,S){
  if(i===7)qianHall(g,l,columns)
  else if(i===21)huangjiBack(g,l)
  else if(i===19)studyWalls(g,l,S)
+ else if(i===40)springRoom(g,l)
  else if(i!==4)rearWall(g,i)
  else{
    // The transom belongs to the north wall. Leave the opening between
@@ -677,6 +618,9 @@ export function room(g,key,W,D,head,floor,plan){
    }
    plume(g,key,S)
    plaque(g,number,0,S*y,S*z,w*S,h*S,slope)
+   // Keep the engraved contour above the 64 px detail threshold
+   // when seen across this small bay on a portrait phone.
+   if(key===40)g.pieces.at(-1).scale*=1.47
    if(key===7)g.pieces.at(-1).inkVolume=7
    for(let j=first;j<g.pieces.length;j++)g.pieces[j].inner=q.hall
  })

@@ -254,7 +254,7 @@ function miniGate(g,w,d,board){
  // Only the inscriptions facing into the yard are attested in this view.
  // The eaves shelter a deep bracket course. Tie the timber back to
  // the beam, above the inner two studs, clear of the rafter ends.
- const py=h+(main?.861:.732)
+ const py=h+(main?.861:board===53?.714:.732)
  q(0,py-.11,D+o*.479,.217,.295,o+.081,deep)
  plaque(g,board,0,py,D+o+.11)
 }

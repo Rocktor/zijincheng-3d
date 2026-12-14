@@ -438,16 +438,16 @@ export function hall(g,opt){
       }
       plaque(g,sign,0,level+(sign===26?1.028:.694),rear+(sign===26?.584:.543))
     }else if(sign===24||sign===25){
-      // The first upper character is screened by the forward beam in
-      // the court panorama. The bottom edge rests just above the studs.
-      // Keep the existing structural grid until the wall returns are known.
+      // Keep the model transom and column grid. The two clear crops
+      // place the centres of the inner pins about 0.52 field widths
+      // apart and 0.094 field heights below the bottom of the blue.
       const east=sign===24,span=xx[(xx.length-1)/2]
-      const z=-D*.5+zz[0],py=b0-(east?.248:.194),sill=py-(east?1.498:1.417)
+      const z=-D*.5+zz[0],sill=b0-(east?1.746:1.611),py=sill+(east?1.470:1.370)
       g.box(0,sill,z,span,eave-.733*s-sill,.343,C.post,M.wood)
       g.box(0,sill-.086,z+.043,span,.165,.467,0x88271b,M.wood)
       g.box(0,sill+.57,z+.042,span,.274,.318,C.white,M.beam)
       for(const n of [-1.5,-.5,.5,1.5]){
-        const px=n*(east?.918:.849),r=east?.111:.106,t=sill+.185
+        const px=n*(east?.751:.716),r=east?.111:.106,t=sill+.185
         g.rod([px,t,z],[px,t,z+.446],r,C.post,M.wood,8)
         g.rod([px,t,z+.442],[px,t,z+.461],r*1.08,0xd4a954,M.bronze,8)
         studFace(g,px,t,z+.461,r*1.08,8,C.red,0xd4a954)

@@ -63,7 +63,7 @@ for(const [j,t] of list.entries()){
   assert.equal(record.horizontal,horizontal.includes(i))
   assert.equal(record.direction,horizontal.includes(i)?'从右向左':'自上而下')
   assert.equal(record.sign,expected[i])
-  if(i===48)assert.match(record.note,/宫灯.*「六」.*文献.*推定/)
+  if(i===48)assert.match(record.note,/乾隆撰句.*慈禧书写.*宫灯.*「六」.*无遮挡图版.*印框/)
   assert.ok(record.note&&record.reading.includes(expected[i]))
   assert.equal(boardLabel(t),t.inside?entry(id).name+' · '+expected[i]:expected[i])
   assert.equal(buttons[j].textContent,boardLabel(t))
@@ -82,6 +82,7 @@ for(const [j,t] of list.entries()){
     assert.ok(content.find(e=>e.href===url),expected[i]+' '+label)
   }
   const path={6:'s5fb36b5c36cf3',17:'1700619084192675',64:'s5e997a9a7deb1',10:'236494.html',11:'Shenwumen_Gate',36:'E44a-1',38:'E44a-2',39:'E44a-3',40:'E44b-2',43:'s5f6bffaf8767f',48:'d33f1a3a23c75ab445a5d8ff8a513499',51:'vpId=3702',52:'vpId=3702',53:'vpId=3702',54:'vpId=3861',55:'vpId=3864'}[i]
+  if(i===48)assert.ok(links.some(([,url])=>url.endsWith('/AK-Gugong-Bianer-Image-9-3-1.jpg')),'Missing Changchun lettering plate')
   if(path)assert.ok(links.some(([,url])=>url.includes(path)),expected[i]+' '+path)
 }
 buttons.at(-1).onclick()

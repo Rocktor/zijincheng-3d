@@ -1,3 +1,4 @@
+import {studyFront} from '../yangxingzhai.js'
 // Run from the project root with node tools/check-tablet-mounts.mjs
 import {readFileSync} from 'node:fs'
 import {strict as assert} from 'node:assert'
@@ -33,6 +34,17 @@ for(const a of list){
  assert.equal(title,label)
  for(const [inTable,inScene] of [[width,a.w],[height,a.h],[centre,a.y]]){
     assert.ok(Math.abs(inTable-inScene)<.00051,label+' disagrees with the published table')
+ }
+ if(i===64){
+    const {axes,level,eave}=studyFront
+    const mid=axes.length/2,bay=axes[mid]-axes[mid-1]
+    assert.equal(axes.length-1,5,'養性齋 central gallery')
+    assert.ok(a.y-a.h*mounts[i].drop>level+2&&a.y+a.h*mounts[i].rise<eave,'養性齋 hangs under the upper eaves')
+    assert.ok(a.w/bay>.25&&a.w/bay<.285,'養性齋 width relative to centre bay')
+ }
+ if(i===53){
+    assert.ok(Math.abs(a.w/(2.336*.251)-.83)<.05,'集福門 width relative to centre studs')
+    assert.ok(Math.abs(a.y-(3.053+.232)-.482)<.09,'集福門 location above centre studs')
  }
  let err=[],frame=[],normal=[]
  for(const [w,h] of [[1364,936],[390,844],[568,320]]){
@@ -92,3 +104,46 @@ for(const a of list){
 }
 console.log({probes,checkFrame,framePoints,failed})
 assert.deepEqual(failed,[])
+
+// The hall and reading views must use the same inlaid tablet. A lamp
+// on the centreline would mask 六 in one of the historical arrangements.
+if(!process.argv[2]||process.argv.slice(2).includes('48')){
+ const a=boards.find(t=>t.i===48)
+ assert.ok(a&&a.id===40)
+ let field=0,contour=0,highest=0
+ for(const slug of ['inside','motto']){
+   const idx=views(a.id).findIndex(row=>row[10]?.slug===slug)
+   assert.ok(idx>0)
+   for(const [w,h] of [[1364,936],[390,844],[568,320],[640,480]]){
+     const c=camera(aim(a.id,idx,w,h,world),w,h),v=world.visible(c)
+     const t=v.find(o=>o.geo.tablet?.i===a.i)
+     assert.ok(t,'长春宫 missing tablet')
+     const triangles=v.filter(o=>o.geo.id===40).reduce((n,o)=>n+o.data.length/21,0)
+     highest=Math.max(highest,triangles)
+     const [cx,cy]=project(c,a,0,0)
+     assert.ok(Math.abs(cx-w/2)<w*.02,'长春宫 tablet not on the central axis')
+     for(const u of [-.473,-.22,0,.22,.473])for(const v0 of [-.478,-.244,0,.244,.478]){
+       const [x,y,d]=project(c,a,u,v0),hit=raycast(c,v,x,y)
+       assert.equal(hit.part,'匾额 · 德洽六宮',[slug,w,u,v0,hit.part].join(' '))
+       assert.ok(Math.abs(hit.distance-d)<a.h*.12)
+       field++
+     }
+     const rim=new Map(),p=t.data,rest=v.filter(o=>o!==t)
+     for(let j=0;j<p.length;j+=7){
+       const [x,y,d]=c.project(p[j],p[j+1],p[j+2])
+       assert.ok(x>0&&x<w&&y>0&&y<h,slug+' cropped at '+w)
+       const dx=x-cx,dy=y-cy,key=Math.round(Math.atan2(dy,dx)*24/Math.PI)
+       const r=dx*dx+dy*dy
+       if(r>(rim.get(key)?.[3]||0))rim.set(key,[x,y,d,r])
+     }
+     assert.ok(rim.size>42)
+     for(const [x,y,d] of rim.values()){
+       const test=raycast(c,rest,x,y)
+       assert.ok(test.distance+.012>=d,slug+' covered by '+test.part+' at '+w)
+       contour++
+     }
+     world.evict(()=>{},75000000)
+   }
+ }
+ console.log('长春宫', {field,contour,highest})
+}

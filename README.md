@@ -10,11 +10,15 @@
 | --- | --- |
 | 对照匾心的大小和悬挂位置 | [乾清门](https://rocktor.github.io/zijincheng-3d/#qianqingmen/plaque) · [文华殿](https://rocktor.github.io/zijincheng-3d/#wenhua/plaque) · [文华门](https://rocktor.github.io/zijincheng-3d/#wenhuamen/plaque) |
 | 比较不同的题字与读序 | [中和殿](https://rocktor.github.io/zijincheng-3d/#zhonghe/plaque) · [坤宁宫](https://rocktor.github.io/zijincheng-3d/#kunning/plaque) · [神武门](https://rocktor.github.io/zijincheng-3d/#shenwu/plaque) · [北侧院名](https://rocktor.github.io/zijincheng-3d/#shenwu/2) · [德洽六宮](https://rocktor.github.io/zijincheng-3d/#changchun/motto) |
+| 从长春宫明间近看匾心 | [五扇竹画屏与宝座](https://rocktor.github.io/zijincheng-3d/#changchun/inside) · [德洽六宮](https://rocktor.github.io/zijincheng-3d/#changchun/motto) |
+| 比较两门与御花园的匾额 | [昭德门](https://rocktor.github.io/zijincheng-3d/#zhaode/plaque) · [贞度门](https://rocktor.github.io/zijincheng-3d/#zhendu/plaque) · [集福门](https://rocktor.github.io/zijincheng-3d/#shunzhenmen/jifu) · [养性斋二层](https://rocktor.github.io/zijincheng-3d/#yangxingzhai/1) |
 | 在养心殿座屏前读联 | [看全联](https://rocktor.github.io/zijincheng-3d/#yangxin/couplets) · [右幅「保泰常欽若」](https://rocktor.github.io/zijincheng-3d/#yangxin/rightleaf) · [左幅「調元益懋哉」](https://rocktor.github.io/zijincheng-3d/#yangxin/leftleaf) |
 
 打开一方匾后，点「匾目」可跳到其他题字，点左下题名可看释文、读序和来源。按 `/` 搜索时可用繁简字或常见异写，例如「羲和门」指向「熙和門」。68 方匾之外，另列神武门北侧院名。养心殿座屏两翼可直接点读，点「看全联」回到正面。
 
 [题字依据与重绘方法](docs/axis-ink.md) · [37 方外匾的尺度与挂点](docs/tablet-mounts.md) · [两翼与宁寿宫区](tools/east23.md) · [各宫门](tools/gates23.md)。沙盘依公开照片拟合，细部推绘与实物测量分开记录。可用 `npm run test:tablets` 验证字形、首屏、匾目、遮挡和点读。浏览器逐项检查可运行 `python3 tools/check-tablet-ui.py --all`，手机触屏检查加 `--phone`。
+
+长春宫明间按一组正面照片陈设，宫灯有不同挂法。本版取四字无遮挡、双灯分列的布置。「六」按可见笔迹重画，小方印只表现外圈，印文未核。竹石画、灯穗、羽扇、白鹤、座垫和案几均为独立几何或手绘纹样。夹墙进深与各件尺寸由照片推定。详见[故宫照片](https://img.dpm.org.cn/Uploads/Picture/dc/1454%5B1024%5D.jpg)与[匾心图版](https://www.antiquekeeper.ca/wp-content/uploads/2023/05/AK-Gugong-Bianer-Image-9-3-1.jpg)。
 
 ## 键盘游览
 
@@ -99,7 +103,11 @@ WebGL 只在更换已载入的纹理时保留一层缩小图。中和殿和保�
 
 ## 开始游览
 
-打开后先到太和殿。左上方的「飞檐细看」从屋脊上方看仙人和十只走兽，点名称放大，左右箭头沿着屋脊移动。在「选景」里可对准御路石龙，点「殿内」后可以查看金柱、宝座、楹联与藻井。点左下角标题可读当前构件的介绍。
+首次打开会在左下方简要介绍手势。操作画面、点关闭或等八秒后会收起。在这个浏览器中再次打开时，直接进入沙盘。禁用浏览器存储时，仅保证同一页内不会重复出现。右上角的「游览说明」收录键盘、触屏与鼠标操作，也说明模型的复原范围。地点与构件标注默认收起，点右上方的定位图标可开关。
+
+在安装了 Playwright 和 Chromium 的环境里，运行 `python3 tools/check-welcome.py` 可复查首次引导、回访、存储限制和标注开关。加 `--webgl` 检查 WebGL 路径，`CHROME` 可指定浏览器。直接进太和殿脊兽、走兽、垂兽或套兽时，首屏从单独的 `entry3h.bin` 读取同一段屋脊。普通首页不会请求这份几何。
+
+默认从太和殿开始。选「导览」里的「主题」可进入「各处飞檐」。在檐角点走兽放大，打开标注能看名称、沿脊逐只看。在「选景」里可对准御路石龙，点「殿内」后可以查看金柱、宝座、楹联与藻井。点左下角标题可读当前构件的介绍。
 
 [建筑核对录](survey.html)可以按地点或构件查到各处文献形制、全景可见、比例推定和未核范围。核对录是独立页面，游览时不预载全景或文献。
 
@@ -110,7 +118,7 @@ WebGL 只在更换已载入的纹理时保留一层缩小图。中和殿和保�
 
 - **建筑细看** 按构件分组。「各处飞檐」可在 53 处檐角间切换。太和殿还有垂兽、大吻、勾头滴水、斗栱、套兽和彩椽。选「丹陛」查看铜鹤、铜龟、日晷等六件陈设。去皇极门前的九龙壁可以点击龙身逐条近看。
 - **雨中寻龙** 提供 22 处台基排水观察点。以三大殿台基为主，另可去内廷、御花园与两翼宫院。下雨时在各院之间切换，落水会从当前场景的螭首口中流出。日景下可以观察石刻和出水口。
-- **红墙白雪** 选「下雪」后点左上方同名按钮，抵达乾清门旁。可带着雪景去御花园看连理柏，或到神武门看北面的题字。雨雪都能切换大小、暂停和播放。启用系统的「减少动态」时默认暂停。兼容模式只显示静态效果。
+- **红墙白雪** 在「导览」的「主题」中选择「红墙白雪」，抵达乾清门旁。可带着雪景去御花园看连理柏，或到神武门看北面的题字。雨雪都能切换大小、暂停和播放。启用系统的「减少动态」时默认暂停。兼容模式只显示静态效果。
 
 默认单指或鼠标拖动平移。用双指捏合，或将鼠标移到想看的部位后滚轮缩放。转动双指、右键拖动或按住 Shift 拖动可以旋转。点右侧“平移 / 旋转”可切换拖动方式，双击局部放大。点建筑或底部标题查看建筑志。部分地点有「标示高度」选项。右侧圆箭头复位当前镜头，全城按钮或 Home 键回到总览。按 H 隐藏和显示界面。游览说明里可以导出当前画面，图片保留底图数据署名。
 
@@ -200,7 +208,7 @@ WebGL 只在更换已载入的纹理时保留一层缩小图。中和殿和保�
 
 | 模块 | 用途 |
 | --- | --- |
-| tools/begin.mjs、arrival.mjs、first.mjs、compact.mjs、primers.mjs | 从同一个三维场景烘焙小体积入口包，首帧渲染与手势 |
+| tools/startup.mjs、begin.mjs、arrival.mjs、first.mjs、compact.mjs、primers.mjs | 从同一个三维场景烘焙小体积入口包，首帧渲染与手势 |
 | tools/survey.mjs、survey.html | 建筑核对录、逐条资料和实景机位，单独生成 |
 | deepgate.js、carvers.js、west.js、precinct.js | 宁寿门、慈宁门、门窗、踏跺及东西两处月台 |
 | east-throne.js、tools/east-carving.mjs | 皇极殿明间和经许可的装饰材质 |

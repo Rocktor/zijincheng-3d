@@ -8,16 +8,15 @@ body.loading #stage{visibility:hidden}body.loading.ready #stage{visibility:visib
 #first.direct{visibility:visible!important;will-change:transform}
 #arrival.cpu::after{display:none}
 #first:active{cursor:grabbing}
-#first:not([data-frame]),#first:not([data-frame])~aside{visibility:hidden}
+#first:not([data-frame]){visibility:hidden}
 #arrival{background:linear-gradient(#6986a8,#bcc7cf 42%,#938775 72%,#695e52)}
 body[data-approach=inside] #arrival{background:linear-gradient(#31211a,#684a30 57%,#37261f)}
 body[data-approach=snow] #arrival,body[data-approach=flurry] #arrival{background:linear-gradient(#98aabf,#e1e4e6 66%,#acb7c3)}
 body[data-approach=evening] #arrival{background:linear-gradient(#61576d,#d89363 61%,#755444)}
 #arrival::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#070f165f,transparent 21%,transparent 67%,#0c1010dc)}
-#arrival header,#arrival section,#arrival aside{position:absolute;left:clamp(24px,3.34vw,72px);letter-spacing:.14em;z-index:1;pointer-events:none;text-shadow:0 2px 6px #1c120e50}
+#arrival header,#arrival section{position:absolute;left:clamp(24px,3.34vw,72px);letter-spacing:.14em;z-index:1;pointer-events:none;text-shadow:0 2px 6px #1c120e50}
 #arrival header{top:max(28px,env(safe-area-inset-top));font:400 clamp(21px,2.7vw,39px) "Songti SC","STSong",serif}
 #arrival section{bottom:max(52px,env(safe-area-inset-bottom));font:400 clamp(29px,3.25vw,62px) "Songti SC","STSong",serif}
-#arrival aside{font:12px/1.5 system-ui,sans-serif;bottom:max(18px,env(safe-area-inset-bottom));letter-spacing:.05em}
 #arrival small{display:block;color:#f0d097;font:13px/1.5 system-ui,sans-serif;margin-bottom:5px}
 #arrival #resume{pointer-events:auto;color:inherit;background:#172524;border:1px solid #e0d1a4;padding:10px 16px;border-radius:20px;margin-bottom:10px}
 #earlyWalk{position:absolute;z-index:1;padding:0;box-sizing:border-box;display:flex;justify-content:center;align-items:center;bottom:calc(165px + var(--base));left:max(var(--side),env(safe-area-inset-left));pointer-events:auto;touch-action:none;user-select:none;color:#fff4df;cursor:move;width:116px;height:116px;border:1px solid #fff5d98a;border-radius:100%;background:radial-gradient(circle,#161a1933,#161a19a8);box-shadow:0 5px 20px #100c0526;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
@@ -33,7 +32,7 @@ body[data-approach=evening] #arrival{background:linear-gradient(#61576d,#d89363 
 @media(max-width:390px){#arrival{--side:12px}}
 @media(max-width:356px){#arrival{--side:9px}}
 #arrival #osm{position:absolute;right:3.3vw;bottom:16px;z-index:1;color:inherit;font:11px/18px system-ui;pointer-events:none}
-@media(max-width:600px){#arrival #osm{bottom:max(18px,env(safe-area-inset-bottom));font-size:9px}#arrival aside{font-size:11px;letter-spacing:0}}
+@media(max-width:600px){#arrival #osm{bottom:max(18px,env(safe-area-inset-bottom));font-size:9px}}
 #arrival #earlyGuide,#earlyMenu{font:15px/1.4 system-ui,sans-serif;letter-spacing:.04em}
 #arrival #earlyGuide{position:absolute;z-index:1;top:max(24px,env(safe-area-inset-top));right:max(22px,env(safe-area-inset-right));height:44px;padding:0 18px;color:#fff3df;background:#201c19d9;border:1px solid #fff1cc7a;border-radius:24px;cursor:pointer}
 #arrival #earlyGuide[hidden],#earlyMenu [hidden]{display:none}
@@ -50,7 +49,10 @@ body[data-approach=evening] #arrival{background:linear-gradient(#61576d,#d89363 
 #earlyMenu #earlyPlaces button{font-size:14px;padding:3px 1px;scroll-snap-align:start}
 @media(max-height:705px) and (min-height:521px){#earlyMenu #earlyPlaces{max-height:191px}}
 @media(max-height:520px){#earlyMenu[open]{display:grid;width:min(786px,95vw);grid-template-columns:43% 1fr;column-gap:14px;padding:9px 12px;max-height:95dvh}#earlyMenu #earlyPlaces{grid-column:2;grid-row:1 / span 4;margin:0;max-height:min(68vh,240px)}#earlyMenu input{align-self:start}#arrival #earlyGuide{top:12px}}
-@media(prefers-reduced-motion:reduce){#arrival{transition-duration:.1s}}</style>
+@media(prefers-reduced-motion:reduce){#arrival{transition-duration:.1s}}#welcome{position:fixed;z-index:301;left:max(3.34vw,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));color:#fff8eb;font:14px system-ui;text-shadow:0 1px 4px #171309;white-space:nowrap}
+#welcome button{display:inline-block;background:none;border:none;color:inherit;width:36px;height:36px;font:19px system-ui;vertical-align:middle;cursor:pointer}
+@media(max-width:600px),(max-height:520px){#welcome{font-size:11px;bottom:max(3px,env(safe-area-inset-bottom))}}
+</style>
 <div id="arrival">
   <canvas id="first" tabindex="0" aria-label="故宫三维预览，拖动平移，右拖旋转，双指或滚轮缩放"></canvas>
   <button id="earlyWalk" type="button" hidden aria-label="推摇杆行走，也可使用 WASD 键"><svg viewBox="0 0 100 100" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="m44 13 6-6 6 6m-12 74 6 6 6-6M13 44l-6 6 6 6m74-12 6 6-6 6"/></svg><i></i></button>
@@ -64,8 +66,8 @@ body[data-approach=evening] #arrival{background:linear-gradient(#61576d,#d89363 
   </dialog>
   <header>紫禁城</header>
   <section><button id="resume" hidden>重新连接</button><small id="quality" aria-live="polite">正在准备三维场景</small><span id="subject"></span></section>
-  <aside>拖动平移 · 双指或滚轮缩放</aside>
   <span id="osm">© OpenStreetMap contributors</span>
 </div>
+<aside id="welcome" hidden><span></span><button aria-label="关闭新手引导">×</button></aside>
 <script>__BOOT__</script>
 <!-- fast-close -->

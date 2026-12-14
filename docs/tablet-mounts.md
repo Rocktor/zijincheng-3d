@@ -5,7 +5,7 @@
 - **实测**　没有一方使用实物匾额的测绘尺寸。门楼柱脚、上下檐或城台的实测值只约束其所属结构。
 - **目视与图上读数**　可见楼层、挂面、梁枋、脚与门簪的先后关系来自照片或院方全景。像素为所见画面的近似读数，不同机位不能直接相除。全景目视项为同批协作校对记录，保留原机位链接。照片仅作校对，本表不附图像副本。
 - **推定**　各匾心宽高、挂点和悬挑量按图面关系拟入现有沙盘，悬挂角度、木厚与支承方式也属估计。三位小数只方便核对代码。
-- **未核**　被遮挡的完整上缘、木构背面和真实装配均未核定。集福门缺单独定尺图，养性斋挂层暂存疑。昭德、贞度两门可见外檐红柱与墙边柱的归属尚不清楚，保留原有柱网。
+- **未核**　被遮挡的完整上缘、木构背面和真实装配均未核定。昭德、贞度两门可见外檐红柱与墙边柱的归属尚不清楚，保留原有柱网。
 
 ## 三处优先校正
 
@@ -29,8 +29,8 @@
 |21 皇極殿|1.139 × 1.608|12.514|1.97|隔着下檐仰视 [院图1](https://img.dpm.org.cn/Uploads/Picture/2020/07/03/s5efef346e4a8b.jpg) · [院图2](https://img.dpm.org.cn/Uploads/Picture/2020/07/03/s5efef346ebbd8.jpg)|夹在两檐之间，金色透雕。额心投影宽约为下层明间的 16%，云头约为额心宽的两倍。|
 |22 寧壽宮|0.879 × 1.187|7.323|2.19|明间正视 [院图1](https://img.dpm.org.cn/Uploads/Picture/2020/07/03/s5efef763d2b82.jpg) · [院图2](https://img.dpm.org.cn/Uploads/Picture/2020/07/03/s5efef763da141.jpg)|匾在明间中窗上方，蓝面宽约占明间 12%，宽高比约 0.74。侧门不参与定位。|
 |23 奉先殿|1.229 × 1.721|12.535|2.43|远近两幅 [院图1](https://img.dpm.org.cn/Uploads/Picture/2021/11/01/s617f4ed042f53.jpg) · [院图2](https://img.dpm.org.cn/Uploads/Picture/2021/11/01/s617f4ed051855.jpg)|金框略向前倾，云头宽约为额心宽的 2.4 倍，蓝面投影宽约占下层明间 16%。前后错层使比值有偏差。|
-|24 昭德門|1.448 × 1.993|6.438|1.57|院方全景目视 [院图2](https://img.dpm.org.cn/Uploads/Picture/2020/04/16/s5e980c2a4da38.jpg) · [院方全景](https://pano.dpm.org.cn/#/panorama?regionId=20&secondAreaId=8&vpId=2054758552113614848&sphPicId=2054726937421385745)|上字被前枋挡住，德字和門字及四簪可见。净蓝地约为门簪直径的 6.5 倍。上字净空、后楣深度及柱网未核。|
-|25 貞度門|1.373 × 1.836|6.492|1.61|院方全景目视 [院图2](https://img.dpm.org.cn/Uploads/Picture/2020/04/16/s5e980c2a4da38.jpg) · [院方全景](https://pano.dpm.org.cn/#/panorama?regionId=20&secondAreaId=11&vpId=2054750955662839808&sphPicId=2054726937484300302) · [知识服务](https://gj.bpglunyang.com/home/dscesbuild/detail.html?id=443)|上字被前枋挡住，度字、門字与额底留白可见。另用远景核檐下位置。门楣位置按可见柱高推定，侧柱归属未核。|
+|24 昭德門|1.448 × 2.180|6.410|1.41|院方全景目视 [院图2](https://img.dpm.org.cn/Uploads/Picture/2020/04/16/s5e980c2a4da38.jpg) · [院方全景](https://pano.dpm.org.cn/#/panorama?regionId=20&secondAreaId=8&vpId=2054758552113614848&sphPicId=2054726937421385745)|[近照右幅](https://k.sina.cn/article_7521869811_1c0569ff300100yy0h.html)见「昭」与上框。蓝地上、下宽约 117、107 像素，高约 170 像素。内两簪中心距约 56 像素，簪心低于蓝地下缘约 16 像素。两侧裁切，最外端推定。|
+|25 貞度門|1.373 × 2.000|6.445|1.27|院方全景目视 [院图2](https://img.dpm.org.cn/Uploads/Picture/2020/04/16/s5e980c2a4da38.jpg) · [院方全景](https://pano.dpm.org.cn/#/panorama?regionId=20&secondAreaId=11&vpId=2054750955662839808&sphPicId=2054726937484300302) · [知识服务](https://gj.bpglunyang.com/home/dscesbuild/detail.html?id=443)|[近照左幅](https://k.sina.cn/article_7521869811_1c0569ff300100yy0h.html)见「貞」与上框。蓝地上、下宽约 125、116 像素，高约 176 像素。内两簪中心距约 61 像素，簪心低于蓝地下缘约 16 像素。左、下缘裁切，末端推定。|
 |26 景運門|0.757 × 1.076|6.581|2.38|正视及局部 [院图1](https://img.dpm.org.cn/Uploads/Picture/dc/3906%5B1024%5D.jpg) · [院图2](https://img.dpm.org.cn/Uploads/Picture/dc/3907%5B1024%5D.jpg)|挂在后部两道彩枋间的红门楣上，簪座低于两脚，蓝面宽高比约 0.70。具体进深推定。|
 |28 協和門|0.913 × 1.147|7.228|1.79|内外立面 [院图1](https://img.dpm.org.cn/Uploads/Picture/2020/04/20/s5e9d4981afba5.jpg) · [院图2](https://img.dpm.org.cn/Uploads/Picture/2020/04/20/s5e9d499d44c0e.jpg) · [院图3](https://img.dpm.org.cn/Uploads/Picture/2020/04/20/s5e9d49bdcb60f.jpg)|前檐后方，单列蓝面宽高比约 0.79，下缘对内侧门簪。|
 |29 熙和門|0.891 × 1.153|7.270|1.82|内外立面 [院图1](https://img.dpm.org.cn/Uploads/Picture/2020/04/20/s5e9d4bf591346.jpg) · [院图2](https://img.dpm.org.cn/Uploads/Picture/2020/04/20/s5e9d4c11ebd8b.jpg) · [院图3](https://img.dpm.org.cn/Uploads/Picture/2020/04/20/s5e9d4c2ac3336.jpg)|从有匾一侧观察，蓝面宽高比约 0.77。门簪与下缘在前枋后方。|
@@ -42,7 +42,7 @@
 |49 寧壽門|0.749 × 1.096|5.635|2.37|远景与独立局部 [院图1](https://img.dpm.org.cn/Uploads/Picture/dc/1628%5B1024%5D.jpg) · [局部](https://sucai.redocn.com/yishuwenhua_7304679.html)|金色雕框，两脚在门簪上方。近照蓝面宽高比约 0.69，外展宽约为额心的 2.37 倍。|
 |51 承光門|0.704 × 0.796|4.514|2.02|低分辨率正面 [知识服务](https://gj.bpglunyang.com/home/dscesbuild/detail.html?id=389)|蓝面宽约为门口的四分之一，较两侧小门的额心高。位置对准内两簪，悬挑距离推定。|
 |52 延和門|0.514 × 0.581|3.785|1.92|低分辨率正面 [知识服务](https://gj.bpglunyang.com/home/dscesbuild/detail.html?id=414)|横枋上方，门簪和檐下暗影可见。以门口与门簪间距作比例参照，净边宽度未核。|
-|53 集福門|0.506 × 0.582|3.785|1.77|独立尺寸未核 [院方全景](https://pano.dpm.org.cn/#/panorama?regionId=63&secondAreaId=2013438839891005440&vpId=3702&sphPicId=1943343854551945216)|该链接指向所属院落。保留既有蓝面，垂脚和进深参考相邻延和门。缺单独可定尺的正面图。|
+|53 集福門|0.488 × 0.442|3.767|1.82|西侧正面 [院图第 2 幅](https://www.dpm.org.cn/explore/building/236543.html) · [实拍](https://commons.wikimedia.org/wiki/File:China-beijing-forbidden-city-P1000256.jpg) · [院方全景](https://pano.dpm.org.cn/#/panorama?regionId=63&secondAreaId=2013438839891005440&vpId=3702&sphPicId=1943343854551945216)|院图原幅蓝面约 170 × 152 像素，内两簪距约 203，门洞约 728。实拍约 137 × 126、166、590。两图蓝面宽约为门洞的 23%。按本门模型内两簪距 0.586 拟合，匾心高出簪心约 0.482。透视和前后错位使宽高估计各有约 0.03 模型米误差，进深和倾角未核。|
 |54 本仁殿|0.543 × 0.681|5.210|1.86|院方全景目视 [院方全景](https://pano.dpm.org.cn/#/panorama?regionId=40&secondAreaId=2053684802282688512&vpId=3861&sphPicId=1943376246276739072)|可见蓝面约 155 乘 196 像素，宽高比约 0.79。柱轴间距缺量测，按成对配殿估算。|
 |55 集義殿|0.529 × 0.669|5.210|1.83|院方全景目视 [院方全景](https://pano.dpm.org.cn/#/panorama?regionId=40&secondAreaId=2053684802286882817&vpId=3864&sphPicId=1943376876026318848)|蓝面约 170 乘 215 像素。另一机位匾宽约 31 像素，柱中距约 288 像素，约占 11%。|
 |56 摛藻堂|0.440 × 0.559|3.943|2.03|书店门口正视 [院图1](https://img.dpm.org.cn/Uploads/Picture/2020/04/16/s5e980a146322f.jpg)|小蓝匾高于现代书店横招。额心约占明间宽 11%，宽高比约 0.79。|
@@ -53,7 +53,7 @@
 |61 四神祠|0.314 × 0.395|3.033|1.91|前廊局部 [院图1](https://img.dpm.org.cn/Uploads/Picture/2020/04/17/s5e9988cb9778c.jpg) · [院图2](https://img.dpm.org.cn/Uploads/Picture/2020/04/17/s5e9988cb9a7bb.jpg)|小蓝匾在红门口前、外枋后，宽高比约 0.79。挂高受外廊梁底约束。|
 |62 延暉閣|0.227 × 0.345|10.678|2.52|上层立面 [院图1](https://img.dpm.org.cn/Uploads/Picture/2020/04/17/s5e998976b7450.jpg) · [院图2](https://img.dpm.org.cn/Uploads/Picture/2020/04/17/s5e998976ba276.jpg)|上层栏杆及其上部檐下有小额，宽度约占上层明间的二十分之一。由下层移到上层，栏杆与额底间距按照片推定。|
 |63 絳雪軒|0.472 × 0.721|3.667|2.16|廊下斜视 [院图2](https://img.dpm.org.cn/Uploads/Picture/dc/2607%5B1024%5D.jpg) · [院图6](https://img.dpm.org.cn/Uploads/Picture/2020/11/19/s5fb6512f54d58.jpg)|蓝面宽高比约 0.65，悬在外廊梁后，前倾与退距按现有柱架估算。|
-|64 養性齋|1.405 × 0.555|3.910|1.45|横额局部 [院图1](https://img.dpm.org.cn/Uploads/Picture/2020/04/17/s5e997a9a7ab57.jpg) · [院图2](https://img.dpm.org.cn/Uploads/Picture/2020/04/17/s5e997a9a7deb1.jpg)|横额宽高比约 2.53，外框约为额心宽的 1.45 倍。现有摆位暂留，所在层次和悬挑量未独立核定。|
+|64 養性齋|0.871 × 0.344|7.845|1.45|正面与局部 [院图1](https://img.dpm.org.cn/Uploads/Picture/2020/04/17/s5e997a9a7ab57.jpg) · [院图2](https://img.dpm.org.cn/Uploads/Picture/2020/04/17/s5e997a9a7deb1.jpg) · [全楼正面](https://ak-d.tripcdn.com/images/0EQ0112000sbk7wde26E1.jpg?proc=source%2Ftrip) · [另一侧](https://1.bp.blogspot.com/-R8suj69AkVc/W5yRinKCggI/AAAAAAAAMK0/LnNkxjyAuXQHSST8o3MNq9g50R7oJAe-wCLcBGAs/s1600/received_2247940985529579.jpeg)|二层明间外檐下。正面图上蓝心宽约 59 像素，左右两柱轴距约 220 像素，匾心约占明间的 27%。按 3.25 模型米拟合。宽高比取院图 2 的 2.53。两翼开间、栏杆与瓦当按现场照片关系示意，柱距及匾高未实测。|
 
 ## 修改和验证
 

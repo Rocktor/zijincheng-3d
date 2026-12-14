@@ -576,6 +576,56 @@ function springCeiling(id,rows,ids,known){
   save(id+'c',encode([drum,bars,world.mesh(dragon,0).data],base,false,0,false,1024,null,true))
   for(let k of ['ceiling','twin','well','pearl'])known[ids[k]]='c'
 }
+// Compress the eaves only at build time. Merge nearby samples per animal,
+// retaining the individual outlines and original face winding.
+// The high-resolution view restores smaller details when ready.
+function openingSculpture(data,spacing){
+  const grid=new Map(),corners=[]
+  for(let j=0;j<data.length;j+=7){
+    const key=[0,1,2].map(k=>round(data[j+k]/spacing)).join(',')
+    let cell=grid.get(key)
+    if(!cell)grid.set(key,cell={id:grid.size,p:[0,0,0],n:0})
+    for(let k=0;k<3;k++)cell.p[k]+=data[j+k]
+    cell.n++
+    corners.push(cell)
+  }
+  for(const v of grid.values())v.p=v.p.map(a=>a/v.n)
+  const out=new Float32Array(data.length),dst=new Uint32Array(out.buffer)
+  const src=new Uint32Array(data.buffer,data.byteOffset,data.length),seen=new Set()
+  let n=0
+  for(let i=0;i<corners.length;i+=3){
+    const ids=[corners[i].id,corners[i+1].id,corners[i+2].id].sort((a,b)=>a-b)
+    if(ids[0]===ids[1]||ids[1]===ids[2])continue
+    const key=ids.join(',')
+    if(seen.has(key))continue
+    seen.add(key)
+    for(let j=i;j<i+3;j++){
+      out.set(corners[j].p,n)
+      // Glazed clay is tinted in the mesh. No atlas coordinates needed.
+      dst[n+5]=src[7*j+5]
+      dst[n+6]=src[7*j+6]
+      n+=7
+    }
+  }
+  return out.subarray(0,n)
+}
+function taiheRidge(rows,members,known){
+  const hall=members.find(o=>o.name==='太和殿'),main=world.mesh(hall,1),upper=world.mesh(hall,2)
+  const focus=rows[3].slice(1,4)
+  const corner=upper.pieces.filter(p=>p.y>focus[1]-2.5&&p.x<focus[0]+5.9&&p.z>focus[2]-5.9)
+  const figures=corner.filter(p=>p.name==='檐角走兽')
+  if(figures.length!==11)throw Error('Taihe roof figures missing')
+  const platform=members.find(o=>o.name==='三台')
+  const sets=[pavilionLayer(main.data,(m,x,y,z)=>y>21&&x<0&&z>78)]
+  if(platform)sets.push(world.mesh(platform,0).data)
+  for(const p of corner){
+    if(p.name==='檐角走兽')sets.push(openingSculpture(world.mesh(p,1).data,.056))
+    if(p.name==='垂兽'||p.name==='套兽')sets.push(openingSculpture(world.mesh(p,1).data,.071))
+    if(p.name==='飞椽与檐椽'||p.name==='勾头与滴水')sets.push(world.mesh(p,0).data)
+  }
+  save('3h',encode(sets,focus,false,0,false,256))
+  for(const i of [3,14,15,19])known[i]='h'
+}
 function subjects(id,rows,members,ids){
   const known={}
   if(id===44&&ids.cypress){
@@ -661,6 +711,7 @@ function subjects(id,rows,members,ids){
   }
   statues(id,rows,members,ids,known)
   if(id===47&&ids.fold)known[ids.fold]=known[ids.male]
+  if(id===3)taiheRidge(rows,members,known)
   if(id===3)Object.assign(known,{24:'d',[ids.eastgold]:'d',[ids.scales]:'c',[ids.talon]:'c',[ids.plinth]:'f'})
   const variants=[
     ['a',['tripod','smokewindow','leg','ear','pedestal','chasing'],/^天一门青铜香炉$/],
@@ -761,7 +812,7 @@ for(const p of landmarks){
       indoorViews.push(i);inside ||= v
     }
     if(slug||id===35||
-       id===3&&[1,2,4,21,22,23,24,25,26].includes(i)||[0,1,2,4,5,7,8,9,11].includes(id)&&i===1||id===44&&i===1||slug==='lion'){
+       id===3&&[1,2,3,4,14,15,19,21,22,23,24,25,26].includes(i)||[0,1,2,4,5,7,8,9,11].includes(id)&&i===1||id===44&&i===1||slug==='lion'){
       keys[i]=row(v)
       if(slug)ids[slug]=i
     }
@@ -871,6 +922,8 @@ const args=['--yes','esbuild@0.25.12','--format=iife','--target=es2020','--minif
 const packed=run(process.platform==='win32'?'npx.cmd':'npx',[...args,'--bundle'],{input:script,encoding:'utf8',maxBuffer:2048000})
 const early=run(process.platform==='win32'?'npx.cmd':'npx',args,{input:loader,encoding:'utf8'}).trim()
 const embed=packed.trim()
-const html=read('index.html','utf8').replace(/<!-- fast-open -->[\s\S]*?<!-- fast-close -->/,()=>read(home+'arrival.html','utf8').trim().replace('__ROUTE__',()=>early).replace('__BOOT__',()=>embed))
+const retry=run(process.platform==='win32'?'npx.cmd':'npx',args,{input:read(home+'startup.mjs','utf8'),encoding:'utf8'}).trim()
+const page=read('index.html','utf8').replace(/<script>[\s\S]*?<\/script>/,()=>'<script>'+retry+'</script>')
+const html=page.replace(/<!-- fast-open -->[\s\S]*?<!-- fast-close -->/,()=>read(home+'arrival.html','utf8').trim().replace('__ROUTE__',()=>early).replace('__BOOT__',()=>embed))
 write('index.html',html)
 console.log('First view packs:',Object.keys(hashes).length,'combined',round(total/1024),'KiB. Requests use a single pack.')

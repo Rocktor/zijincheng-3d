@@ -94,7 +94,6 @@ function mountIcons(){
     outer:['next','朝檐角看'],inner:['prev','朝正脊看'],
     day:['sun','日景',true],evening:['sunset','夕照',true],rain:['rain','下雨',true],snow:['snow','下雪',true],
     tags:['pin','建筑标注'],help:['info','操作与资料'],immerse:['hide','隐藏界面'],restore:['show','显示界面'],
-    toRain:['drop'],toSnow:['snow','看乾清门旁的红墙白雪','红墙白雪'],toRoof:['eave','飞檐细看',true],
     in:['plus','放大'],out:['minus','缩小'],dragMode:['pan','拖动方式','平移'],
     recenter:['reset','当前视角复位'],home:['city','全景复位','全城'],
     previous:['prev','上一站'],route:['map','打开导览','导览'],next:['next','下一站']
@@ -368,7 +367,7 @@ export class Interface{
     $('dragMode').onclick=()=>{
       if(api.pov())return
       api.setPanFirst?.(!(api.panFirst?.()??true))
-      this.syncMode(true)
+      this.syncMode()
     }
     $('outer').onclick=()=>this.identify(-1)
     $('inner').onclick=()=>this.identify(1)
@@ -381,14 +380,11 @@ export class Interface{
     $('tags').onclick=()=>{this.showLabels=!this.showPins;this.setTags(this.showLabels)}
     $('route').onclick=()=>this.guide()
     $('details').onclick=()=>this.details()
-    $('toRain').onclick=()=>this.rainTour()
-    $('toSnow').onclick=()=>this.go(6,4)
-    $('toRoof').onclick=()=>this.go(this.id,roofIndex(this.id))
     $('flow').onclick=()=>api.flow()
     $('waterPlay').onclick=()=>{api.toggleWater();this.conditions()}
     $('previous').onclick=()=>this.step(-1)
     $('next').onclick=()=>this.step(1)
-    $('help').onclick=$('credits').onclick=()=>this.help()
+    $('help').onclick=()=>this.help()
     $('immerse').onclick=$('restore').onclick=()=>this.immerse(!this.immersed)
     $('close').onclick=()=>this.close()
     $('panel').addEventListener('click',e=>{if(e.target===$('panel'))this.close()})
@@ -546,7 +542,6 @@ export class Interface{
     const q=subject(id,idx)
     const intimate=!walk&&(q?.kind==='plaque'||q?.kind==='room'||q?.a?.inside||id===3&&idx>=23&&idx<=26||id===11&&idx===2)
     $('interface').classList.toggle('interior',!!intimate)
-    const focused=!!q||id===3&&idx>=21||id===35&&idx>=2
     const jet=!walk&&id===54&&['jet','basin','mouth','relief'].includes(q?.slug)
     const flow=$('flow'),play=$('waterPlay')
     $('weatherBar').hidden=!(storm||jet&&!api.software())
@@ -560,16 +555,8 @@ export class Interface{
     play.hidden=!!api.software()
     play.title=play.textContent+(jet&&!storm?'水法':snow?'下雪':'下雨')+'动画'
     play.setAttribute('aria-label',play.title)
-    const mayDrain=rainStops.includes(id)
-    const list=rain&&(spout||!mayDrain)
-    $('toRain').hidden=walk||snow||focused||rain&&spout||!(rain||id===3&&idx<2||spout)
-    $('rainLabel').textContent=list?'雨中寻龙':id===3?'千龙吐水':id===50?'池壁出水':'螭首吐水'
-    $('toRain').title=list?'选一处看排水':'切到雨景，近看'+shortName(id)+'出水'
-    $('toSnow').hidden=!snow||walk||focused||id===6&&idx===4
-    $('toRoof').hidden=storm||walk||!roofStops.includes(id)||idx!==0&&!(id===3&&idx===1)
     if(spout){
       $('name').textContent=id===50?'池壁石蟠首':rain?(id===3?'千龙吐水':'螭首吐水'):'排水螭首'
-      this.contextHint=rain?'在右上角切换雨量，看水势变化':'切换到下雨，看石雕水口如何排水'
     }
     if(id===6&&idx===4){
       $('name').textContent=snow?'红墙白雪':'宫墙'
@@ -585,11 +572,10 @@ export class Interface{
     const title=(snow?'雪中':rain?'雨中':sky==='evening'?'夕照':'')+place+(suffix?' · '+suffix:'')+' · 紫禁城中轴入画'
     if(document.title!==title)document.title=title
   }
-  syncMode(changed=false){
+  syncMode(){
     const mode=$('dragMode'),walk=this.api.pov()
     mode.hidden=walk
     if(walk)return
-    const mobile=matchMedia('(pointer:coarse)').matches
     const pan=this.api.panFirst?.()??true
     const current=pan?'平移':'旋转',alternate=pan?'旋转':'平移'
     mode.querySelector('use').setAttribute('href','#ico-'+(pan?'pan':'orbit'))
@@ -597,29 +583,16 @@ export class Interface{
     mode.title='当前拖动'+current+'，点此切换为'+alternate
     mode.setAttribute('aria-label',mode.title)
     mode.setAttribute('aria-pressed',String(!pan))
-    const gesture=mobile?'单指'+current+' · 双指缩放和旋转':
-      pan?'拖动平移 · 右键旋转 · 滚轮对准缩放':'拖动旋转 · 点“旋转”切回平移'
-    const hint=mobile?gesture:pan?'拖动平移 · 右键旋转 · W/S 缩放 · A/D 左右移':'拖动旋转 · W/S 缩放 · A/D 左右移'
-    $('hint').textContent=changed?gesture:this.contextHint||hint
-    if(changed&&getComputedStyle($('hint')).display==='none')this.tip(gesture,1850)
-  }
-  tip(message,time){
-    this.tipMessage=message
-    notice(message,time)
   }
   label(id,idx){
     const p=entry(id),api=this.api,walk=api.pov(),choices=views(id)
-    if($('notice').textContent===this.tipMessage)$('notice').hidden=true
-    const wasWalking=this.walking
-    this.id=id;this.idx=idx;this.measure=this.measureNext===id;this.measureNext=null;this.walking=walk
+    this.id=id;this.idx=idx;this.measure=this.measureNext===id;this.measureNext=null
     this.figure=0;this.magnified=false
     $('procession').hidden=true
     for(const e of this.exhibitTags)e.hidden=true
     $('ruler').hidden=true
     $('walkPad').hidden=!walk
     const mobile=matchMedia('(pointer:coarse)').matches
-    this.contextHint=''
-    if(walk)$('hint').textContent=mobile?'推摇杆行走 · 单指环顾':'WASD 行走 · ← → 转身 · Shift 加速'
     const main=neighbours(id,walk)
     const title=(name,zone,count)=>{
       $('name').textContent=name
@@ -679,10 +652,6 @@ export class Interface{
       const first=add('回到起点',()=>this.go(id,'walk'))
       first.insertAdjacentHTML('afterbegin',icon('reset'))
       add('换起点',()=>this.guide())
-      if((mobile||innerWidth<890)&&!wasWalking&&!this.walkHint){
-        this.tip('推摇杆行走，拖动画面看四周',2400)
-        this.walkHint=true
-      }
     }else if(id<0){
       choices.forEach(([t],j)=>visit(t,j))
       add('从午门出发',()=>this.go(route[0].id),null,'stroll')
@@ -703,7 +672,6 @@ export class Interface{
         }
         byKey('看匾','motto')
         explore()
-        this.contextHint='面向御座，从右幅读到左幅'
       }else{
         const turn=(caption,dir)=>{
           const leaf=leaves[(n+dir+leaves.length)%leaves.length]
@@ -718,7 +686,6 @@ export class Interface{
         const info=add('释文',()=>this.details())
         info.title='读'+q.title+'的释文与来源'
         info.setAttribute('aria-haspopup','dialog')
-        this.contextHint='先右后左 · 点“释文”看题字与出处'
       }
     }else if(throneStudy(id,q)){
       title(q.title,p.name,'明间')
@@ -738,28 +705,23 @@ export class Interface{
         const n=list.indexOf(a)
         if(n>=0)$('counter').textContent='匾额 '+progress(n,list.length)
         stepping(list,n,e=>this.go(e.id,detailIndex(e.id,tabletKey(e))),()=>add('匾目',()=>this.album()),'匾')
-        this.contextHint=tabletRecord(a).direction+'读 · 点匾名看释文和出处'
         if(a.inside){
           const door=byKey('进殿','inside')
           if(door&&reading(id)){
             if(id===19){
               byKey('屏联','couplets')
-              this.contextHint='点座屏的任一侧近看御笔'
             }else{
               door.title='进明间看楹联和御座'
-              this.contextHint='点“进殿”看楹联和御座'
             }
           }
         }
         else if(a.i===11)visit('院名',2)
         else byKey('内匾','motto')
       }else if(kind==='room'){
-        if(reading(id)){
-          byKey(id===19?'屏联':'楹联','couplets')
-          if(detailIndex(id,'screens')>=0)byKey('御座','screens')
-          else byKey('看匾','motto')
-          add('殿目',()=>this.album('room'))
-        }else stepping(roomsInTour,roomsInTour.indexOf(id),k=>this.go(k,detailIndex(k,'inside')),()=>add('殿目',()=>this.album('room')),'殿')
+        if(reading(id))byKey(id===19?'屏联':'楹联','couplets')
+        if(detailIndex(id,'screens')>=0)byKey('御座','screens')
+        else byKey('看匾','motto')
+        add('殿目',()=>this.album('room'))
         explore()
       }else if(kind==='lion'){
         const set=['lion','cub','face','male','ball'].map(k=>detailIndex(id,k)).filter(k=>k>=0)
@@ -790,7 +752,6 @@ export class Interface{
       up()
       stepping(list,idx-2,i=>this.go(id,i),()=>explore(),'龙')
       visit('正龙',choices.findIndex(v=>v[0]==='正龙'))
-      this.contextHint='点龙身切换 · 点名称看介绍'
     }else if(rain){
       title('排水螭首',shortName(id)+(id===50?' · 池壁':' · 台基'),'排水')
       up()
@@ -809,7 +770,6 @@ export class Interface{
         stepping(roofStops,roofStops.indexOf(id),i=>this.go(i,roofIndex(i)),()=>add('各处飞檐',()=>this.corners()))
         explore()
       }
-      if(roof)this.contextHint='点兽名放大 · 两侧箭头逐一看'
     }else if(exhibit){
       title(exhibit[0],p.name,'丹陛')
       up()
@@ -834,12 +794,10 @@ export class Interface{
       visit(choices[0][0],0)
       if(id===35){
         visit('侧看',1);add('逐龙',()=>this.go(id,2))
-        this.contextHint='点龙身逐条近看 · 点名称看介绍'
       }else if(id===11&&idx===2){
         title('故宫博物院','神武门北面','院名')
         byKey('门名','plaque')
         add('匾目',()=>this.album())
-        this.contextHint='院名从左向右读 · 门名在上方城楼'
       }else if(id===10){
         if(idx===4)title('人字柏','天一门内','御花园')
         else if(idx)title(choices[idx][0],p.name,'园中')
@@ -879,7 +837,7 @@ export class Interface{
     const key=walk?'walk':idx
     const caption=name===p.name?(walk?'漫游':idx?choices[idx][0]:''):name
     this.recent=[{id,i:key,title:caption?p.name+' · '+caption:p.name},...this.recent.filter(r=>r.id!==id||r.i!==key)].slice(0,6)
-    this.setTags(this.showLabels!==false&&(roof||id===3&&idx===4||id===-1||this.showLabels===true&&!idx&&!walk))
+    this.setTags(!!this.showLabels&&!walk&&(roof||id===3&&idx===4||!idx))
   }
   frame(cam){
     if(!cam)return
@@ -920,7 +878,7 @@ export class Interface{
     else this.api.overlay()
   }
   pointToFigure(cam,x,y){
-    if(!ridgeView(this.id,this.idx)||this.immersed||!this.showPins||cam.span>26)return false
+    if(!ridgeView(this.id,this.idx)||this.immersed||cam.span>26)return false
     const marks=this.api.markers()
     if(!marks?.length)return false
     let best=-1,d=0
@@ -930,7 +888,7 @@ export class Interface{
       if(z>0&&r<Math.max(23,.36*cam.focal/z)&&(best<0||r<d)){best=i;d=r}
     }
     if(best<0)return false
-    this.identify(best-this.figure,this.magnified||best===this.figure)
+    this.identify(best-this.figure,!this.showPins||this.magnified||best===this.figure)
     return true
   }
   drawFigure(cam){
@@ -947,11 +905,10 @@ export class Interface{
     const topTools=box(document.querySelector('.tools'))
     const orbit=box(document.querySelector('.orbit'))
     const weather=box($('weatherBar'))
-    const upper=[$('toRoof'),$('toSnow'),$('toRain')].filter(e=>!e.hidden).map(box)
-    const x1=Math.max(5,...upper.map(b=>b.right))+half+6
+    const x1=half+11
     const x2=Math.min(weather.width?weather.left:cam.w-5,orbit.left)-half-6
     const ceiling=Math.max(topTools.bottom,box($('brand')).bottom)+height+7
-    const below=Math.max(ceiling,weather.bottom+height+7,...upper.map(b=>b.bottom+height+7))
+    const below=Math.max(ceiling,weather.bottom+height+7)
     const panelY=box(document.querySelector('.console')).top-8
     const edge=top>orbit.top-3&&top<orbit.bottom+height+3?orbit.left-7:cam.w-8
     const mid=Math.max(half+8,Math.min(edge-half,X))
@@ -1013,7 +970,7 @@ export class Interface{
   }
   corners(){
     const b=this.panel('各处飞檐','沿着屋脊 · '+roofStops.length+' 处','album')
-    b.append(el('p','','点走兽上方的名称放大，两侧箭头逐只看。切换宫殿可选“上一处”或“下一处”。'))
+    b.append(el('p','','点走兽放大。打开右上角的标注，可看名称、用箭头逐只切换。'))
     const groups=groupBy(roofStops,id=>districtOf(entry(id)))
     for(const key of new Set([...districtOrder,...groups.keys()])){
       if(!groups.has(key))continue
@@ -1579,7 +1536,7 @@ export class Interface{
         '檐口上下两排椽头，一方一圆。上排飞椽挑得远，方头绘有金色折线纹。向下退一层，檐椽的圆头绘着团寿纹。沿着椽底往殿内看，还能看到青地描金的花叶。'
       ]
       b.append(el('p','',intro[j-14]))
-      if(j===14)b.append(el('p','note',procession.join('、')+'。点走兽上方的名称可放大，两侧箭头逐一切换。'))
+      if(j===14)b.append(el('p','note',procession.join('、')+'。点走兽可放大，打开标注可逐只看名称。'))
       b.append(el('p','note','走兽顺序与大吻高度参照故宫博物院资料。局部曲面、纹饰、色泽和安装细节依据实景照片推定。'))
       b.append(link('故宫博物院 · 太和殿殿顶上的大吻及小兽','https://www.dpm.org.cn/building/talk/223489.html','source'))
       const buttons=el('div','row')
@@ -1663,7 +1620,7 @@ export class Interface{
     b.append(row)
   }
   help(){
-    const b=this.panel('游览说明','紫禁城 · 中轴入画','help')
+    const b=this.panel('游览说明','紫禁城 · 示意沙盘','help')
     const info=el('dl','terms')
     const add=(heading,copy)=>info.append(el('dt','',heading),el('dd','',copy))
     const touch=matchMedia('(pointer:coarse)').matches
@@ -1677,10 +1634,11 @@ export class Interface{
     for(const row of gestures)add(...row)
     add('视角','侧边的“平移 / 旋转”显示当前拖动方式，点一下可切换。圆箭头回到当前视角起点，“全城”返回总览。')
     add('导览','按地点逛中轴与两翼，按主题找匾额、飞檐和铜器。选“本处”列出当前地点的全部视角。点左下角的名称读介绍。')
-    add('细看','点建筑或构件近看。檐角可点兽名放大，两侧箭头逐只看。若看不到名称，打开右上角的标注。')
+    add('细看','点建筑或构件近看。点檐角的走兽可直接放大。打开右上角的标注，能看地名、陈设或走兽的名称，还可用箭头逐只看。')
     add('漫游','进入地面后，W/S 前进后退，A/D 左右移，← → 转身，Shift 加速。加减键缩放，R 回起点，Esc 退出漫游。触屏推左侧摇杆行走，拖动画面环顾。')
     add('天气','右上角可切换晴日、夕照、下雨和下雪。雨雪可调大小和暂停，换站保留天气。“主题”里可找雨中寻龙、红墙白雪。兼容模式显示静态效果。')
     add('键盘','按 / 搜索，回车前往第一项。Esc 清空搜索、返回上一级或关闭。Home 回全城，H 隐藏或显示界面。')
+    if(this.api.software())add('显示','当前使用兼容模式，材质与光照有所简化。')
     b.append(info)
     const row=el('div','row')
     row.append(button('隐藏界面',()=>this.immerse(true),'outline'),button('保存当前画面',()=>{this.close();this.api.capture()},'action'))

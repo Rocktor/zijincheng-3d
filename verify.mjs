@@ -223,7 +223,7 @@ import {gzipSync} from 'node:zlib'
    for(let i=0;i<list.length;i++){
      const v=list[i],alias=id===3&&i===23?'inside':v[10]?.slug
      const indoor=!!(v[10]?.a?.inside||['inside','room','motto'].includes(alias)||id===3&&i>=23&&i<=26)
-     const exact=i>0&&(alias||id===35||id===3&&[1,2,4,21,22,23,24,25,26].includes(i)||i===1&&[0,1,2,4,5,7,8,9,11].includes(id))
+     const exact=i>0&&(alias||id===35||id===3&&[1,2,3,4,14,15,19,21,22,23,24,25,26].includes(i)||i===1&&[0,1,2,4,5,7,8,9,11].includes(id))
      const candidates=[String(i)]
      if(alias)candidates.push(alias)
      if(i===0)candidates.push('')
@@ -239,6 +239,10 @@ import {gzipSync} from 'node:zlib'
        const asset=files.get(requests[0])
        assert.ok(asset&&asset.rows[id],hash+' missing versioned entry')
        assert.ok(inside||asset.sky,hash+' missing exterior sky')
+       if(id===3&&[3,14,15,19].includes(i)){
+         assert.ok(requests[0].includes('entry3h.bin?'),'Wrong eaves geometry '+hash)
+         assert.ok(!asset.external,'No second texture for '+hash)
+       }
        assert.equal(requests.length,asset.external?2:1,hash+' extra request')
        if(asset.external)assert.equal(requests[1],'./assets/swatch.webp?v='+hashDigest,hash)
        const [base,extra]=asset.rows[id]

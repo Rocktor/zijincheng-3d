@@ -1,3 +1,4 @@
+import {welcome} from './welcome.js'
 import {launch} from './delivery.js'
 import {localWalker} from './steps.js'
 import {grab,track,confine,slide as drift} from './glide.js'
@@ -275,8 +276,6 @@ function controls(){
   on(el,'webglcontextlost',()=>abort())
   // The joystick accepts input as soon as its listeners are installed.
   // Let the browser paint controls while the mesh is still in flight.
-  const cue=box.querySelector('aside')
-  cue.style.visibility='visible'
   if(landing){
     if(!gl){
       // Avoid a second compositing pass over the moving software canvas.
@@ -284,15 +283,13 @@ function controls(){
       pad.style.boxShadow=pad.querySelector('i').style.boxShadow='none'
     }
     pad.hidden=false
-    cue.textContent='推摇杆或按 WASD 行走 · 拖动环顾'
   }
   return swap=>{
     if(swap){
       pad.hidden=!stepper
-      cue.textContent=stepper?'推摇杆或按 WASD 行走 · 拖动环顾':'拖动平移 · 双指或滚轮缩放'
     }
     if(landing&&!stepper){
-      release();pad.hidden=true;cue.textContent='拖动环顾 · 双指或滚轮缩放'
+      release();pad.hidden=true
     }
     for(const [fn,args] of waiting)fn(...args)
     waiting.length=0
@@ -963,6 +960,7 @@ async function prepare(){
   box.hidden=false
   draw()
   if(!frame||done)return
+  welcome(!!stepper)
   window.palaceArrival={
     get busy(){return points.size>0||navigated||menu.open},
     get stick(){return thumb===null?null:[thumb,thumbX,thumbZ]},
